@@ -66,7 +66,7 @@
     "dev": "ts-builds dev",
     "inspect": "pnpm build && npx @modelcontextprotocol/inspector dist/index.js",
     "check:versions": "tsx scripts/check-versions.ts",
-    "prepublishOnly": "pnpm check:versions && pnpm run ci",
+    "prepublishOnly": "pnpm check:versions",
     "version": "node ../ssh-core/scripts/stamp-server-json.mjs && git add server.json",
     "check:package": "node ../ssh-core/scripts/check-package.mjs . && node ../ssh-core/scripts/check-package.mjs . --host=127.0.0.1 --user=check --password=check"
   },

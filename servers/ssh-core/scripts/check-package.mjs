@@ -62,17 +62,20 @@ const work = mkdtempSync(join(tmpdir(), "check-package-"))
 process.on("exit", () => rmSync(work, { recursive: true, force: true }))
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
 
-run("pnpm", ["pack", "--pack-destination", work], pkgDir)
+// npm pack, not pnpm pack: publish.yml runs `npm publish` in the server folder, so this is the tarball that ships.
+run("npm", ["pack", "--pack-destination", work], pkgDir)
 const tarball = readdirSync(work).find((f) => f.endsWith(".tgz"))
-if (!tarball) throw new Error("pnpm pack produced no tarball")
+if (!tarball) throw new Error("npm pack produced no tarball")
 const tarPath = join(work, tarball)
 const files = run("tar", ["tzf", tarPath]).split("\n")
 for (const want of ["package/package.json", "package/dist/index.js", "package/README.md", "package/LICENSE"])
   check(files.includes(want), `tarball holds ${want.replace("package/", "")}`)
 const packed = JSON.parse(run("tar", ["xzOf", tarPath, "package/package.json"]))
 check(!Object.keys(packed.dependencies ?? {}).includes("@ssh-mcp/core"), "@ssh-mcp/core is not a runtime dependency")
-const specs = [...Object.values(packed.dependencies ?? {}), ...Object.values(packed.devDependencies ?? {})]
-check(!specs.some((v) => v.startsWith("workspace:")), "the packed manifest has no workspace: versions")
+// npm keeps devDependencies as written, so `@ssh-mcp/core: workspace:*` ships there. Installers skip
+// devDependencies, so only the runtime ones must resolve from the registry.
+const specs = Object.values(packed.dependencies ?? {})
+check(!specs.some((v) => v.startsWith("workspace:")), "no runtime dependency uses a workspace: version")
 
 // --- install it, then start it through the bin link, as npx and global installs do
 const prefix = join(work, "prefix")
