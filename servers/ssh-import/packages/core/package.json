@@ -1,0 +1,35 @@
+{
+  "name": "@ssh-mcp/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "validate": "ts-builds validate",
+    "ci": "ts-builds ci",
+    "format": "ts-builds format",
+    "format:check": "ts-builds format:check",
+    "lint": "ts-builds lint",
+    "lint:check": "ts-builds lint:check",
+    "typecheck": "ts-builds typecheck",
+    "test": "ts-builds test",
+    "build": "ts-builds build",
+    "dev": "ts-builds dev"
+  },
+  "prettier": "ts-builds/prettier",
+  "dependencies": {
+    "functype": "^1.26.1",
+    "functype-os": "^1.26.1",
+    "somamcp": "^2.10.0",
+    "ssh2": "^1.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@types/ssh2": "^1.15.6",
+    "ts-builds": "^4.7.0",
+    "tsdown": "^0.23.7"
+  }
+}

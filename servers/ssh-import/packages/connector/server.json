@@ -1,0 +1,86 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.jordanburke/ssh-client-mcp-server",
+  "description": "MCP server for executing shell commands on remote hosts via SSH.",
+  "repository": {
+    "url": "https://github.com/jordanburke/ssh-client-mcp-server",
+    "source": "github"
+  },
+  "version": "1.6.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "ssh-client-mcp-server",
+      "version": "1.6.2",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--host",
+          "description": "SSH server hostname or IP address",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "type": "named",
+          "name": "--user",
+          "description": "SSH username (defaults to current OS user if omitted)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "type": "named",
+          "name": "--port",
+          "description": "SSH port (default: 22)",
+          "isRequired": false,
+          "format": "number",
+          "isSecret": false
+        },
+        {
+          "type": "named",
+          "name": "--password",
+          "description": "SSH password (use either --password or --key)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "type": "named",
+          "name": "--key",
+          "description": "Path to private SSH key file (use either --password or --key); supports ~ and $VAR expansion",
+          "isRequired": false,
+          "format": "filepath",
+          "isSecret": false
+        },
+        {
+          "type": "named",
+          "name": "--key-env",
+          "description": "Name of an environment variable containing the private SSH key PEM (e.g. injected by envpkt, Vault, Doppler)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "type": "named",
+          "name": "--agent",
+          "description": "Set to 'true' to authenticate via SSH_AUTH_SOCK (works with system ssh-agent, 1Password, Bitwarden Desktop, KeePassXC)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "type": "named",
+          "name": "--tmux-session",
+          "description": "Default tmux session name for the tmux_* tools (default: agent)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+.idea
+*.iml
+lib
+dist
+build
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage
+coverage
+*.lcov
+.nyc_output
+
+# Dependencies
+node_modules/
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Optional caches
+.npm
+.eslintcache
+
+# Output of 'npm pack'
+*.tgz
+
+# dotenv environment variable files
+.env
+.env.*.local
+.env.local
+
+# Claude Code
+.claude/settings.local.json
+
+# Local MCP test harness (points at a specific SSH host; never commit)
+.mcp.json
+
+# ts-builds generated reports
+.ts-builds/
+
+# Copied from the repo root by the connector's prepack script
+packages/connector/README.md
