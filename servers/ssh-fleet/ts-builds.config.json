@@ -1,0 +1,7 @@
+{
+  "srcDir": "./src",
+  "validateChain": ["format", "lint", "typecheck", "test", "build", "check:package"],
+  "commands": {
+    "check:package": "pnpm run check:package"
+  }
+}

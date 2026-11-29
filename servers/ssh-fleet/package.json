@@ -1,0 +1,83 @@
+{
+  "name": "ssh-fleet-mcp-server",
+  "version": "0.2.2",
+  "license": "MIT",
+  "description": "MCP server that manages a fleet of SSH hosts: pooled connections and host-routed exec/tmux tools.",
+  "author": "Jordan Burke <jordan.burke@gmail.com>",
+  "homepage": "https://github.com/sapientsai/mcp-servers/tree/main/servers/ssh-fleet#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sapientsai/mcp-servers.git",
+    "directory": "servers/ssh-fleet"
+  },
+  "bugs": {
+    "url": "https://github.com/sapientsai/mcp-servers/issues"
+  },
+  "keywords": [
+    "mcp",
+    "ssh",
+    "ssh2",
+    "model-context-protocol",
+    "claude",
+    "fleet",
+    "audit",
+    "policy",
+    "certificate-authority",
+    "tmux",
+    "typescript",
+    "cli"
+  ],
+  "mcpName": "io.github.sapientsai/ssh-fleet-mcp-server",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "ssh-fleet-mcp-server": "dist/index.js"
+  },
+  "files": [
+    "lib",
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "validate": "ts-builds validate",
+    "ci": "ts-builds ci",
+    "format": "ts-builds format",
+    "format:check": "ts-builds format:check",
+    "lint": "ts-builds lint",
+    "lint:check": "ts-builds lint:check",
+    "typecheck": "ts-builds typecheck",
+    "test": "ts-builds test",
+    "build": "ts-builds build",
+    "dev": "ts-builds dev",
+    "inspect": "pnpm build && npx @modelcontextprotocol/inspector dist/index.js",
+    "version": "node ../ssh-core/scripts/stamp-server-json.mjs && git add server.json",
+    "check:package": "node ../ssh-core/scripts/check-package.mjs ."
+  },
+  "prettier": "ts-builds/prettier",
+  "dependencies": {
+    "functype": "^1.26.1",
+    "functype-os": "^1.26.1",
+    "smol-toml": "^1.9.1",
+    "somamcp": "^2.10.0",
+    "ssh2": "^1.17.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@ssh-mcp/core": "workspace:*",
+    "@types/node": "^24.19.2",
+    "@types/ssh2": "^1.15.6",
+    "ts-builds": "^4.7.0",
+    "tsdown": "^0.23.7"
+  }
+}
