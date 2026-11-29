@@ -5,6 +5,7 @@ A pnpm workspace of small MCP servers built on somamcp. Each server is one npm p
 ## Layout
 
 - `servers/<name>/`: one server. It keeps its own `package.json`, config, tests, `server.json` (if listed in the MCP Registry) and `LICENSE` (npm packs it from the package folder).
+- `servers/ssh-core/` is the exception: `@ssh-mcp/core`, a private library that `servers/ssh-client` and `servers/ssh-fleet` bundle. It is never released, and those two may import from it.
 - Root: the workspace (`pnpm-workspace.yaml`), the one lockfile, shared CI, and `scripts/release.mjs`.
 
 ## Rules

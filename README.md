@@ -14,6 +14,8 @@ Small [MCP](https://modelcontextprotocol.io) servers built on [somamcp](https://
 | [oura](./servers/oura)             | [`oura-ring-mcp-server`](https://www.npmjs.com/package/oura-ring-mcp-server)   | Read your [Oura Ring](https://ouraring.com) data: sleep, readiness, activity, heart rate and more           |
 | [trademark](./servers/trademark)   | [`trademark-mcp-server`](https://www.npmjs.com/package/trademark-mcp-server)   | USPTO trademark records from the TSDR API: status, images and documents                                     |
 | [dakboard](./servers/dakboard)     | [`dakboard-mcp-server`](https://www.npmjs.com/package/dakboard-mcp-server)     | Manage [DAKboard](https://dakboard.com) dashboards: screens, blocks, devices, loops and metrics             |
+| [ssh-client](./servers/ssh-client) | [`ssh-client-mcp-server`](https://www.npmjs.com/package/ssh-client-mcp-server) | Run shell commands and tmux sessions on one remote host over SSH                                            |
+| [ssh-fleet](./servers/ssh-fleet)   | [`ssh-fleet-mcp-server`](https://www.npmjs.com/package/ssh-fleet-mcp-server)   | Run commands across a fleet of SSH hosts from a TOML config, with audit log and policy                      |
 
 Each server's README covers installing and configuring it.
 

@@ -6,6 +6,10 @@ allowBuilds:
   # temporal: wrangler's local Workers runtime links its platform binary on install.
   workerd: true
   tldjs: false
+  # ssh (ssh2): the install script only tries to build the optional cpu-features addon;
+  # ssh2 falls back to pure JS without it.
+  ssh2: false
+  cpu-features: false
 
 # @redocly/openapi-core (via openapi-typescript) pins js-yaml to exactly 4.3.0,
 # which is vulnerable to GHSA-5p4m-2wfm-xmqj. 4.3.1 is the patch release.
