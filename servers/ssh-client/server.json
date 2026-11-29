@@ -7,12 +7,12 @@
     "source": "github",
     "subfolder": "servers/ssh-client"
   },
-  "version": "1.6.2",
+  "version": "1.6.3",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "ssh-client-mcp-server",
-      "version": "1.6.2",
+      "version": "1.6.3",
       "transport": {
         "type": "stdio"
       },
