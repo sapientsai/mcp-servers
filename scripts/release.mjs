@@ -25,6 +25,9 @@ if (!server || !LEVELS.includes(level)) fail("usage: pnpm release <server> <patc
 const dir = join("servers", server)
 const manifest = join(dir, "package.json")
 if (!existsSync(manifest)) fail(`no ${manifest}`)
+// A private package never reaches npm (ssh-core is bundled into the ssh servers), so a tag for one
+// would only fail later, in publish.yml's `npm publish`.
+if (JSON.parse(readFileSync(manifest, "utf8")).private === true) fail(`${manifest} is private, so it can't be released`)
 
 if (git("rev-parse", "--abbrev-ref", "HEAD") !== "main") fail("run it on main")
 if (git("status", "--porcelain") !== "") fail("the working tree has changes; commit or stash them first")
