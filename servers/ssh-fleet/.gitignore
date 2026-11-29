@@ -1,0 +1,2 @@
+# A local MCP config points at a specific SSH host; never commit it.
+.mcp.json
