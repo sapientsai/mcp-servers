@@ -71,7 +71,7 @@
     "smol-toml": "^1.9.1",
     "somamcp": "^2.11.1",
     "ssh2": "^1.17.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@ssh-mcp/core": "workspace:*",
