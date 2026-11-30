@@ -46,18 +46,15 @@
     "version": "node scripts/stamp-server-json.mjs && git add server.json"
   },
   "dependencies": {
-    "@loglayer/transport-pino": "^3.2.0",
     "dotenv": "^17.4.2",
-    "functype": "^1.6.2",
-    "functype-log": "^1.6.2",
-    "loglayer": "^9.3.0",
-    "pino": "^10.3.1",
-    "somamcp": "^1.1.0",
+    "functype": "^2.5.0",
+    "functype-log": "^2.5.0",
+    "somamcp": "^2.11.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
-    "ts-builds": "^4.7.0",
+    "ts-builds": "^5.0.0",
     "tsdown": "^0.22.5"
   },
   "type": "module",

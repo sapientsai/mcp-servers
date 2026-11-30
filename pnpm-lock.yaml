@@ -344,27 +344,18 @@ importers:
 
   servers/oura:
     dependencies:
-      '@loglayer/transport-pino':
-        specifier: ^3.2.0
-        version: 3.3.0(pino@10.4.0)
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2
       functype:
-        specifier: ^1.6.2
-        version: 1.27.2
+        specifier: ^2.5.0
+        version: 2.5.0
       functype-log:
-        specifier: ^1.6.2
-        version: 1.27.2(functype@1.27.2)
-      loglayer:
-        specifier: ^9.3.0
-        version: 9.4.0
-      pino:
-        specifier: ^10.3.1
-        version: 10.4.0
+        specifier: ^2.5.0
+        version: 2.5.0(functype@2.5.0)
       somamcp:
-        specifier: ^1.1.0
-        version: 1.5.1(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(jose@6.2.18)(openapi-types@12.1.3)(supports-color@10.2.2)
+        specifier: ^2.11.1
+        version: 2.11.1
       zod:
         specifier: ^4.4.3
         version: 4.6.7
@@ -373,8 +364,8 @@ importers:
         specifier: ^24.13.3
         version: 24.19.2
       ts-builds:
-        specifier: ^4.7.0
-        version: 4.8.1(@types/node@24.19.2)(@typescript-eslint/eslint-plugin@8.73.0(@typescript-eslint/parser@8.73.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(@typescript-eslint/parser@8.73.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(jiti@2.7.0)(supports-color@10.2.2)(tsdown@0.22.14(tsx@4.23.15)(typescript@6.0.3))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+        specifier: ^5.0.0
+        version: 5.0.0(@types/node@24.19.2)(@typescript-eslint/eslint-plugin@8.73.0(@typescript-eslint/parser@8.73.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(@typescript-eslint/parser@8.73.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(jiti@2.7.0)(supports-color@10.2.2)(tsdown@0.22.14(tsx@4.23.15)(typescript@6.0.3))(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       tsdown:
         specifier: ^0.22.5
         version: 0.22.14(tsx@4.23.15)(typescript@6.0.3)
@@ -1593,38 +1584,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@loglayer/context-manager@2.3.0':
-    resolution: {integrity: sha512-bStCSDKUk88ZHTloOR+eE+Jfnfcs+jfI2hNSrcchorwi2UHS8AYHWMm9o2Ov3tSQ4v64je9JDeTVLgoeL+JHvw==}
-    engines: {node: '>=18'}
-
-  '@loglayer/log-level-manager@2.3.0':
-    resolution: {integrity: sha512-tkiKKa5yBnWqCLUWFZraNAotaHxGlb8yqTUpYS1o5Qv3XeTPoNkI87oDwI8V8m63yvKLPrXsZtNas2pIiFldCQ==}
-    engines: {node: '>=18'}
-
-  '@loglayer/plugin@3.3.0':
-    resolution: {integrity: sha512-qSEgukxOXrQsUPPUbcrOBGymowBfobTK+vC3+eDRx1dEqlhCl1YxTn8zIJjQKV+nZJyCRTzgPTvEfvceFO+QnQ==}
-    engines: {node: '>=18'}
-
-  '@loglayer/shared@4.4.0':
-    resolution: {integrity: sha512-9C6zpO9RXjfjddR+Bbk+h5NiLDL2wNlno5jLplzhw+Jaj2gO2Dv53rxrgdRmBP5/DgSHNCZu6FdOq8ankSYdGA==}
-    engines: {node: '>=18'}
-
-  '@loglayer/transport-pino@3.3.0':
-    resolution: {integrity: sha512-nCWQtkgQkF/mN2R91IKKM8byJgsk2eJg96Jq0X4wlffts5WdLJKfM27wUXKczH8tF2qEcOzTcoo0LpPGG466uw==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      pino: '*'
-
-  '@loglayer/transport@3.3.0':
-    resolution: {integrity: sha512-fFh4XaX24FiyZtpzOjBP2PScA3sQk1rfka287FsYXkGMm2/n74BOVj6/D/oLaiI+cJMy7fv3dtyy5sUtNil5UQ==}
-    engines: {node: '>=18'}
-
   '@modelcontextprotocol/client@2.4.0':
     resolution: {integrity: sha512-LgrD2OphHuG12vfKFKz6SOnq7bKHQmhGJIAYdD+MZBn2npHEyry6uD8zvktodtl5CQM85MO0anUyD9JwmUmxww==}
-    engines: {node: '>=20'}
-
-  '@modelcontextprotocol/core@2.3.1':
-    resolution: {integrity: sha512-laVmIhPGpWi7rG9q+0UigblRN0Hws/Yjlb6qLFtVqryXVLkc4h+yN8z731POD2LnAGQlFe7/tXhUm7Bi0YB91g==}
     engines: {node: '>=20'}
 
   '@modelcontextprotocol/core@2.4.0':
@@ -1640,10 +1601,6 @@ packages:
     peerDependenciesMeta:
       '@cfworker/json-schema':
         optional: true
-
-  '@modelcontextprotocol/server@2.3.1':
-    resolution: {integrity: sha512-e59MfWuSssj6DoQ96JCTqdW1AXT5/XtnTl0WWd6MU1Ka434fFUGGosCLJbGNySDhHGvxQWoRWK137FXYFkYNWw==}
-    engines: {node: '>=20'}
 
   '@modelcontextprotocol/server@2.4.0':
     resolution: {integrity: sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q==}
@@ -3336,14 +3293,14 @@ packages:
   function-bind@1.1.2:
     resolution: {integrity: sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==}
 
-  functype-log@1.27.2:
-    resolution: {integrity: sha512-MIYvjsqtixg4ri5KAYWjmr5EfMyrE22/XPhorLP4fv2nh4vEqKxkKzxBdlmswf2eK+gJ6+fVrM3BQr0mQztj6A==}
+  functype-log@2.0.0:
+    resolution: {integrity: sha512-o5sbrWRMBiF28W4MVVeMBvGF88Oluz0IZGPFB84LZmXu43/Lz5q4j4f87Pk0rXIGawemDhqKLoUPl5qm6DdtQg==}
     engines: {node: '>=18.17.0'}
     peerDependencies:
       functype: '>=0.60.0'
 
-  functype-log@2.0.0:
-    resolution: {integrity: sha512-o5sbrWRMBiF28W4MVVeMBvGF88Oluz0IZGPFB84LZmXu43/Lz5q4j4f87Pk0rXIGawemDhqKLoUPl5qm6DdtQg==}
+  functype-log@2.5.0:
+    resolution: {integrity: sha512-/gDX7FTRiAunPiITpG+AR3E/Tv9NhX3cUjnQmsres6eWV9e1Oe/3JpKmExT++4COmtj4lTv2yUY1QoXiH7hoEA==}
     engines: {node: '>=18.17.0'}
     peerDependencies:
       functype: '>=0.60.0'
@@ -3370,6 +3327,10 @@ packages:
 
   functype@2.0.0:
     resolution: {integrity: sha512-3A7/gam2Q1Ll4e5p8sDKMZQ3DA4jT4+ouDzVut4pweW579S4i/jqkrvMrlA1SNCh7Y7Da+OpMzMUpfkcly0YeA==}
+    hasBin: true
+
+  functype@2.5.0:
+    resolution: {integrity: sha512-B50xlCykfmju+dObsxwwLgk8XKttTtb7lkVNtaZdKnJG7OiSZUUc2xXyYlGFn7vxdQuVHrGey4hmw4SU0OtDKg==}
     hasBin: true
 
   fuse.js@7.5.0:
@@ -3783,10 +3744,6 @@ packages:
   locate-path@6.0.0:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
     engines: {node: '>=10'}
-
-  loglayer@9.4.0:
-    resolution: {integrity: sha512-abAZY0TkGw1LOA8n0yGJbRi9R0upRWymYBZItWfiktXMTHqdgCpHukONoX/Byfbt1RfRdw/GjT/PwrztePYOcw==}
-    engines: {node: '>=18'}
 
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
@@ -4331,9 +4288,6 @@ packages:
   smol-toml@1.9.1:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
-
-  somamcp@1.5.1:
-    resolution: {integrity: sha512-nWEv9Bxtnp5KmveFX8+WLKR2JG3eCYTDxKG9to15GcBbMFbMLZOf+hEm6UnKYgacJY8J+Ru1HAxH/1Qov9GX1A==}
 
   somamcp@2.11.1:
     resolution: {integrity: sha512-Hg57zCTa1Y/0N2Lo+FtwpcB/SQzd/n7M3X60LdnYiOwZIg45GolxYvBPBFB1IfD2+/2Un/wzhqmRjB7Flfm58A==}
@@ -5713,29 +5667,6 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@loglayer/context-manager@2.3.0':
-    dependencies:
-      '@loglayer/shared': 4.4.0
-
-  '@loglayer/log-level-manager@2.3.0':
-    dependencies:
-      '@loglayer/shared': 4.4.0
-
-  '@loglayer/plugin@3.3.0':
-    dependencies:
-      '@loglayer/shared': 4.4.0
-
-  '@loglayer/shared@4.4.0': {}
-
-  '@loglayer/transport-pino@3.3.0(pino@10.4.0)':
-    dependencies:
-      '@loglayer/transport': 3.3.0
-      pino: 10.4.0
-
-  '@loglayer/transport@3.3.0':
-    dependencies:
-      '@loglayer/shared': 4.4.0
-
   '@modelcontextprotocol/client@2.4.0':
     dependencies:
       '@modelcontextprotocol/core': 2.4.0
@@ -5744,10 +5675,6 @@ snapshots:
       eventsource-parser: 3.1.1
       jose: 6.2.18
       pkce-challenge: 5.0.2
-      zod: 4.6.7
-
-  '@modelcontextprotocol/core@2.3.1':
-    dependencies:
       zod: 4.6.7
 
   '@modelcontextprotocol/core@2.4.0':
@@ -5775,11 +5702,6 @@ snapshots:
       zod-to-json-schema: 3.25.2(zod@4.6.7)
     transitivePeerDependencies:
       - supports-color
-
-  '@modelcontextprotocol/server@2.3.1':
-    dependencies:
-      '@modelcontextprotocol/core': 2.3.1
-      zod: 4.6.7
 
   '@modelcontextprotocol/server@2.4.0':
     dependencies:
@@ -7490,14 +7412,17 @@ snapshots:
 
   function-bind@1.1.2: {}
 
-  functype-log@1.27.2(functype@1.27.2):
-    dependencies:
-      functype: 1.27.2
-      loglayer: 9.4.0
-
   functype-log@2.0.0(functype@2.0.0):
     dependencies:
       functype: 2.0.0
+
+  functype-log@2.5.0(functype@2.0.0):
+    dependencies:
+      functype: 2.0.0
+
+  functype-log@2.5.0(functype@2.5.0):
+    dependencies:
+      functype: 2.5.0
 
   functype-os@1.27.2(functype@1.27.2):
     dependencies:
@@ -7507,11 +7432,17 @@ snapshots:
     dependencies:
       functype: 2.0.0
 
+  functype-os@2.0.0(functype@2.5.0):
+    dependencies:
+      functype: 2.5.0
+
   functype@0.60.7: {}
 
   functype@1.27.2: {}
 
   functype@2.0.0: {}
+
+  functype@2.5.0: {}
 
   fuse.js@7.5.0: {}
 
@@ -7866,14 +7797,6 @@ snapshots:
   locate-path@6.0.0:
     dependencies:
       p-locate: 5.0.0
-
-  loglayer@9.4.0:
-    dependencies:
-      '@loglayer/context-manager': 2.3.0
-      '@loglayer/log-level-manager': 2.3.0
-      '@loglayer/plugin': 3.3.0
-      '@loglayer/shared': 4.4.0
-      '@loglayer/transport': 3.3.0
 
   magic-string@0.30.21:
     dependencies:
@@ -8522,35 +8445,13 @@ snapshots:
 
   smol-toml@1.9.1: {}
 
-  somamcp@1.5.1(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(jose@6.2.18)(openapi-types@12.1.3)(supports-color@10.2.2):
-    dependencies:
-      '@hono/node-server': 2.1.11(hono@4.13.19)
-      '@modelcontextprotocol/sdk': 1.32.2(supports-color@10.2.2)(zod@4.6.7)
-      '@modelcontextprotocol/server': 2.3.1
-      fastmcp: 4.28.4(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(jose@6.2.18)(openapi-types@12.1.3)(supports-color@10.2.2)
-      functype: 1.27.2
-      functype-log: 1.27.2(functype@1.27.2)
-      hono: 4.13.19
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - '@cfworker/json-schema'
-      - '@valibot/to-json-schema'
-      - ajv
-      - ajv-formats
-      - arktype
-      - effect
-      - jose
-      - openapi-types
-      - supports-color
-      - sury
-
   somamcp@2.11.1:
     dependencies:
       '@hono/node-server': 2.1.11(hono@4.13.19)
       '@modelcontextprotocol/client': 2.4.0
       '@modelcontextprotocol/server': 2.4.0
       functype: 2.0.0
-      functype-log: 2.0.0(functype@2.0.0)
+      functype-log: 2.5.0(functype@2.0.0)
       hono: 4.13.19
       zod: 4.6.7
 
@@ -8818,8 +8719,8 @@ snapshots:
       eslint-plugin-functype: 2.200.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.1)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.0.0
-      functype-os: 2.0.0(functype@2.0.0)
+      functype: 2.5.0
+      functype-os: 2.0.0(functype@2.5.0)
       globals: 17.14.0
       prettier: 3.10.1
       ts-node: 10.9.2(@types/node@24.19.2)(typescript@6.0.3)
@@ -8868,8 +8769,8 @@ snapshots:
       eslint-plugin-functype: 2.200.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.1)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.0.0
-      functype-os: 2.0.0(functype@2.0.0)
+      functype: 2.5.0
+      functype-os: 2.0.0(functype@2.5.0)
       globals: 17.14.0
       prettier: 3.10.1
       ts-node: 10.9.2(@types/node@24.19.2)(typescript@6.0.3)
@@ -8918,8 +8819,8 @@ snapshots:
       eslint-plugin-functype: 2.200.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.1)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.0.0
-      functype-os: 2.0.0(functype@2.0.0)
+      functype: 2.5.0
+      functype-os: 2.0.0(functype@2.5.0)
       globals: 17.14.0
       prettier: 3.10.1
       ts-node: 10.9.2(@types/node@26.6.6)(typescript@6.0.3)
@@ -8968,8 +8869,8 @@ snapshots:
       eslint-plugin-functype: 2.200.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.1)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.0.0
-      functype-os: 2.0.0(functype@2.0.0)
+      functype: 2.5.0
+      functype-os: 2.0.0(functype@2.5.0)
       globals: 17.14.0
       prettier: 3.10.1
       ts-node: 10.9.2(@types/node@26.6.6)(typescript@6.0.3)

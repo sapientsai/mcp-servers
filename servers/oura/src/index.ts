@@ -3,7 +3,7 @@ import "dotenv/config"
 
 import { readFileSync } from "node:fs"
 
-import { createServer } from "somamcp"
+import { createServer } from "somamcp/node"
 
 import { parseConfig } from "./config"
 import { runLogin } from "./login"

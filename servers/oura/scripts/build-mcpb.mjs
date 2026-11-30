@@ -2,8 +2,8 @@
 /**
  * Build a self-contained `.mcpb` bundle (one-click install for Claude Desktop).
  *
- * The production build emits unbundled ESM that imports its deps (somamcp, pino, …)
- * from node_modules at runtime, and pino/fastmcp do not inline-bundle cleanly. So we
+ * The production build emits unbundled ESM that imports its deps (somamcp, functype, …)
+ * from node_modules at runtime rather than inlining them. So we
  * stage the compiled `dist/` alongside a FLAT production `node_modules` (a fresh
  * `npm install --omit=dev`), drop in `manifest.json` + a minimal ESM `package.json`,
  * then `mcpb pack` the staging dir.
