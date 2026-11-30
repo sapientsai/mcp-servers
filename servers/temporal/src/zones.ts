@@ -1,7 +1,7 @@
 import type { Option } from "functype"
 import { None, Some } from "functype"
 
-import { offsetInZone, validateTimezone } from "./clock.js"
+import { cachedFormatter, civilInZone, offsetInZone, offsetMinutesInZone, validateTimezone } from "./clock.js"
 
 // What the runtime's own tz database can tell us about a zone: its offset over
 // time, its daylight-saving state and its display names. There is no table here
@@ -9,41 +9,24 @@ import { offsetInZone, validateTimezone } from "./clock.js"
 
 const MS_PER_DAY = 86_400_000
 
-/**
- * Reads a zone's UTC offset, in minutes, at any instant. It builds one formatter
- * and reuses it, because building an Intl.DateTimeFormat costs far more than
- * formatting with one, and a transition search reads hundreds of offsets.
- */
-export const offsetReader = (timezone: string): ((date: Date) => number) => {
-  const format = new Intl.DateTimeFormat("en-CA", {
-    day: "2-digit",
-    hour: "2-digit",
-    hour12: false,
-    minute: "2-digit",
-    month: "2-digit",
-    second: "2-digit",
-    timeZone: timezone,
-    year: "numeric",
-  })
-  return (date) => {
-    const p = Object.fromEntries(format.formatToParts(date).map((part) => [part.type, part.value]))
-    const hour = p.hour === "24" ? 0 : Number(p.hour)
-    const wall = new Date(0)
-    wall.setUTCFullYear(Number(p.year), Number(p.month) - 1, Number(p.day))
-    wall.setUTCHours(hour, Number(p.minute), Number(p.second), 0)
-    const whole = Math.floor(date.getTime() / 1000) * 1000
-    return Math.round((wall.getTime() - whole) / 60_000)
-  }
-}
+/** Reads a zone's UTC offset, in minutes, at any instant. clock.ts caches the formatter it reads with. */
+export const offsetReader =
+  (timezone: string): ((date: Date) => number) =>
+  (date) =>
+    offsetMinutesInZone(date, timezone)
 
 const formatMinutes = (minutes: number): string => {
   const abs = Math.abs(minutes)
   return `${minutes < 0 ? "-" : "+"}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`
 }
 
-/** The zone's offsets on 1 January and 1 July of the year `date` falls in, read at noon UTC. */
-const yearOffsets = (date: Date, offsetAt: (date: Date) => number): { january: number; july: number } => {
-  const year = date.getUTCFullYear()
+/** The zone's offsets on 1 January and 1 July of the zone's local year at `date`, read at noon UTC. */
+const yearOffsets = (
+  date: Date,
+  timezone: string,
+  offsetAt: (date: Date) => number,
+): { january: number; july: number } => {
+  const { year } = civilInZone(date, timezone)
   const at = (month: number): Date => {
     const instant = new Date(0)
     instant.setUTCFullYear(year, month, 1)
@@ -56,7 +39,11 @@ const yearOffsets = (date: Date, offsetAt: (date: Date) => number): { january: n
 export type DstState = {
   /** True when the zone's offset at the instant is ahead of its standard offset. */
   isDst: boolean
-  /** True when the zone's 1 January and 1 July offsets differ in that year. */
+  /**
+   * True when the zone's 1 January and 1 July offsets differ in that year. A
+   * zone that changes offset some other way (Casablanca around Ramadan) reads
+   * false here; date_info also checks for a change in the coming year.
+   */
   observesDst: boolean
   offset: string
   standardOffset: string
@@ -70,7 +57,7 @@ export type DstState = {
  */
 export const dstState = (date: Date, timezone: string): DstState => {
   const offsetAt = offsetReader(timezone)
-  const { january, july } = yearOffsets(date, offsetAt)
+  const { january, july } = yearOffsets(date, timezone, offsetAt)
   const standard = Math.min(january, july)
   const now = offsetAt(date)
   return {
@@ -158,7 +145,7 @@ const namesOf = (timezone: string): readonly string[] => {
 /**
  * The runtime's zone list with every zone's names, built on the first lookup
  * and kept for the life of the isolate. Building it costs a few hundred
- * milliseconds of CPU once; a lookup after that costs about one.
+ * milliseconds of CPU once; a lookup after that costs a few, more for a broad query.
  */
 const nameIndex: { entries?: ReadonlyArray<{ id: string; names: readonly string[] }> } = {}
 
@@ -187,7 +174,7 @@ const normalize = (value: string): string =>
   value
     .trim()
     .toLowerCase()
-    .replace(/[_\-\s]+/g, " ")
+    .replace(/[_\-\s/]+/g, " ")
 
 const titleCase = (value: string): string =>
   value
@@ -214,15 +201,20 @@ export type ZoneMatch = {
 export const MAX_ZONE_MATCHES = 25
 
 const describeZone = (id: string, matchedBy: ZoneMatch["matchedBy"], at: Date): ZoneMatch => {
-  const long = new Intl.DateTimeFormat("en-US", { timeZone: id, timeZoneName: "long" })
-  const abbreviations = (["en-US", "en-GB", "en-IN", "en-AU"] as const).map((locale) =>
-    nameOf(new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: "short" }), at),
-  )
+  const named = (locale: string, style: "long" | "short"): string =>
+    nameOf(
+      cachedFormatter(
+        `name|${locale}|${style}|${id}`,
+        () => new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: style }),
+      ),
+      at,
+    )
+  const abbreviations = (["en-US", "en-GB", "en-IN", "en-AU"] as const).map((locale) => named(locale, "short"))
   return {
     abbreviation: abbreviations.find((name) => !isOffsetName(name)) ?? abbreviations[0] ?? "",
     id,
     matchedBy,
-    name: nameOf(long, at),
+    name: named("en-US", "long"),
     observesDst: dstState(at, id).observesDst,
     offset: offsetInZone(at, id),
   }
@@ -235,15 +227,15 @@ const matchOf = (
   { id, names }: { id: string; names: readonly string[] },
   q: string,
 ): ZoneMatch["matchedBy"] | undefined => {
-  const idText = normalize(id.replace(/\//g, " "))
+  const idText = normalize(id)
   const city = normalize(id.split("/").at(-1) ?? "")
   // A query under four letters is an abbreviation or a short word, and matches
   // only whole: "est" mustn't find Budapest or Eastern Standard Time.
   const partial = q.length >= 4
   if (city === q) return "city"
   if (names.includes(q)) return "name"
-  if (hasWord(idText, q)) return "word in id"
   if (names.some((name) => hasWord(name, q))) return "word in name"
+  if (hasWord(idText, q)) return "word in id"
   if (partial && idText.includes(q)) return "part of id"
   if (partial && names.some((name) => name.includes(q))) return "part of name"
   return undefined
@@ -256,8 +248,9 @@ const RANK: Record<ZoneMatch["matchedBy"], number> = {
   name: 3,
   "part of id": 6,
   "part of name": 7,
-  "word in id": 4,
-  "word in name": 5,
+  // A bare region word ("pacific") names a time ("Pacific Time") more often than an id region.
+  "word in id": 5,
+  "word in name": 4,
 }
 
 /**
@@ -269,7 +262,8 @@ const RANK: Record<ZoneMatch["matchedBy"], number> = {
  * zone's names ("Eastern Time", "India Standard Time", "EST", "CET"). It has no
  * list of cities, so a city that isn't in an id ("Boston") matches nothing.
  * Abbreviations are ambiguous ("CST" is used from Canada to Costa Rica, with and
- * without daylight saving), so every match is returned, never a pick.
+ * without daylight saving), so every match ICU knows is returned, never a pick.
+ * ICU doesn't know them all: it has IST for India but not for Dublin or Israel.
  *
  * ICU also accepts old three-letter ids such as "BST", which it reads as
  * Bangladesh, so a query counts as an id only if it has a "/" or is UTC or GMT.
@@ -278,20 +272,34 @@ export const findTimezones = (query: string, at: Date): { matches: ZoneMatch[]; 
   const q = normalize(query)
   if (q === "") return { matches: [], total: 0 }
 
+  const index = zoneIndex()
+  const listed = new Map(index.map(({ id }) => [id.toLowerCase(), id]))
+
+  // An id comes back in its listed spelling, or the runtime's canonical one
+  // ("utc" is UTC), never as typed.
   const looksLikeId = query.includes("/") || q === "utc" || q === "gmt"
   const exact = looksLikeId
     ? validateTimezone(query.trim()).fold(
         () => [],
-        (id): Array<[string, ZoneMatch["matchedBy"]]> => [[id, "id"]],
+        (id): Array<[string, ZoneMatch["matchedBy"]]> => [
+          [
+            listed.get(id.toLowerCase()) ??
+              new Intl.DateTimeFormat("en-US", { timeZone: id }).resolvedOptions().timeZone,
+            "id",
+          ],
+        ],
       )
     : []
+
+  // An alias is an id the runtime accepts but doesn't list, such as Asia/Kolkata
+  // where the list has Asia/Calcutta. A listed one is found by its city below.
   const aliases = looksLikeId
     ? []
     : REGIONS.map((region) => `${region}/${titleCase(query)}`)
-        .filter((id) => validateTimezone(id).isRight())
+        .filter((id) => !listed.has(id.toLowerCase()) && validateTimezone(id).isRight())
         .map((id): [string, ZoneMatch["matchedBy"]] => [id, "alias"])
 
-  const indexed = zoneIndex().flatMap((entry): Array<[string, ZoneMatch["matchedBy"]]> => {
+  const indexed = index.flatMap((entry): Array<[string, ZoneMatch["matchedBy"]]> => {
     const matchedBy = matchOf(entry, q)
     return matchedBy === undefined ? [] : [[entry.id, matchedBy]]
   })

@@ -35,6 +35,7 @@ describe("parseCivilDate", () => {
     expect(parseCivilDate("2026-13-01").isLeft()).toBe(true)
     expect(parseCivilDate("2026-11-00").isLeft()).toBe(true)
     expect(parseCivilDate("29/11/2026").isLeft()).toBe(true)
+    expect(parseCivilDate("0000-01-01").isLeft()).toBe(true)
   })
 
   it("accepts Feb 29 only in a leap year", () => {
@@ -116,6 +117,13 @@ describe("dateFromInput and datePoint", () => {
       () => expect.fail("expected a Right"),
       // Noon EDT on the day US daylight saving starts.
       ({ instant }) => expect(instant.toISOString()).toBe("2026-03-08T16:00:00.000Z"),
+    )
+  })
+
+  it("reads a year 1-99 date's zone state in that year", () => {
+    datePoint("0050-06-01", "UTC").fold(
+      () => expect.fail("expected a Right"),
+      ({ instant }) => expect(instant.getUTCFullYear()).toBe(50),
     )
   })
 

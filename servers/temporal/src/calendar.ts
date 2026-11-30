@@ -30,6 +30,7 @@ export const parseCivilDate = (value: string): Either<TemporalError, CivilDate> 
 
   const [, year, month, day] = match
   const date: CivilDate = { day: Number(day), month: Number(month), year: Number(year) }
+  if (date.year < 1) return fail(`Invalid ISO-8601 date: ${value}`, "Years start at 0001.")
   if (date.month < 1 || date.month > 12) return fail(`Invalid ISO-8601 date: ${value}`, "Month must be 01-12.")
   if (date.day < 1 || date.day > daysInMonth(date.year, date.month)) {
     return fail(`Invalid ISO-8601 date: ${value}`, `${year}-${month} has ${daysInMonth(date.year, date.month)} days.`)

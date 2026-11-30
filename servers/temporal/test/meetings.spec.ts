@@ -128,6 +128,35 @@ describe("findMeetingTimes", () => {
     expect(search.windows.map((w) => w.durationMinutes)).toEqual([3 * 24 * 60])
   })
 
+  it("keeps a midnight-skipping zone's window on its start date and its last hour", () => {
+    // Beirut skips 2026-03-29T00:00. The range must start on the 29th, not the 28th.
+    const allDay = findMeetingTimes(
+      [person("Asia/Beirut", hours("00:00", "24:00"), [1, 2, 3, 4, 5, 6, 7])],
+      { day: 29, month: 3, year: 2026 },
+      1,
+      30,
+    )
+    expect(allDay.windows[0]?.local[0]?.start).toBe("2026-03-29T01:00")
+    // The evening before, 16:00 to midnight is the full eight hours.
+    const evening = findMeetingTimes(
+      [person("Asia/Beirut", hours("16:00", "24:00"), [1, 2, 3, 4, 5, 6, 7])],
+      { day: 28, month: 3, year: 2026 },
+      1,
+      30,
+    )
+    expect(evening.windows.map((w) => w.durationMinutes)).toEqual([480])
+  })
+
+  it("never starts before a participant's hours on a spring-forward morning", () => {
+    const search = findMeetingTimes(
+      [person("Europe/Berlin", hours("02:30", "10:00"), [7])],
+      { day: 29, month: 3, year: 2026 },
+      1,
+      30,
+    )
+    expect(search.windows[0]?.local[0]?.start).toBe("2026-03-29T03:30")
+  })
+
   it("covers whole days on the first participant's calendar", () => {
     const search = findMeetingTimes([person("America/New_York")], { day: 1, month: 12, year: 2026 }, 2, 30)
     expect([search.rangeStart, search.rangeEnd]).toEqual(["2026-12-01T05:00:00.000Z", "2026-12-03T05:00:00.000Z"])

@@ -61,7 +61,7 @@ Both are correct, and they differ. "Tomorrow" is a calendar idea; "24 hours from
 
 **Meeting hours are read on each zone's own clock.** In a week when New York has changed for daylight saving and London hasn't, the overlap really is an hour longer, and `find_meeting_times` says so. Days are counted on the first participant's calendar, and no overlap is an empty list, not an error.
 
-**Zone lookup has no city list.** `find_timezone` matches zone ids, the city in an id ("tokyo", "new york"), aliases the runtime accepts ("Kolkata"), and the names and abbreviations ICU knows ("Eastern Time", "IST", "CET", "AEST"). A city that isn't in an id, such as Boston, finds nothing, and the reply says to use the nearest large city. Abbreviations are ambiguous, so every match is returned. ICU's old three-letter ids aren't taken as zones: it reads "BST" as Bangladesh.
+**Zone lookup has no city list.** `find_timezone` matches zone ids, the city in an id ("tokyo", "new york"), aliases the runtime accepts ("Kolkata"), and the names and abbreviations ICU knows ("Eastern Time", "IST", "CET", "AEST"). A city that isn't in an id, such as Boston, finds nothing, and the reply says to use the nearest large city. Abbreviations are ambiguous, so every match ICU knows is returned. ICU doesn't know them all: "IST" finds India and Sri Lanka, not Ireland or Israel. ICU's old three-letter ids aren't taken as zones: it reads "BST" as Bangladesh.
 
 **Errors carry a hint.** An unknown timezone returns the bad value _and_ the expected format, so a calling agent can correct itself instead of guessing again.
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { BusinessCalendar } from "../src/business.js"
 import { addBusinessDays, businessCalendar, businessDaysBetween, MAX_BUSINESS_DAYS } from "../src/business.js"
 import type { CivilDate } from "../src/calendar.js"
-import { addDays, formatCivilDate, parseCivilDate } from "../src/calendar.js"
+import { addDays, formatCivilDate, isoWeekday, parseCivilDate } from "../src/calendar.js"
 
 const d = (iso: string): CivilDate =>
   parseCivilDate(iso).fold(
@@ -94,6 +94,25 @@ describe("businessDaysBetween", () => {
         const end = add(start, n, cal)
         expect(between(start, end, cal), `${start} ${n} -> ${end}`).toBe(n)
       }
+    }
+  })
+
+  it("matches a day-by-day count for any end date, business day or not", () => {
+    const holidays = ["2026-12-25", "2026-11-26"]
+    const cal = calendar(holidays)
+    // Counted independently: a weekday (ISO 1-5) that isn't a holiday.
+    const isBusiness = (day: CivilDate): boolean => isoWeekday(day) <= 5 && !holidays.includes(formatCivilDate(day))
+    const start = d("2026-11-25")
+    for (let offset = -30; offset <= 45; offset += 1) {
+      const end = addDays(start, offset)
+      // Forward: the days after the start up to the end. Backward: the end up to the day before the start.
+      const span = Array.from({ length: Math.abs(offset) }, (_, i) =>
+        offset >= 0 ? addDays(start, i + 1) : addDays(end, i),
+      )
+      const counted = span.filter(isBusiness).length
+      expect(between(formatCivilDate(start), formatCivilDate(end), cal), formatCivilDate(end)).toBe(
+        offset >= 0 ? counted : -counted,
+      )
     }
   })
 

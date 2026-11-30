@@ -88,8 +88,27 @@ describe("findTimezones", () => {
     expect(ids("Sao Paulo")).toContain("America/Sao_Paulo")
   })
 
-  it("finds an alias the runtime accepts but doesn't list", () => {
-    expect(ids("Kolkata")).toContain("Asia/Kolkata")
+  it("labels a listed zone's city as a city match, and an unlisted id as an alias", () => {
+    const by = (query: string, id: string): string | undefined =>
+      findTimezones(query, at).matches.find((m) => m.id === id)?.matchedBy
+    expect(by("tokyo", "Asia/Tokyo")).toBe("city")
+    expect(by("new york", "America/New_York")).toBe("city")
+    // The runtime lists Asia/Calcutta and accepts Asia/Kolkata.
+    expect(by("Kolkata", "Asia/Kolkata")).toBe("alias")
+  })
+
+  it("returns ids in their listed or canonical spelling, never as typed", () => {
+    expect(ids("asia/tokyo")[0]).toBe("Asia/Tokyo")
+    expect(ids("utc")[0]).toBe("UTC")
+    expect(ids("port-au-prince")).toContain("America/Port-au-Prince")
+  })
+
+  it("reads a space where an id has an underscore, after the slash too", () => {
+    expect(ids("America/New York")).toContain("America/New_York")
+  })
+
+  it("puts a time named by a region word before the region's ids", () => {
+    expect(ids("pacific")).toContain("America/Los_Angeles")
   })
 
   it("finds zones by name and abbreviation", () => {

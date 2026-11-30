@@ -53,7 +53,7 @@ const workdaysField = z
   .describe("ISO weekdays that are working days, 1 = Monday to 7 = Sunday. Defaults to [1, 2, 3, 4, 5].")
 
 const holidaysField = z
-  .array(z.string())
+  .array(z.string().max(30))
   .max(MAX_HOLIDAYS)
   .optional()
   .describe(
@@ -63,6 +63,7 @@ const holidaysField = z
 const dateField = (what: string): z.ZodOptional<z.ZodString> =>
   z
     .string()
+    .max(100)
     .optional()
     .describe(
       `${what}, as a calendar date (YYYY-MM-DD) or an ISO-8601 timestamp, whose date in \`timezone\` is used. Defaults to today in \`timezone\`.`,
@@ -191,17 +192,20 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
         .flatMap((tz) => datePoint(date, tz).map((point) => ({ ...point, tz })))
         .fold(err, ({ date: civil, instant, tz }) => {
           const dst = dstState(instant, tz)
+          const change = nextTransition(instant, tz)
           return ok({
             ...dateFacts(civil),
             timezone: {
               at: instant.toISOString(),
               id: tz,
               isDst: dst.isDst,
-              nextOffsetChange: nextTransition(instant, tz).fold(
+              nextOffsetChange: change.fold(
                 () => null,
                 (transition) => transition,
               ),
-              observesDst: dst.observesDst,
+              // True for a zone whose offset changes at all, including ones whose
+              // 1 January and 1 July offsets match.
+              observesDst: dst.observesDst || change.isSome(),
               offset: dst.offset,
               standardOffset: dst.standardOffset,
             },
@@ -232,8 +236,13 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
           })),
         ),
       )
-      const bad = parsed.find((result) => result.isLeft())
-      if (bad !== undefined) return bad.fold(err, () => err({ hint: "", message: "Invalid participant" }))
+      const first = parsed.flatMap((result) =>
+        result.fold(
+          (error) => [error],
+          () => [],
+        ),
+      )[0]
+      if (first !== undefined) return err(first)
       const people = parsed.flatMap((result) =>
         result.fold(
           () => [],
@@ -349,14 +358,14 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
         .string()
         .optional()
         .describe("IANA timezone for today's date and for reading a timestamp's date. Defaults to UTC."),
-      to: z.string().describe("The end date, as YYYY-MM-DD or an ISO-8601 timestamp."),
+      to: z.string().max(100).describe("The end date, as YYYY-MM-DD or an ISO-8601 timestamp."),
       workdays: workdaysField,
     }),
   })
 
   server.addTool({
     description:
-      "Find IANA timezones from a zone id, a city in an id ('Tokyo', 'new york'), an alias ('Kolkata'), or a zone name or abbreviation ('Eastern Time', 'India Standard Time', 'EST', 'CET'). It uses the runtime's zone list and has no list of cities, so a city that isn't in a zone id ('Boston') finds nothing: use the zone of the nearest large city. Abbreviations are ambiguous, so every match is returned.",
+      "Find IANA timezones from a zone id, a city in an id ('Tokyo', 'new york'), an alias ('Kolkata'), or a zone name or abbreviation ('Eastern Time', 'India Standard Time', 'EST', 'CET'). It uses the runtime's zone list and has no list of cities, so a city that isn't in a zone id ('Boston') finds nothing: use the zone of the nearest large city. Abbreviations are ambiguous, so every match the runtime knows is returned, but it doesn't know them all: 'IST' finds India and Sri Lanka, not Ireland or Israel.",
     execute: async ({ query }) => {
       const found = findTimezones(query, new Date())
       return ok({
@@ -364,7 +373,7 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
         ...found,
         ...(found.total === 0
           ? {
-              hint: "No zone matched. Try the nearest large city in a zone id (America/New_York for Boston), a region ('Pacific'), or a zone name ('Central European').",
+              hint: "No zone matched. Try the nearest large city in a zone id (America/New_York for Boston), a region ('Pacific'), or a zone name ('Central European'). A fixed offset such as UTC+2 isn't a zone; Etc/GMT-2 is, with the sign reversed.",
             }
           : found.total > MAX_ZONE_MATCHES
             ? { hint: `Showing the first ${MAX_ZONE_MATCHES} of ${found.total}. Narrow the query to see the rest.` }

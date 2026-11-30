@@ -111,19 +111,24 @@ When touching time logic, keep these cases — each one encodes a bug that shipp
 - `2026-03-08T00:00-05:00 + P1D` in NY is `2026-03-09T00:00` (23 real hours)
 - a naive timestamp resolves in the supplied zone, never the host's
 - `time_between` components all share one sign and sum to `milliseconds`
-- `2026-02-30` is rejected, not rolled to `2026-03-02` (Date.UTC and `new Date()` both roll it)
+- `2026-02-30` is rejected, not rolled to `2026-03-02` (Date.UTC and `new Date()` both roll it), and so are `24:30` and `23:60`
+- a skipped wall clock rolls forward and a repeated one takes the earlier occurrence in Berlin and Sydney, not only New York
+- Beirut's skipped midnight on 2026-03-29 resolves to 01:00 that day, not 23:00 the day before
+- years 1-99 are themselves: Date.UTC reads them as 1900-1999, so the code uses `setUTCFullYear`
 - a calendar date isn't shifted through UTC: `2026-08-17` is the 17th in Pacific/Kiritimati (UTC+14) too
 - `2024-12-30` is ISO week 1 of 2025, and `2027-01-01` is week 53 of 2026
 - `find_timezone` doesn't take "BST" as an id: ICU accepts it and reads it as Bangladesh
 
 ## Zone lookup costs
 
-`find_timezone` builds an index of every zone's names on its first call and keeps it for the life of the isolate (`zoneIndex` in `zones.ts`). It costs about 330 ms of CPU in workerd, once; a lookup after that takes a few milliseconds. The names come from five en-* locales, because ICU keeps abbreviations under the locale that uses them: en-US has EST and PST, en-GB has CET and BST, en-IN has IST, and en-AU has AEST.
+`find_timezone` builds an index of every zone's names on its first call and keeps it for the life of the isolate (`zoneIndex` in `zones.ts`). That first call costs about 330 ms of CPU in workerd. The names come from four en-* locales, because ICU keeps abbreviations under the locale that uses them: en-US has EST and PST, en-GB has CET and BST, en-IN has IST, and en-AU has AEST.
+
+Every other Intl formatter is cached per zone (`cachedFormatter` in `clock.ts`), because building one costs far more than formatting with it, and a meeting search reads zones hundreds of times. The cache clears itself at 4,000 entries, so case variants of zone names can't grow it without bound.
 
 ## Time semantics
 
 Date units (Y/M/D/W) are **calendar** units, applied to the wall clock in the given zone via `civilToInstant`. Time units (H/M/S) are **exact** milliseconds. Mixing these up is the DST bug that shipped in 0.1.0: `P1D` was `86_400_000` ms, so adding a day across a US DST boundary was off by an hour.
 
-`civilToInstant` inverts a zone conversion by guessing against UTC, reading the real offset at that guess, correcting, and re-checking — there is no closed form, because the offset you need depends on the instant you are solving for. Ambiguous wall clocks (fall back) resolve to the earlier occurrence; skipped ones (spring forward) roll past the gap.
+`civilToInstant` inverts a zone conversion; there is no closed form, because the offset you need depends on the instant you are solving for. It reads the zone's offset a day either side of the reading and keeps each offset that gives the reading back. Two fit for an ambiguous wall clock (fall back), and it takes the earlier occurrence. None fits for a skipped one (spring forward), and the offset from before the gap lands as far past it, so 02:30 becomes 03:30. Through 0.4.0 it used a two-pass guess from UTC instead, which got both cases backwards east of Greenwich: Berlin's skipped 02:30 came out as 01:30.
 
 Timestamp parsing is strict ISO-8601 by design. `new Date()` accepts loose formats and resolves naive strings against the host zone, which made results differ between a laptop and the Worker. Do not loosen it without also making it host-independent.
