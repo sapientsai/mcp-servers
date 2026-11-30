@@ -116,9 +116,9 @@ describe("tmux PATH", () => {
   it("every tmux command also searches Homebrew and /usr/local, after the host's own PATH", () => {
     const commands = [
       buildList(),
-      buildSend("agent", "x", true).orElse(""),
-      buildRead("agent", 10).orElse(""),
-      buildKeys("agent", ["C-c"]).orElse(""),
+      buildSend("agent", "x", true).getOrElse(() => ""),
+      buildRead("agent", 10).getOrElse(() => ""),
+      buildKeys("agent", ["C-c"]).getOrElse(() => ""),
     ]
     commands.forEach((c) => expect(c.startsWith(TMUX_PATH)).toBe(true))
   })
