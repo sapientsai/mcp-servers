@@ -238,7 +238,36 @@ describe("client module state", () => {
     const either = await mod.getOrganizationId().run()
     expect(either.isRight()).toBe(true)
     if (either.isRight()) expect(either.value).toBe("org-from-project")
+    expect((fetchMock.mock.calls[0] as FetchArgs)[0]).toContain("/api/admin.one")
+    expect((fetchMock.mock.calls[1] as FetchArgs)[0]).toContain("/api/project.all")
   })
+
+  it.each([{ organizationId: null }, { organizationId: "" }, {}, null])(
+    "getOrganizationId falls back when admin.one has no usable organizationId (%o)",
+    async (body) => {
+      const mod = await import("../src/client/dokploy-client")
+      mod.initializeDokployClient("https://dok.example.com", "k")
+      fetchMock.mockResolvedValueOnce(mockResponse(body))
+      fetchMock.mockResolvedValueOnce(mockResponse([{ organizationId: "org-from-project" }]))
+
+      const either = await mod.getOrganizationId().run()
+      expect(either.isRight() && either.value).toBe("org-from-project")
+    },
+  )
+
+  it.each(["", null, [null], { not: "an array" }, [{}]])(
+    "getOrganizationId returns Left ValidationError, not a crash, for an unusable project.all (%o)",
+    async (body) => {
+      const mod = await import("../src/client/dokploy-client")
+      mod.initializeDokployClient("https://dok.example.com", "k")
+      fetchMock.mockResolvedValueOnce(mockResponse("forbidden", { ok: false, status: 403, statusText: "Forbidden" }))
+      fetchMock.mockResolvedValueOnce(mockResponse(body))
+
+      const either = await mod.getOrganizationId().run()
+      expect(either.isLeft()).toBe(true)
+      if (either.isLeft()) expect(either.value.message).toContain("Cannot resolve organizationId")
+    },
+  )
 
   it("getOrganizationId returns Left ValidationError if fallback finds no projects", async () => {
     const mod = await import("../src/client/dokploy-client")
