@@ -1,11 +1,17 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
+# Dependabot version updates for the workspace's one lockfile.
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 
 version: 2
 updates:
-  - package-ecosystem: "npm" # See documentation for possible values
-    directory: "/" # Location of package manifests
+  - package-ecosystem: "npm"
+    directory: "/"
     schedule:
       interval: "weekly"
+    # Every merge to main used to rebase each open Dependabot PR, and each rebase reran CI and the
+    # three Docker builds. A stale PR now waits until someone comments `@dependabot rebase`.
+    rebase-strategy: "disabled"
+    # One PR a week for minor and patch bumps, not one per package. Majors still come one at a time,
+    # since each may need code changes.
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
