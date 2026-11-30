@@ -1,6 +1,6 @@
 {
   "name": "quota-mcp-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A shared API-quota broker for fleets of AI agents: one ledger per service and account, owner-set rate and concurrency limits, on Cloudflare Workers.",
   "mcpName": "io.github.sapientsai/quota-mcp-server",
   "keywords": [
