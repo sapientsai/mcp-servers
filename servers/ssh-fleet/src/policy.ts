@@ -80,16 +80,17 @@ export const parsePolicyTable = (raw: unknown, where: string): Either<ReadonlyAr
   return errors.length > 0
     ? Left<ReadonlyArray<string>, PolicyTable>(errors)
     : Right<ReadonlyArray<string>, PolicyTable>({
-        mode: mode.orElse(EMPTY_TABLE.mode),
-        tmux: tmux.orElse(EMPTY_TABLE.tmux),
-        allow: allow.orElse(EMPTY_TABLE.allow),
-        needsApproval: needsApproval.orElse(EMPTY_TABLE.needsApproval),
-        agents: agents.orElse(EMPTY_TABLE.agents),
+        mode: mode.getOrElse(() => EMPTY_TABLE.mode),
+        tmux: tmux.getOrElse(() => EMPTY_TABLE.tmux),
+        allow: allow.getOrElse(() => EMPTY_TABLE.allow),
+        needsApproval: needsApproval.getOrElse(() => EMPTY_TABLE.needsApproval),
+        agents: agents.getOrElse(() => EMPTY_TABLE.agents),
       })
 }
 
 // An empty list means "not set", once a host's key has replaced the default's.
-const nonEmpty = (o: Option<ReadonlyArray<string>>): ReadonlyArray<string> => o.filter((xs) => xs.length > 0).orElse([])
+const nonEmpty = (o: Option<ReadonlyArray<string>>): ReadonlyArray<string> =>
+  o.filter((xs) => xs.length > 0).getOrElse(() => [])
 
 const compile = (
   where: string,
@@ -110,7 +111,7 @@ const compile = (
     ? Left<ReadonlyArray<string>, ReadonlyArray<RegExp>>(errors)
     : Right<ReadonlyArray<string>, ReadonlyArray<RegExp>>(
         results.flatMap((r) =>
-          r.fold<RegExp[]>(
+          r.fold<ReadonlyArray<RegExp>>(
             () => [],
             (re) => [re],
           ),
@@ -131,11 +132,11 @@ export const resolvePolicy = (
   defaults: PolicyTable,
   host: PolicyTable,
 ): Either<ReadonlyArray<string>, HostPolicy> => {
-  const mode = host.mode.or(defaults.mode).orElse("readwrite")
-  const tmux = host.tmux.or(defaults.tmux).orElse("open")
-  const allowSrc = nonEmpty(host.allow.or(defaults.allow))
-  const needsSrc = nonEmpty(host.needsApproval.or(defaults.needsApproval))
-  const agents = nonEmpty(host.agents.or(defaults.agents))
+  const mode = host.mode.orElse(() => defaults.mode).getOrElse(() => "readwrite")
+  const tmux = host.tmux.orElse(() => defaults.tmux).getOrElse(() => "open")
+  const allowSrc = nonEmpty(host.allow.orElse(() => defaults.allow))
+  const needsSrc = nonEmpty(host.needsApproval.orElse(() => defaults.needsApproval))
+  const agents = nonEmpty(host.agents.orElse(() => defaults.agents))
 
   const allow = compile(where, "allow", allowSrc, (p) => `^(?:${p})$`)
   const needsApproval = compile(where, "needs_approval", needsSrc, (p) => p)
@@ -152,8 +153,8 @@ export const resolvePolicy = (
     : Right<ReadonlyArray<string>, HostPolicy>({
         mode,
         tmux,
-        allow: allow.orElse([]),
-        needsApproval: needsApproval.orElse([]).map((re, i) => ({ pattern: needsSrc[i] ?? re.source, re })),
+        allow: allow.getOrElse(() => []),
+        needsApproval: needsApproval.getOrElse(() => []).map((re, i) => ({ pattern: needsSrc[i] ?? re.source, re })),
         agents: agents.length > 0 ? Option<ReadonlyArray<string>>(agents) : Option.none<ReadonlyArray<string>>(),
       })
 }

@@ -150,7 +150,15 @@ export const makeHandlers = (runner: FleetRunner, auditor: Auditor, setup: Setup
         )
         .catch(routedError(host))
     },
-    tmuxKeys: ({ host, session, keys }: { host: string; session?: string; keys: string[] }): Promise<string> => {
+    tmuxKeys: ({
+      host,
+      session,
+      keys,
+    }: {
+      host: string
+      session?: string
+      keys: ReadonlyArray<string>
+    }): Promise<string> => {
       const target = session ?? runner.sessionFor(host)
       return auditor
         .audited(

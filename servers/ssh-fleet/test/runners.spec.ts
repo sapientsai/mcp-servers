@@ -103,7 +103,7 @@ agent = true
       r.value
         .policyFor("box-a")
         .map((p) => p.mode)
-        .orElse("deny"),
+        .getOrElse(() => "deny"),
     ).toBe("readonly")
     expect(r.value.policyFor("nope").isNone()).toBe(true)
     await r.value.shutdown()
@@ -122,7 +122,10 @@ agent = true
     if (fleet.isLeft()) throw new Error(fleet.value)
     const r = await buildFleetRunner(fleet.value, connect)
     if (r.isLeft()) throw new Error(r.value)
-    const tmux = r.value.tmuxRunnerFor("ghost", "unknown").swap().orElse("")
+    const tmux = r.value
+      .tmuxRunnerFor("ghost", "unknown")
+      .swap()
+      .getOrElse(() => "")
     expect(tmux).toMatch(/^unknown host "ghost" — configured: /)
     await expect(r.value.exec("ghost", "true", "unknown")).rejects.toThrow(tmux)
     await r.value.shutdown()
@@ -165,7 +168,12 @@ agent = true
     if (f.isLeft()) throw new Error(f.value)
     const r = await buildFleetRunner(f.value, connect)
     if (r.isLeft()) throw new Error(r.value)
-    expect(r.value.tmuxRunnerFor("x", "unknown").swap().orElse("")).toBe('unknown host "x" — no hosts are configured')
+    expect(
+      r.value
+        .tmuxRunnerFor("x", "unknown")
+        .swap()
+        .getOrElse(() => ""),
+    ).toBe('unknown host "x" — no hosts are configured')
     await r.value.shutdown()
   })
 
@@ -181,7 +189,7 @@ agent = true
       r.value
         .lastError("box-a")
         .map((e) => e.message)
-        .orElse(""),
+        .getOrElse(() => ""),
     ).toContain("ECONNREFUSED")
     await r.value.shutdown()
   })
@@ -244,7 +252,7 @@ agent = true
       r.value
         .lastError("x")
         .map((e) => e.message)
-        .orElse(""),
+        .getOrElse(() => ""),
     ).toContain("NOPE_KEY")
     await expect(r.value.exec("x", "true", "unknown")).rejects.toThrow("NOPE_KEY")
     // The tool adds "[x] ", so the message must not name the host itself.
@@ -263,14 +271,14 @@ describe("lastError timing", () => {
     const at = r
       .lastError("x")
       .map((e) => e.at)
-      .orElse("")
+      .getOrElse(() => "")
     await new Promise((resolve) => setTimeout(resolve, 5))
     await expect(r.exec("x", "true", "unknown")).rejects.toThrow("NOPE_KEY")
     expect(
       r
         .lastError("x")
         .map((e) => e.at)
-        .orElse(""),
+        .getOrElse(() => ""),
     ).toBe(at)
     await r.shutdown()
   })
@@ -313,7 +321,7 @@ const caWiring = (order: string[] = []) => {
       const record = {
         agent,
         host: host.name,
-        socket: socketPathFor("/run/fleet", agent, host.name).orElse(""),
+        socket: socketPathFor("/run/fleet", agent, host.name).getOrElse(() => ""),
         connections: 0,
       }
       opened.push(record)
@@ -355,7 +363,7 @@ describe("CA routing", () => {
       runner
         .lastError("box-a")
         .map((e) => e.message)
-        .orElse(""),
+        .getOrElse(() => ""),
     ).toContain("Connection refused")
     await runner.shutdown()
   })
@@ -431,7 +439,7 @@ describe("caKeySource", () => {
 
   it("caKeySource reads and clears env, and refuses a world-readable file", async () => {
     process.env.FLEET_TEST_CA = "KEY"
-    expect((await caKeySource(entry({ kind: "env", name: "FLEET_TEST_CA" })).key()).orElse("")).toBe("KEY")
+    expect((await caKeySource(entry({ kind: "env", name: "FLEET_TEST_CA" })).key()).getOrElse(() => "")).toBe("KEY")
     expect(process.env.FLEET_TEST_CA).toBeUndefined()
 
     const dir = mkdtempSync(join(tmpdir(), "cakey-"))
@@ -447,7 +455,7 @@ describe("caKeySource", () => {
     ).toContain("0600")
 
     chmodSync(file, 0o600)
-    expect((await caKeySource(entry({ kind: "file", path: file })).key()).orElse("")).toBe("KEY\n")
+    expect((await caKeySource(entry({ kind: "file", path: file })).key()).getOrElse(() => "")).toBe("KEY\n")
 
     symlinkSync(file, join(dir, "link"))
     const linked = await caKeySource(entry({ kind: "file", path: join(dir, "link") })).key()
@@ -459,7 +467,7 @@ describe("caKeySource", () => {
     ).toContain("symlink")
 
     const cmd = await caKeySource(entry({ kind: "cmd", cmd: "printf KEY" })).key()
-    expect(cmd.orElse("")).toBe("KEY\n")
+    expect(cmd.getOrElse(() => "")).toBe("KEY\n")
   })
 })
 
