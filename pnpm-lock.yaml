@@ -215,8 +215,8 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       functype:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.5.0
+        version: 2.5.0
       somamcp:
         specifier: ^2.11.1
         version: 2.11.1
@@ -268,11 +268,11 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       functype:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.5.0
+        version: 2.5.0
       functype-log:
-        specifier: ^2.0.0
-        version: 2.0.0(functype@2.0.0)
+        specifier: ^2.5.0
+        version: 2.5.0(functype@2.5.0)
       pino:
         specifier: ^10.4.0
         version: 10.4.0
@@ -311,11 +311,11 @@ importers:
         specifier: ^0.8.3
         version: 0.8.3
       functype:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.5.0
+        version: 2.5.0
       functype-log:
-        specifier: ^2.0.0
-        version: 2.0.0(functype@2.0.0)
+        specifier: ^2.5.0
+        version: 2.5.0(functype@2.5.0)
       somamcp:
         specifier: ^2.11.1
         version: 2.11.1
@@ -388,11 +388,11 @@ importers:
         specifier: ^5.11.1
         version: 5.12.1
       functype:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.5.0
+        version: 2.5.0
       functype-os:
-        specifier: ^2.0.0
-        version: 2.0.0(functype@2.0.0)
+        specifier: ^2.5.0
+        version: 2.5.0(functype@2.5.0)
       somamcp:
         specifier: ^2.11.1
         version: 2.11.1
@@ -416,8 +416,8 @@ importers:
   servers/quota:
     dependencies:
       functype:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.5.0
+        version: 2.5.0
       somamcp:
         specifier: ^2.11.1
         version: 2.11.1
@@ -450,8 +450,8 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       functype:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.5.0
+        version: 2.5.0
       somamcp:
         specifier: ^2.11.1
         version: 2.11.1
@@ -574,8 +574,8 @@ importers:
   servers/temporal:
     dependencies:
       functype:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.5.0
+        version: 2.5.0
       somamcp:
         specifier: ^2.11.1
         version: 2.11.1
@@ -3342,8 +3342,8 @@ packages:
     peerDependencies:
       functype: '>=0.60.0'
 
-  functype-log@2.0.0:
-    resolution: {integrity: sha512-o5sbrWRMBiF28W4MVVeMBvGF88Oluz0IZGPFB84LZmXu43/Lz5q4j4f87Pk0rXIGawemDhqKLoUPl5qm6DdtQg==}
+  functype-log@2.5.0:
+    resolution: {integrity: sha512-/gDX7FTRiAunPiITpG+AR3E/Tv9NhX3cUjnQmsres6eWV9e1Oe/3JpKmExT++4COmtj4lTv2yUY1QoXiH7hoEA==}
     engines: {node: '>=18.17.0'}
     peerDependencies:
       functype: '>=0.60.0'
@@ -3354,8 +3354,8 @@ packages:
     peerDependencies:
       functype: '>=0.60.0'
 
-  functype-os@2.0.0:
-    resolution: {integrity: sha512-QZL2OgYylWBIt74VqK04Zyj5DcvOs40pgyl4jiJkg2sY8x+a+HMwcGeLE//pQUyl8iQRQ1CgTisVLu6BPGrOlg==}
+  functype-os@2.5.0:
+    resolution: {integrity: sha512-o8RTTHURuQWwfNCprAV0w8mSJfOeQtfgkrpIR4GpMuEu94Q77fA+t3sxPA1ifiWA+wdAeZAvyfeju8p0gl4Epg==}
     engines: {node: '>=18.17.0'}
     peerDependencies:
       functype: '>=2.0.0'
@@ -3368,8 +3368,8 @@ packages:
     resolution: {integrity: sha512-cWrqqiO/SBPnsH59LMYmS1sr4Uit1z+9HRMtKUX4BAFhsgEHYXUCCBDVmE3R2JdKksY9yq39m9V6uyv6+Pg5+w==}
     hasBin: true
 
-  functype@2.0.0:
-    resolution: {integrity: sha512-3A7/gam2Q1Ll4e5p8sDKMZQ3DA4jT4+ouDzVut4pweW579S4i/jqkrvMrlA1SNCh7Y7Da+OpMzMUpfkcly0YeA==}
+  functype@2.5.0:
+    resolution: {integrity: sha512-B50xlCykfmju+dObsxwwLgk8XKttTtb7lkVNtaZdKnJG7OiSZUUc2xXyYlGFn7vxdQuVHrGey4hmw4SU0OtDKg==}
     hasBin: true
 
   fuse.js@7.5.0:
@@ -7495,23 +7495,23 @@ snapshots:
       functype: 1.27.2
       loglayer: 9.4.0
 
-  functype-log@2.0.0(functype@2.0.0):
+  functype-log@2.5.0(functype@2.5.0):
     dependencies:
-      functype: 2.0.0
+      functype: 2.5.0
 
   functype-os@1.27.2(functype@1.27.2):
     dependencies:
       functype: 1.27.2
 
-  functype-os@2.0.0(functype@2.0.0):
+  functype-os@2.5.0(functype@2.5.0):
     dependencies:
-      functype: 2.0.0
+      functype: 2.5.0
 
   functype@0.60.7: {}
 
   functype@1.27.2: {}
 
-  functype@2.0.0: {}
+  functype@2.5.0: {}
 
   fuse.js@7.5.0: {}
 
@@ -8549,8 +8549,8 @@ snapshots:
       '@hono/node-server': 2.1.11(hono@4.13.19)
       '@modelcontextprotocol/client': 2.4.0
       '@modelcontextprotocol/server': 2.4.0
-      functype: 2.0.0
-      functype-log: 2.0.0(functype@2.0.0)
+      functype: 2.5.0
+      functype-log: 2.5.0(functype@2.5.0)
       hono: 4.13.19
       zod: 4.6.7
 
@@ -8818,8 +8818,8 @@ snapshots:
       eslint-plugin-functype: 2.200.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.1)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.0.0
-      functype-os: 2.0.0(functype@2.0.0)
+      functype: 2.5.0
+      functype-os: 2.5.0(functype@2.5.0)
       globals: 17.14.0
       prettier: 3.10.1
       ts-node: 10.9.2(@types/node@24.19.2)(typescript@6.0.3)
@@ -8868,8 +8868,8 @@ snapshots:
       eslint-plugin-functype: 2.200.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.1)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.0.0
-      functype-os: 2.0.0(functype@2.0.0)
+      functype: 2.5.0
+      functype-os: 2.5.0(functype@2.5.0)
       globals: 17.14.0
       prettier: 3.10.1
       ts-node: 10.9.2(@types/node@24.19.2)(typescript@6.0.3)
@@ -8918,8 +8918,8 @@ snapshots:
       eslint-plugin-functype: 2.200.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.1)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.0.0
-      functype-os: 2.0.0(functype@2.0.0)
+      functype: 2.5.0
+      functype-os: 2.5.0(functype@2.5.0)
       globals: 17.14.0
       prettier: 3.10.1
       ts-node: 10.9.2(@types/node@26.6.6)(typescript@6.0.3)
@@ -8968,8 +8968,8 @@ snapshots:
       eslint-plugin-functype: 2.200.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.1)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.0.0
-      functype-os: 2.0.0(functype@2.0.0)
+      functype: 2.5.0
+      functype-os: 2.5.0(functype@2.5.0)
       globals: 17.14.0
       prettier: 3.10.1
       ts-node: 10.9.2(@types/node@26.6.6)(typescript@6.0.3)
