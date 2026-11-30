@@ -46,7 +46,7 @@ export const formatScreenDetail = (screen: DakboardScreenDetail): string => {
 - Name: ${screen.name}${optField(screen.orientation, "Orientation")}${dimensions}${optField(screen.refresh, "Refresh (seconds)")}${optField(screen.version, "Version")}${optField(bgColor, "Background Color")}${optField(settings?.text_color, "Text Color")}${optField(settings?.font_family, "Font")}${optField(settings?.timezone, "Timezone")}${optField(settings?.time_format, "Time Format")}${optField(settings?.language, "Language")}${customCss}${optField(screen.created_at, "Created")}${optField(screen.updated_at, "Updated")}`
 }
 
-export const formatScreenList = (screens: DakboardScreen[]): string => {
+export const formatScreenList = (screens: ReadonlyArray<DakboardScreen>): string => {
   if (screens.length === 0) return "No screens found."
   return `# DAKboard Screens (${screens.length})
 
@@ -89,7 +89,7 @@ export const formatBlockDetail = (block: DakboardBlockDetail): string => {
 - Disabled: ${block.is_disabled ? "Yes" : "No"}${optField(block.source, "Source")}${optField(block.location, "Location")}${optField(block.timezone, "Timezone")}${optField(block.clock_type, "Clock Type")}${optField(block.url, "URL")}${photoUrls}${optField(block.created_at, "Created")}${optField(block.updated_at, "Updated")}${text}`
 }
 
-export const formatBlockList = (blocks: DakboardBlock[], screenId: string): string => {
+export const formatBlockList = (blocks: ReadonlyArray<DakboardBlock>, screenId: string): string => {
   if (blocks.length === 0) return `No blocks found for screen ${screenId}.`
   return `# Blocks for Screen ${screenId} (${blocks.length})
 
@@ -115,7 +115,7 @@ export const formatLoopDetail = (loop: DakboardLoopDetail): string => {
 ${screens}`
 }
 
-export const formatLoopList = (loops: DakboardLoop[]): string => {
+export const formatLoopList = (loops: ReadonlyArray<DakboardLoop>): string => {
   if (loops.length === 0) return "No loops found."
   return `# DAKboard Loops (${loops.length})
 
@@ -152,7 +152,7 @@ export const formatDeviceDetail = (device: DakboardDevice): string => {
 - Name: ${device.name}${optField(device.model, "Model")}${optField(device.serial_num, "Serial")}${optField(device.ip_addr, "IP Address")}${optField(device.screen_id, "Screen ID")}${optField(device.screen_type, "Screen Type")}${lastConnect}${optField(device.created_at, "Created")}${optField(device.updated_at, "Updated")}`
 }
 
-export const formatDeviceList = (devices: DakboardDevice[]): string => {
+export const formatDeviceList = (devices: ReadonlyArray<DakboardDevice>): string => {
   if (devices.length === 0) return "No devices found."
   return `# DAKboard Devices (${devices.length})
 
@@ -195,7 +195,7 @@ export const formatMetricDetail = (metric: DakboardMetricDetail): string => {
 ${dataPoints}`
 }
 
-export const formatMetricList = (metrics: DakboardMetric[]): string => {
+export const formatMetricList = (metrics: ReadonlyArray<DakboardMetric>): string => {
   if (metrics.length === 0) return "No metrics found."
   return `# DAKboard Metrics (${metrics.length})
 

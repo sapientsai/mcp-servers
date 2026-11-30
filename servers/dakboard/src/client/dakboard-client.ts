@@ -26,92 +26,84 @@ import type {
 
 const BASE_URL = "https://dakboard.com/api/2"
 
+const toFormBody = (body: Record<string, unknown>): string =>
+  new URLSearchParams(
+    Object.entries(body).reduce<Record<string, string>>((acc, [key, value]) => {
+      if (value !== undefined && value !== null) {
+        if (Array.isArray(value)) {
+          value.forEach((item, index) => {
+            acc[`${key}[${index}]`] = String(item)
+          })
+        } else {
+          acc[key] = String(value)
+        }
+      }
+      return acc
+    }, {}),
+  ).toString()
+
+const buildRequestOptions = (method: string, body?: Record<string, unknown>): RequestInit => {
+  if (body && (method === "PUT" || method === "POST")) {
+    return { method, headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: toFormBody(body) }
+  }
+  if (body && method === "DELETE") {
+    return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+  }
+  return { method, headers: {} }
+}
+
+const parseResponseBody = <T>(text: string): Either<DakboardApiError, T> => {
+  if (!text || text.trim() === "") {
+    return Right<DakboardApiError, T>({} as T)
+  }
+
+  return Try(() => JSON.parse(text) as T).toEither((): DakboardApiError => ({
+    type: "parse",
+    message: "Failed to parse DAKboard API response",
+  }))
+}
+
+const sendRequest = async <T>(url: string, options: RequestInit): Promise<Either<DakboardApiError, T>> => {
+  const response = await Try.async(async (): Promise<Either<DakboardApiError, string>> => {
+    const res = await fetch(url, options)
+    if (!res.ok) {
+      return Left<DakboardApiError, string>({
+        type: "api",
+        message: `DAKboard API error: ${res.status} ${res.statusText}`,
+        status: res.status,
+      })
+    }
+    return Right<DakboardApiError, string>(await res.text())
+  })
+
+  return response
+    .toEither((error): DakboardApiError => ({ type: "network", message: `Network error: ${error.message}` }))
+    .flatMap((result) => result)
+    .flatMap((text) => parseResponseBody<T>(text))
+}
+
 const createDakboardClient = (apiKey: ApiKey) => {
-  const request = async <T>(
+  const request = <T>(
     method: string,
     path: string,
     body?: Record<string, unknown>,
   ): Promise<Either<DakboardApiError, T>> => {
     const url = `${BASE_URL}${path}?api_key=${apiKey}`
 
-    const result = Try(() => {
-      const options: RequestInit = {
-        method,
-        headers: {} as Record<string, string>,
-      }
-
-      if (body && (method === "PUT" || method === "POST")) {
-        const headers = options.headers as Record<string, string>
-        headers["Content-Type"] = "application/x-www-form-urlencoded"
-        options.body = new URLSearchParams(
-          Object.entries(body).reduce<Record<string, string>>((acc, [key, value]) => {
-            if (value !== undefined && value !== null) {
-              if (Array.isArray(value)) {
-                value.forEach((item, index) => {
-                  acc[`${key}[${index}]`] = String(item)
-                })
-              } else {
-                acc[key] = String(value)
-              }
-            }
-            return acc
-          }, {}),
-        ).toString()
-      }
-
-      if (body && method === "DELETE") {
-        const headers = options.headers as Record<string, string>
-        headers["Content-Type"] = "application/json"
-        options.body = JSON.stringify(body)
-      }
-
-      return options
-    })
-
-    if (result.isFailure()) {
-      return Left<DakboardApiError, T>({
-        type: "unknown",
-        message: "Failed to build request options",
-      })
-    }
-
-    const options = result.orThrow()
-
-    // eslint-disable-next-line functype/prefer-either -- boundary between throwing fetch API and Either-returning client
-    try {
-      const response = await fetch(url, options)
-
-      if (!response.ok) {
-        return Left<DakboardApiError, T>({
-          type: "api",
-          message: `DAKboard API error: ${response.status} ${response.statusText}`,
-          status: response.status,
-        })
-      }
-
-      const text = await response.text()
-      if (!text || text.trim() === "") {
-        return Right<DakboardApiError, T>({} as T)
-      }
-
-      return Try(() => JSON.parse(text) as T).fold(
-        () =>
+    return Try(() => buildRequestOptions(method, body)).fold(
+      () =>
+        Promise.resolve(
           Left<DakboardApiError, T>({
-            type: "parse",
-            message: "Failed to parse DAKboard API response",
+            type: "unknown",
+            message: "Failed to build request options",
           }),
-        (data) => Right<DakboardApiError, T>(data),
-      )
-    } catch (error) {
-      return Left<DakboardApiError, T>({
-        type: "network",
-        message: `Network error: ${error instanceof Error ? error.message : String(error)}`,
-      })
-    }
+        ),
+      (options) => sendRequest<T>(url, options),
+    )
   }
 
   // Screens
-  const listScreens = (): Promise<Either<DakboardApiError, DakboardScreen[]>> => request("GET", "/screens")
+  const listScreens = (): Promise<Either<DakboardApiError, ReadonlyArray<DakboardScreen>>> => request("GET", "/screens")
 
   const getScreen = (id: ScreenId): Promise<Either<DakboardApiError, DakboardScreenDetail>> =>
     request("GET", `/screens/${id}`)
@@ -123,7 +115,7 @@ const createDakboardClient = (apiKey: ApiKey) => {
     request("PUT", `/screens/${id}`, params as Record<string, unknown>)
 
   // Blocks
-  const listBlocks = (screenId: ScreenId): Promise<Either<DakboardApiError, DakboardBlock[]>> =>
+  const listBlocks = (screenId: ScreenId): Promise<Either<DakboardApiError, ReadonlyArray<DakboardBlock>>> =>
     request("GET", `/screens/${screenId}/blocks`)
 
   const getBlock = (screenId: ScreenId, blockId: BlockId): Promise<Either<DakboardApiError, DakboardBlockDetail>> =>
@@ -137,12 +129,12 @@ const createDakboardClient = (apiKey: ApiKey) => {
     request("PUT", `/screens/${screenId}/blocks/${blockId}`, params as Record<string, unknown>)
 
   // Loops
-  const listLoops = (): Promise<Either<DakboardApiError, DakboardLoop[]>> => request("GET", "/loops")
+  const listLoops = (): Promise<Either<DakboardApiError, ReadonlyArray<DakboardLoop>>> => request("GET", "/loops")
 
   const getLoop = (id: LoopId): Promise<Either<DakboardApiError, DakboardLoopDetail>> => request("GET", `/loops/${id}`)
 
   // Devices
-  const listDevices = (): Promise<Either<DakboardApiError, DakboardDevice[]>> => request("GET", "/devices")
+  const listDevices = (): Promise<Either<DakboardApiError, ReadonlyArray<DakboardDevice>>> => request("GET", "/devices")
 
   const getDevice = (id: DeviceId): Promise<Either<DakboardApiError, DakboardDevice>> =>
     request("GET", `/devices/${id}`)
@@ -151,15 +143,15 @@ const createDakboardClient = (apiKey: ApiKey) => {
     request("PUT", `/devices/${id}`, params as Record<string, unknown>)
 
   // Metrics
-  const listMetrics = (): Promise<Either<DakboardApiError, DakboardMetric[]>> => request("GET", "/metrics")
+  const listMetrics = (): Promise<Either<DakboardApiError, ReadonlyArray<DakboardMetric>>> => request("GET", "/metrics")
 
   const getMetric = (name: MetricName): Promise<Either<DakboardApiError, DakboardMetricDetail>> =>
     request("GET", `/metrics/${name}`)
 
   const createMetricDataPoints = (
     name: MetricName,
-    dataPoints: CreateDataPointParams[],
-  ): Promise<Either<DakboardApiError, DakboardDataPoint[]>> =>
+    dataPoints: ReadonlyArray<CreateDataPointParams>,
+  ): Promise<Either<DakboardApiError, ReadonlyArray<DakboardDataPoint>>> =>
     request("POST", `/metrics/${name}`, { data_points: dataPoints } as unknown as Record<string, unknown>)
 
   const deleteMetric = (name: MetricName): Promise<Either<DakboardApiError, unknown>> =>

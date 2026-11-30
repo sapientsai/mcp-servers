@@ -66,7 +66,7 @@ export type DakboardBlock = {
 
 export type DakboardBlockDetail = DakboardBlock & {
   text?: string
-  photo_urls?: string[]
+  photo_urls?: ReadonlyArray<string>
   url?: string
   source?: string
   location?: string
@@ -85,7 +85,7 @@ export type UpdateBlockParams = {
   is_disabled?: number
   z_index?: number
   text?: string
-  photo_urls?: string[]
+  photo_urls?: ReadonlyArray<string>
   url?: string
 }
 
@@ -98,7 +98,7 @@ export type DakboardLoop = {
 }
 
 export type DakboardLoopDetail = DakboardLoop & {
-  screens: Array<{
+  screens: ReadonlyArray<{
     screen_id: string
     duration: number
     order: number
@@ -135,7 +135,7 @@ export type DakboardMetric = {
 }
 
 export type DakboardMetricDetail = DakboardMetric & {
-  data_points: DakboardDataPoint[]
+  data_points: ReadonlyArray<DakboardDataPoint>
 }
 
 export type DakboardDataPoint = {
