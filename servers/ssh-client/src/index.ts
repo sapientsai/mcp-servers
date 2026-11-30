@@ -76,7 +76,7 @@ async function main() {
     execute: async ({ command }) => unwrap(execOutput(await execSshResult(sshConfig(), command))),
   })
 
-  const defaultSession = Option(argv["tmux-session"]).orElse("agent")
+  const defaultSession = Option(argv["tmux-session"]).getOrElse(() => "agent")
   // Built per call, before core validates a session name or key, so a bad server config is reported
   // ahead of those. A call that fails the tool's input schema still gets the schema error, because the
   // framework checks it before execute runs.

@@ -20,7 +20,7 @@ export type HostStatus = { name: string; state: "connected" | "idle" | "disconne
 
 export type Pool = {
   run: (hostName: string, command: string, opts?: ExecOptions) => Promise<CommandResult>
-  status: () => HostStatus[]
+  status: () => ReadonlyArray<HostStatus>
   shutdown: () => Promise<void>
 }
 
@@ -30,11 +30,12 @@ type HostState = {
   conn?: PooledConnection
   connecting?: Promise<PooledConnection>
   inFlight: number
-  waiters: Array<() => void>
+  waiters: ReadonlyArray<() => void>
   idleTimer?: ReturnType<typeof setTimeout>
 }
 
 // Default factory: a persistent ssh2 client; exec runs each command on its own channel.
+/** @interop ssh2 delivers output and close events through callbacks; the buffers and close listeners collect them. */
 export const defaultConnect: ConnectFactory = (sshConfig) =>
   new Promise<PooledConnection>((resolve, reject) => {
     const client = new SSHClient()
@@ -93,7 +94,7 @@ export const createPool = (
     ]),
   )
 
-  const allStates = (): HostState[] => [...states].map(([, st]) => st)
+  const allStates = (): ReadonlyArray<HostState> => [...states].map(([, st]) => st)
 
   const dropConn = (st: HostState): void => {
     st.conn = undefined
@@ -133,17 +134,17 @@ export const createPool = (
         resolve()
       }
       const timer = setTimeout(() => {
-        const idx = st.waiters.indexOf(wake)
-        if (idx !== -1) st.waiters.splice(idx, 1)
+        st.waiters = st.waiters.filter((w) => w !== wake)
         reject(new Error(`host "${st.name}" busy: no free connection slot after ${opts.acquireTimeoutMs}ms`))
       }, opts.acquireTimeoutMs)
-      st.waiters.push(wake)
+      st.waiters = [...st.waiters, wake]
     })
   }
 
   const releaseSlot = (st: HostState): void => {
-    const next = st.waiters.shift()
-    if (next) {
+    if (st.waiters.length > 0) {
+      const [next, ...rest] = st.waiters
+      st.waiters = rest
       next() // transfer the slot to the waiter; inFlight is unchanged (count carries over)
       return
     }
@@ -176,7 +177,7 @@ export const createPool = (
     }
   }
 
-  const status = (): HostStatus[] =>
+  const status = (): ReadonlyArray<HostStatus> =>
     allStates().map((st) => ({
       name: st.name,
       state: st.conn ? (st.inFlight > 0 ? "connected" : "idle") : "disconnected",

@@ -70,7 +70,7 @@ describe("ensureConfig", () => {
     const path = join(home, "typo.toml")
     const r = ensureConfig({ path, explicit: true })
     expect(r.isLeft()).toBe(true)
-    expect(r.swap().orElse("")).toContain(path)
+    expect(r.swap().getOrElse(() => "")).toContain(path)
     expect(() => statSync(path)).toThrow()
   })
 
@@ -106,7 +106,7 @@ describe.skipIf(!hasOpenSsh)("ensureCaKeyFiles (OpenSSH)", () => {
   it("a missing key_file is created 0600", async () => {
     const path = join(home, "state", "ca-home")
     const r = await ensureCaKeyFiles([ca("home", { kind: "file", path })], nodeProcessRunner)
-    expect(r.orElse([])).toEqual(["home"])
+    expect(r.getOrElse(() => [])).toEqual(["home"])
     expect(statSync(path).mode & 0o777).toBe(0o600)
     expect(statSync(`${path}.pub`).isFile()).toBe(true)
     expect((await caKeySource(ca("home", { kind: "file", path })).key()).isRight()).toBe(true)
@@ -120,7 +120,7 @@ describe("ensureCaKeyFiles", () => {
     const before = statSync(path).mtimeMs
     const { proc, calls } = fakeProc()
     const r = await ensureCaKeyFiles([ca("home", { kind: "file", path })], proc)
-    expect(r.orElse(["x"])).toEqual([])
+    expect(r.getOrElse(() => ["x"])).toEqual([])
     expect(calls).toEqual([])
     expect(readFileSync(path, "utf8")).toBe("KEY")
     expect(statSync(path).mtimeMs).toBe(before)
@@ -153,7 +153,7 @@ describe("ensureCaKeyFiles", () => {
       [ca("a", { kind: "cmd", cmd: "op read x" }), ca("b", { kind: "env", name: "CA_B" })],
       proc,
     )
-    expect(r.orElse(["x"])).toEqual([])
+    expect(r.getOrElse(() => ["x"])).toEqual([])
     expect(calls).toEqual([])
   })
 
@@ -161,8 +161,8 @@ describe("ensureCaKeyFiles", () => {
     const { proc } = fakeProc({ code: 1, stdout: "", stderr: "boom" })
     const r = await ensureCaKeyFiles([ca("home", { kind: "file", path: join(home, "ca-home") })], proc)
     expect(r.isLeft()).toBe(true)
-    expect(r.swap().orElse("")).toContain('CA "home"')
-    expect(r.swap().orElse("")).toContain("boom")
+    expect(r.swap().getOrElse(() => "")).toContain('CA "home"')
+    expect(r.swap().getOrElse(() => "")).toContain("boom")
   })
 
   it("losing the creation race to another process is not an error", async () => {
@@ -177,7 +177,7 @@ describe("ensureCaKeyFiles", () => {
       },
     }
     const r = await ensureCaKeyFiles([ca("home", { kind: "file", path })], proc)
-    expect(r.orElse(["x"])).toEqual([])
+    expect(r.getOrElse(() => ["x"])).toEqual([])
   })
 })
 

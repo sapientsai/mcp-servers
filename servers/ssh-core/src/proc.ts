@@ -69,7 +69,7 @@ export const nodeProcessRunner: ProcessRunner = {
       const timer = setTimeout(
         () => {
           const { pid } = child
-          if (pid !== undefined) Try(() => process.kill(-pid, "SIGKILL"))
+          if (pid !== undefined) void Try(() => process.kill(-pid, "SIGKILL"))
           finish({
             code: -1,
             stdout: Buffer.concat(out).toString(),

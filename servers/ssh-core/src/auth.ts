@@ -26,18 +26,15 @@ export const resolveAuth = async (options: ResolveAuthOptions): Promise<Either<s
     return Right<string, Partial<ConnectConfig>>({ password: options.password.value })
   }
   if (options.keyPath.isSome()) {
-    const expandResult = Path.expand(options.keyPath.value)
-    if (expandResult.isLeft()) {
-      return Left<string, Partial<ConnectConfig>>(
-        `Invalid SSH key path ${options.keyPath.value}: ${expandResult.value.message}`,
+    const keyPath = options.keyPath.value
+    return Path.expand(keyPath)
+      .mapLeft((err) => `Invalid SSH key path ${keyPath}: ${err.message}`)
+      .flatMapAsync((expanded) =>
+        Fs.readFile(expanded)
+          .map((contents): Partial<ConnectConfig> => ({ privateKey: contents }))
+          .mapError((err) => keyReadError(expanded, err))
+          .run(),
       )
-    }
-    const expanded = expandResult.value
-    const result = await Fs.readFile(expanded)
-    return result.fold<Either<string, Partial<ConnectConfig>>>(
-      (err) => Left<string, Partial<ConnectConfig>>(keyReadError(expanded, err)),
-      (contents) => Right<string, Partial<ConnectConfig>>({ privateKey: contents }),
-    )
   }
   if (options.keyEnvVar.isSome()) {
     const varName = options.keyEnvVar.value

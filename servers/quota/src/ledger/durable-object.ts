@@ -84,27 +84,33 @@ const brokerProbe = (store: Store, service: Service, env: Env, now: number): IO<
       () => IO.succeed(undefined),
       ({ url, token }) => {
         store.setMeta(BROKER_PROBE_KEY, String(now))
-        return IO.tryPromise({
-          try: () =>
-            fetch(url, {
-              headers: {
-                accept: "application/json",
-                authorization: `Bearer ${token}`,
-                "user-agent": "quota-mcp-server",
-              },
-              // The token goes to this URL only: a redirect comes back as a 3xx, which isn't ok, and isn't followed.
-              redirect: "manual",
-              signal: AbortSignal.timeout(BROKER_PROBE_TIMEOUT_MS),
-            }).then((response) => (response.ok ? (response.json() as Promise<unknown>) : undefined)),
-          catch: () => undefined,
-        })
-          .map((body) => {
-            // Stamped when the probe started: calls allowed while it was in flight still count.
-            if (observe(store, service, parseProbe(service, body), "broker", now) > 0) {
-              store.setMeta(BROKER_OK_KEY, String(now))
-            }
+        return (
+          IO.tryPromise({
+            try: () =>
+              fetch(url, {
+                headers: {
+                  accept: "application/json",
+                  authorization: `Bearer ${token}`,
+                  "user-agent": "quota-mcp-server",
+                },
+                // The token goes to this URL only: a redirect comes back as a 3xx, which isn't ok, and isn't followed.
+                redirect: "manual",
+                signal: AbortSignal.timeout(BROKER_PROBE_TIMEOUT_MS),
+              }).then((response) => (response.ok ? (response.json() as Promise<unknown>) : undefined)),
+            catch: () => undefined,
           })
-          .recover(undefined)
+            .map((body) => {
+              // Stamped when the probe started: calls allowed while it was in flight still count.
+              if (observe(store, service, parseProbe(service, body), "broker", now) > 0) {
+                store.setMeta(BROKER_OK_KEY, String(now))
+              }
+            })
+            .recover(undefined)
+            // The probe is best effort and typed never to fail. Since functype 2.5, a throw in the map
+            // above (a SQLite write, say) is a defect that recover doesn't see. It would fail a status
+            // call, and leave an unhandled rejection behind a check that has already answered.
+            .catchDefect(() => IO.succeed(undefined))
+        )
       },
     )
 }

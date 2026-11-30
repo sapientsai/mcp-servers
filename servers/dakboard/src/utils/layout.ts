@@ -1,4 +1,4 @@
-import { Map } from "functype"
+import { List, Map, None, type Option, Some } from "functype"
 
 import type { DakboardBlock } from "../types"
 
@@ -35,7 +35,10 @@ const truncateLabel = (label: string, maxWidth: number): string => {
 
 const blockLabel = (block: DakboardBlock): string => (block.name != null && block.name !== "" ? block.name : block.type)
 
-const normalizeFromPercentages = (blocks: DakboardBlock[], pctMap: Map<string, BlockPercentages>): NormalizedBlock[] =>
+const normalizeFromPercentages = (
+  blocks: ReadonlyArray<DakboardBlock>,
+  pctMap: Map<string, BlockPercentages>,
+): ReadonlyArray<NormalizedBlock> =>
   blocks.map((block) =>
     pctMap.get(block.id).fold(
       (): NormalizedBlock => ({
@@ -71,7 +74,7 @@ const normalizeFromPercentages = (blocks: DakboardBlock[], pctMap: Map<string, B
     ),
   )
 
-const normalizeFromCoordinates = (blocks: DakboardBlock[]): NormalizedBlock[] => {
+const normalizeFromCoordinates = (blocks: ReadonlyArray<DakboardBlock>): ReadonlyArray<NormalizedBlock> => {
   const canvasW = Math.max(...blocks.map((b) => b.x + b.w))
   const canvasH = Math.max(...blocks.map((b) => b.y + b.h))
   if (canvasW === 0 || canvasH === 0) return []
@@ -100,71 +103,83 @@ const normalizeFromCoordinates = (blocks: DakboardBlock[]): NormalizedBlock[] =>
   })
 }
 
-/* eslint-disable functype/no-imperative-loops, functype/no-let -- 2D character-grid drawing is inherently imperative */
-const drawBlock = (grid: string[][], gx: number, gy: number, gw: number, gh: number, isDisabled: boolean): void => {
-  const hEdge = isDisabled ? "╌" : "─"
-  const vEdge = isDisabled ? "╎" : "│"
+type LegendEntry = { key: string; label: string; isDisabled: boolean }
 
-  grid[gy][gx] = "┌"
-  for (let c = gx + 1; c < gx + gw - 1; c++) grid[gy][c] = hEdge
-  grid[gy][gx + gw - 1] = "┐"
+type PlacedBlock = { block: NormalizedBlock; key: Option<string> }
 
-  grid[gy + gh - 1][gx] = "└"
-  for (let c = gx + 1; c < gx + gw - 1; c++) grid[gy + gh - 1][c] = hEdge
-  grid[gy + gh - 1][gx + gw - 1] = "┘"
+const isDrawable = (nb: NormalizedBlock): boolean => nb.gw >= 2 && nb.gh >= 2
 
-  for (let r = gy + 1; r < gy + gh - 1; r++) {
-    grid[r][gx] = vEdge
-    grid[r][gx + gw - 1] = vEdge
-  }
+// A block too small to hold its label gets a legend key instead.
+const needsLegendKey = (nb: NormalizedBlock): boolean => nb.gw - 2 < 2 || nb.gh - 2 < 1
+
+const legendKey = (index: number): string => String.fromCharCode(65 + index)
+
+const interiorCharAt = ({ block: nb, key }: PlacedBlock, row: number, col: number): string => {
+  const fillChar = nb.isBackground ? "·" : " "
+  const interiorW = nb.gw - 2
+  const interiorH = nb.gh - 2
+  const isLabelRow = row === nb.gy + 1
+
+  return key.fold(
+    () => {
+      if (!isLabelRow) return fillChar
+      const displayLabel = nb.isDisabled ? `${nb.label} X` : nb.label
+      const truncated = truncateLabel(displayLabel, interiorW)
+      const startCol = nb.gx + 1 + Math.floor((interiorW - truncated.length) / 2)
+      const offset = col - startCol
+      return offset >= 0 && offset < truncated.length ? truncated[offset] : fillChar
+    },
+    (k) => (isLabelRow && col === nb.gx + 1 && interiorH >= 1 && interiorW >= 1 ? k : fillChar),
+  )
+}
+
+// What one block paints at a cell: its border, its fill, or its label or key. None outside its rectangle.
+const blockCharAt = (placed: PlacedBlock, row: number, col: number): Option<string> => {
+  const nb = placed.block
+  const right = nb.gx + nb.gw - 1
+  const bottom = nb.gy + nb.gh - 1
+  if (row < nb.gy || row > bottom || col < nb.gx || col > right) return None()
+
+  const hEdge = nb.isDisabled ? "╌" : "─"
+  const vEdge = nb.isDisabled ? "╎" : "│"
+
+  if (row === nb.gy) return Some(col === nb.gx ? "┌" : col === right ? "┐" : hEdge)
+  if (row === bottom) return Some(col === nb.gx ? "└" : col === right ? "┘" : hEdge)
+  if (col === nb.gx || col === right) return Some(vEdge)
+  return Some(interiorCharAt(placed, row, col))
 }
 
 const renderGrid = (
-  normalized: NormalizedBlock[],
-): { diagram: string; legendEntries: { key: string; label: string; isDisabled: boolean }[] } => {
-  normalized.sort((a, b) => a.zIndex - b.zIndex || a.id.localeCompare(b.id))
+  normalized: ReadonlyArray<NormalizedBlock>,
+): { diagram: string; legendEntries: ReadonlyArray<LegendEntry> } => {
+  const drawable = List(normalized)
+    .sorted((a, b) => a.zIndex - b.zIndex || a.id.localeCompare(b.id))
+    .toArray()
+    .filter(isDrawable)
+  const keyed = drawable.filter(needsLegendKey)
 
-  const grid: string[][] = Array.from({ length: GRID_H }, () => Array.from({ length: GRID_W }, () => " "))
-  const legendEntries: { key: string; label: string; isDisabled: boolean }[] = []
-  let keyCounter = 0
+  const placed: ReadonlyArray<PlacedBlock> = drawable.map((block) => {
+    const keyIndex = keyed.indexOf(block)
+    return { block, key: keyIndex >= 0 ? Some(legendKey(keyIndex)) : None<string>() }
+  })
 
-  for (const nb of normalized) {
-    if (nb.gw < 2 || nb.gh < 2) continue
+  const legendEntries = keyed.map((nb, index): LegendEntry => ({
+    key: legendKey(index),
+    label: nb.label,
+    isDisabled: nb.isDisabled,
+  }))
 
-    drawBlock(grid, nb.gx, nb.gy, nb.gw, nb.gh, nb.isDisabled)
+  // Blocks are painted in z-order, so the last block that covers a cell decides what it shows.
+  const charAt = (row: number, col: number): string =>
+    placed
+      .reduce<Option<string>>((acc, block) => blockCharAt(block, row, col).orElse(() => acc), None())
+      .getOrElse(() => " ")
 
-    const fillChar = nb.isBackground ? "·" : " "
-    for (let r = nb.gy + 1; r < nb.gy + nb.gh - 1; r++) {
-      for (let c = nb.gx + 1; c < nb.gx + nb.gw - 1; c++) {
-        grid[r][c] = fillChar
-      }
-    }
-
-    const interiorW = nb.gw - 2
-    const interiorH = nb.gh - 2
-    const displayLabel = nb.isDisabled ? `${nb.label} X` : nb.label
-
-    if (interiorW < 2 || interiorH < 1) {
-      const key = String.fromCharCode(65 + keyCounter)
-      keyCounter++
-      legendEntries.push({ key, label: nb.label, isDisabled: nb.isDisabled })
-      if (interiorH >= 1 && interiorW >= 1) {
-        grid[nb.gy + 1][nb.gx + 1] = key
-      }
-    } else {
-      const truncated = truncateLabel(displayLabel, interiorW)
-      if (truncated.length > 0) {
-        const labelRow = nb.gy + 1
-        const startCol = nb.gx + 1 + Math.floor((interiorW - truncated.length) / 2)
-        for (let i = 0; i < truncated.length; i++) {
-          grid[labelRow][startCol + i] = truncated[i]
-        }
-      }
-    }
-  }
-  /* eslint-enable functype/no-imperative-loops, functype/no-let */
-
-  const diagram = grid.map((row) => row.join("").trimEnd()).join("\n")
+  const diagram = Array.from({ length: GRID_H }, (_, row) =>
+    Array.from({ length: GRID_W }, (_, col) => charAt(row, col))
+      .join("")
+      .trimEnd(),
+  ).join("\n")
   return { diagram, legendEntries }
 }
 
@@ -186,7 +201,7 @@ export const parseScreenPagePercentages = (html: string): Map<string, BlockPerce
 }
 
 export const formatBlockLayout = (
-  blocks: DakboardBlock[],
+  blocks: ReadonlyArray<DakboardBlock>,
   pctMap: Map<string, BlockPercentages> = Map.empty<string, BlockPercentages>(),
 ): string => {
   if (blocks.length === 0) return "No blocks to visualize."
@@ -200,7 +215,7 @@ export const formatBlockLayout = (
         Map(
           blocks.map((b): [string, BlockPercentages] => [
             b.id,
-            pctMap.get(idMap.get(b.id).orElse(b.id)).orElse(ZERO_PCT),
+            pctMap.get(idMap.get(b.id).getOrElse(() => b.id)).getOrElse(() => ZERO_PCT),
           ]),
         ),
       )
@@ -225,7 +240,7 @@ export const formatBlockLayout = (
   const pixelTable = hasPct
     ? `\n\n## Block Positions (use these values with update_block)\n${blocks
         .map((b) =>
-          pctMap.get(idMap.get(b.id).orElse(b.id)).fold(
+          pctMap.get(idMap.get(b.id).getOrElse(() => b.id)).fold(
             () => null,
             (pct) => {
               const px = {

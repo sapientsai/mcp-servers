@@ -16,7 +16,7 @@ export const parseArgv = (args: ReadonlyArray<string>): ArgvConfig =>
 
 // If --user is omitted, fall back to the OS-reported username (`whoami`-style).
 export const effectiveUser = (argv: ArgvConfig): Option<string> =>
-  Option(argv.user).or(Platform.userInfo().map((info) => info.username))
+  Option(argv.user).orElse(() => Platform.userInfo().map((info) => info.username))
 
 export const validateConfig = (config: ArgvConfig): Either<string, void> => {
   const errors = List.of(
@@ -52,12 +52,16 @@ export const resolveSshConfig = async (argv: ArgvConfig): Promise<Either<string,
     password: Option(argv.password),
     keyPath: Option(argv.key),
     keyEnvVar: Option(argv["key-env"]),
-    useAgent: Option(argv.agent).map(isTrue).orElse(false),
+    useAgent: Option(argv.agent)
+      .map(isTrue)
+      .getOrElse(() => false),
   })
   return auth.map((a) => ({
     host: argv.host,
-    port: Option(argv.port).map(Number).orElse(22),
-    username: effectiveUser(argv).orElse(""),
+    port: Option(argv.port)
+      .map(Number)
+      .getOrElse(() => 22),
+    username: effectiveUser(argv).getOrElse(() => ""),
     ...a,
   }))
 }
