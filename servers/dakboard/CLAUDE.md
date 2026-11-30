@@ -52,6 +52,7 @@ src/
     loop-tools.ts             # list_loops, get_loop
     device-tools.ts           # list_devices, get_device, update_device
     metric-tools.ts           # list/get/create/delete metrics + data points
+    with-client.ts            # runs a tool with the client, or a Left UserError if it isn't initialized
   utils/
     formatters.ts             # Markdown response formatters using Option for nullable fields
     layout.ts                 # ASCII layout renderer — parses CSS percentages from public screen page

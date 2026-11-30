@@ -26,7 +26,8 @@ import {
   visualizeLayout,
 } from "./tools"
 
-dotenv.config()
+// quiet: dotenv 17 prints an "injected env" line to stdout, and on stdio stdout is the MCP channel.
+dotenv.config({ quiet: true })
 
 declare const __VERSION__: string
 const VERSION = (typeof __VERSION__ !== "undefined" ? __VERSION__ : "0.0.0-dev") as `${number}.${number}.${number}`
