@@ -3,7 +3,7 @@ import type { Wire } from "functype"
 import type { Observation } from "../ledger/types"
 
 type Budget = Wire<{ readonly limit?: unknown; readonly remaining?: unknown; readonly reset?: unknown }>
-type RateLimitBody = Wire<{ readonly resources?: Readonly<Record<string, Budget | undefined>> }>
+type RateLimitBody = Wire<{ readonly resources?: Readonly<Record<string, Budget | null | undefined>> }>
 
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value)
 
@@ -15,7 +15,8 @@ export const parseGithubRateLimit = (body: unknown, wanted: ReadonlyArray<string
   const resources = typeof body === "object" && body !== null ? ((body as RateLimitBody).resources ?? {}) : {}
   return wanted.flatMap((id) => {
     const r = resources[id]
-    return r !== undefined && finite(r.limit) && finite(r.remaining) && finite(r.reset)
+    // A resource can be null in a body that isn't GitHub's; reading r.limit off null would throw.
+    return typeof r === "object" && r !== null && finite(r.limit) && finite(r.remaining) && finite(r.reset)
       ? [{ resource: id, limit: r.limit, remaining: r.remaining, resetAt: r.reset * 1000 }]
       : []
   })

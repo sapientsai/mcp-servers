@@ -82,12 +82,15 @@ describe("GitHub parsers", () => {
     ])
   })
 
-  it.each([null, "nope", {}, { resources: { core: { limit: "5000", remaining: 1, reset: RESET } } }])(
-    "reads nothing from a body that isn't a rate_limit answer (%o)",
-    (body) => {
-      expect(parseGithubRateLimit(body, ["core"])).toEqual([])
-    },
-  )
+  it.each([
+    null,
+    "nope",
+    {},
+    { resources: { core: null } },
+    { resources: { core: { limit: "5000", remaining: 1, reset: RESET } } },
+  ])("reads nothing from a body that isn't a rate_limit answer (%o)", (body) => {
+    expect(parseGithubRateLimit(body, ["core"])).toEqual([])
+  })
 
   it("reads one response's headers, whatever their case", () => {
     const headers = {
