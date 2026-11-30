@@ -38,7 +38,7 @@ Run a single test file: `pnpm test -- test/client.spec.ts`.
 Entry point `src/index.ts`:
 
 1. `parseConfig(process.env)` → `Either<string, OuraConfig>` (fails fast with a stderr message + exit 1).
-2. `createServer(...)` from `somamcp` with telemetry + introspection.
+2. `createServer(...)` from `somamcp/node` (the Node entry: stdio, a port listener, file telemetry) with telemetry + introspection.
 3. `server.addTool(createOuraDataTool(config))`.
 4. `server.start(...)` on `stdio` (default) or `httpStream`.
 

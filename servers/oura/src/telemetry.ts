@@ -4,7 +4,7 @@ import {
   createJsonFileTelemetry,
   NoopTelemetry,
   type TelemetryCollector,
-} from "somamcp"
+} from "somamcp/node"
 
 import type { OuraConfig } from "./config"
 
