@@ -91,6 +91,36 @@ describe("parseInstant", () => {
     expect(parseInstant("not a timestamp").isLeft()).toBe(true)
     expect(parseInstant("").isLeft()).toBe(true)
   })
+
+  it("rejects a day past the month's end instead of rolling into the next month", () => {
+    // Shipped through 0.4.0: Feb 30 parsed as Mar 2, with or without a zone marker.
+    expect(parseInstant("2026-02-30T00:00:00Z").isLeft()).toBe(true)
+    expect(parseInstant("2026-02-29T00:00:00", "America/New_York").isLeft()).toBe(true)
+    expect(parseInstant("2026-04-31T09:00:00-04:00").isLeft()).toBe(true)
+    parseInstant("2026-02-30T00:00:00Z").fold(
+      (error) => expect(error.hint).toContain("28 days"),
+      () => expect.fail("expected a Left"),
+    )
+  })
+
+  it("rejects an hour, minute or second out of range instead of rolling it", () => {
+    // Shipped through 0.4.0: a naive 24:30 parsed as 00:30 the next day.
+    expect(parseInstant("2026-02-28T24:30:00").isLeft()).toBe(true)
+    expect(parseInstant("2026-02-28T23:60:00").isLeft()).toBe(true)
+    expect(parseInstant("2026-02-28T23:59:60Z").isLeft()).toBe(true)
+    expect(parseInstant("2026-02-28T99:99:99", "Asia/Tokyo").isLeft()).toBe(true)
+    expect(parseInstant("2026-02-28T23:59:59").isRight()).toBe(true)
+  })
+
+  it("rejects year 0000", () => {
+    expect(parseInstant("0000-06-01T00:00:00Z").isLeft()).toBe(true)
+  })
+
+  it("still accepts Feb 29 in a leap year", () => {
+    expect(parseInstant("2028-02-29T00:00:00Z").isRight()).toBe(true)
+    expect(parseInstant("2000-02-29T00:00:00Z").isRight()).toBe(true)
+    expect(parseInstant("1900-02-29T00:00:00Z").isLeft()).toBe(true)
+  })
 })
 
 describe("parseDuration", () => {
@@ -248,6 +278,37 @@ describe("DST-aware arithmetic", () => {
     // 01:30 on 2026-11-01 happens twice in New York; take the first (EDT, -04:00).
     const instant = civilToInstant({ day: 1, hour: 1, minute: 30, month: 11, second: 0, year: 2026 }, NY)
     expect(offsetInZone(instant, NY)).toBe("-04:00")
+  })
+
+  // Shipped through 0.4.0: east of Greenwich both rules came out backwards, because
+  // the old two-pass guess started from the wrong side of the transition.
+  const wall = (iso: string, zone: string): string => {
+    const [date, time] = iso.split("T") as [string, string]
+    const [year, month, day] = date.split("-").map(Number) as [number, number, number]
+    const [hour, minute] = time.split(":").map(Number) as [number, number]
+    const instant = civilToInstant({ day, hour, minute, month, second: 0, year }, zone)
+    return `${formatInZone(instant, zone).slice(0, 16)}${offsetInZone(instant, zone)}`
+  }
+
+  it("rolls a skipped wall clock forward past the gap, east of Greenwich too", () => {
+    expect(wall("2026-03-29T02:30", "Europe/Berlin")).toBe("2026-03-29T03:30+02:00")
+    expect(wall("2026-10-04T02:30", "Australia/Sydney")).toBe("2026-10-04T03:30+11:00")
+    expect(wall("2026-03-08T02:30", NY)).toBe("2026-03-08T03:30-04:00")
+  })
+
+  it("takes the earlier occurrence of a repeated wall clock, east of Greenwich too", () => {
+    expect(wall("2026-10-25T02:30", "Europe/Berlin")).toBe("2026-10-25T02:30+02:00")
+    expect(wall("2026-04-05T02:30", "Australia/Sydney")).toBe("2026-04-05T02:30+11:00")
+  })
+
+  it("rolls a skipped midnight forward to the first hour of the day", () => {
+    // Beirut moves its clocks at midnight, so 2026-03-29T00:00 never happens.
+    expect(wall("2026-03-29T00:00", "Asia/Beirut")).toBe("2026-03-29T01:00+03:00")
+  })
+
+  it("reads years 1-99 as themselves, not 1900-1999", () => {
+    const instant = civilToInstant({ day: 1, hour: 12, minute: 0, month: 6, second: 0, year: 50 }, "UTC")
+    expect(instant.getUTCFullYear()).toBe(50)
   })
 })
 

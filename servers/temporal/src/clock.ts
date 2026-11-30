@@ -34,19 +34,41 @@ export const validateTimezone = (timezone: string): Either<TemporalError, string
   }
 }
 
-const partsOf = (date: Date, timezone: string): Record<string, string> => {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    day: "2-digit",
-    hour: "2-digit",
-    hour12: false,
-    minute: "2-digit",
-    month: "2-digit",
-    second: "2-digit",
-    timeZone: timezone,
-    year: "numeric",
-  }).formatToParts(date)
+/**
+ * Formatters by zone, kept for the life of the isolate. Building an
+ * Intl.DateTimeFormat costs far more than formatting with one, and a single
+ * meeting search or zone lookup reads a zone hundreds of times. The cache is
+ * cleared when it fills, so case variants of zone names can't grow it without
+ * bound.
+ */
+const FORMATTER_CACHE_LIMIT = 4_000
+const formatters = new Map<string, Intl.DateTimeFormat>()
 
-  return Object.fromEntries(parts.map((p) => [p.type, p.value]))
+export const cachedFormatter = (key: string, build: () => Intl.DateTimeFormat): Intl.DateTimeFormat => {
+  const cached = formatters.get(key)
+  if (cached !== undefined) return cached
+  if (formatters.size >= FORMATTER_CACHE_LIMIT) formatters.clear()
+  const built = build()
+  formatters.set(key, built)
+  return built
+}
+
+const partsOf = (date: Date, timezone: string): Record<string, string> => {
+  const format = cachedFormatter(
+    `parts|${timezone}`,
+    () =>
+      new Intl.DateTimeFormat("en-CA", {
+        day: "2-digit",
+        hour: "2-digit",
+        hour12: false,
+        minute: "2-digit",
+        month: "2-digit",
+        second: "2-digit",
+        timeZone: timezone,
+        year: "numeric",
+      }),
+  )
+  return Object.fromEntries(format.formatToParts(date).map((p) => [p.type, p.value]))
 }
 
 /** Wall-clock time in a zone, as `YYYY-MM-DDTHH:mm:ss` (no offset suffix). */
@@ -64,9 +86,9 @@ export const formatInZone = (date: Date, timezone: string): string => {
  * tz database rather than from us.
  */
 export const offsetMinutesInZone = (date: Date, timezone: string): number => {
-  const asUTC = Date.parse(`${formatInZone(date, "UTC")}Z`)
-  const asZone = Date.parse(`${formatInZone(date, timezone)}Z`)
-  return Math.round((asZone - asUTC) / 60_000)
+  const wall = utcOfCivil(civilInZone(date, timezone))
+  const whole = Math.floor(date.getTime() / 1000) * 1000
+  return Math.round((wall - whole) / 60_000)
 }
 
 /** UTC offset for a zone at a given instant, as `+HH:MM`. */
@@ -89,6 +111,14 @@ export type Civil = {
   year: number
 }
 
+/** The UTC epoch milliseconds of a wall-clock reading. setUTCFullYear, not Date.UTC, which reads years 0-99 as 1900-1999. */
+export const utcOfCivil = (civil: Civil): number => {
+  const instant = new Date(0)
+  instant.setUTCFullYear(civil.year, civil.month - 1, civil.day)
+  instant.setUTCHours(civil.hour, civil.minute, civil.second, 0)
+  return instant.getTime()
+}
+
 /** The wall-clock reading a zone shows at a given instant. */
 export const civilInZone = (date: Date, timezone: string): Civil => {
   const p = partsOf(date, timezone)
@@ -107,31 +137,46 @@ export const civilInZone = (date: Date, timezone: string): Civil => {
  * The instant at which a zone shows the given wall-clock reading.
  *
  * Inverting a zone conversion is not a closed-form calculation: the offset you
- * need depends on the instant you are trying to find. So guess using UTC, look
- * up the real offset at that guess, correct, and re-check. Two passes settle
- * every case the tz database produces.
+ * need depends on the instant you are trying to find. So read the zone's offset
+ * a day either side of the reading, and keep each offset that gives back the
+ * same reading. No tz transition is closer together than that, so the two
+ * cover every offset the reading can have.
  *
  * DST edges have no clean answer and we pick deliberately:
- *   - Ambiguous (fall back, the hour repeats) — the first/earlier occurrence.
- *   - Skipped (spring forward, the hour does not exist) — rolls forward into
- *     the hour after the gap, matching Temporal's "compatible" behaviour.
+ *   - Ambiguous (fall back, the hour repeats): both offsets fit, and the
+ *     earlier instant wins, the first occurrence.
+ *   - Skipped (spring forward, the hour does not exist): neither fits. The
+ *     offset from before the gap lands the same distance past it, so 02:30 on
+ *     a spring-forward night is 03:30, matching Temporal's "compatible"
+ *     behaviour.
+ * Both hold east and west of Greenwich.
  */
 export const civilToInstant = (civil: Civil, timezone: string): Date => {
-  const guess = Date.UTC(civil.year, civil.month - 1, civil.day, civil.hour, civil.minute, civil.second)
+  const guess = utcOfCivil(civil)
+  const before = offsetMinutesInZone(new Date(guess - 86_400_000), timezone)
+  const after = offsetMinutesInZone(new Date(guess + 86_400_000), timezone)
 
-  const firstOffset = offsetMinutesInZone(new Date(guess), timezone)
-  const candidate = new Date(guess - firstOffset * 60_000)
+  const fits = [...new Set([before, after])]
+    .map((offset) => guess - offset * 60_000)
+    .filter((instant) => utcOfCivil(civilInZone(new Date(instant), timezone)) === guess)
+    .sort((a, b) => a - b)
 
-  const secondOffset = offsetMinutesInZone(candidate, timezone)
-  if (secondOffset === firstOffset) return candidate
-
-  // The offset changed between the guess and the candidate — we straddled a
-  // transition. Re-solve with the corrected offset and keep it only if it is
-  // self-consistent; otherwise the reading was skipped, and `candidate` already
-  // sits on the far side of the gap.
-  const corrected = new Date(guess - secondOffset * 60_000)
-  return offsetMinutesInZone(corrected, timezone) === secondOffset ? corrected : candidate
+  return new Date(fits[0] ?? guess - before * 60_000)
 }
+
+// ── Calendar arithmetic ───────────────────────────────────────────────
+
+/** Whether a year of the proleptic Gregorian calendar has a February 29. */
+export const isLeapYear = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+
+const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const
+
+/**
+ * Days in a month of the proleptic Gregorian calendar. `month` is 1-12.
+ * Plain arithmetic, because Date.UTC reads years 0-99 as 1900-1999.
+ */
+export const daysInMonth = (year: number, month: number): number =>
+  month === 2 && isLeapYear(year) ? 29 : (MONTH_DAYS[month - 1] ?? 31)
 
 // ── Instants ──────────────────────────────────────────────────────────
 
@@ -174,6 +219,24 @@ export const parseInstant = (isoTimestamp: string, timezone = "UTC"): Either<Tem
 
   if (civil.month < 1 || civil.month > 12 || civil.day < 1 || civil.day > 31) {
     return fail(`Invalid ISO-8601 timestamp: ${isoTimestamp}`, "Month must be 01-12 and day must be 01-31.")
+  }
+
+  if (civil.year < 1) {
+    return fail(`Invalid ISO-8601 timestamp: ${isoTimestamp}`, "Years start at 0001.")
+  }
+
+  // Date.UTC and new Date() both roll a field past its range into the next one
+  // (Feb 30 becomes Mar 2, 24:30 becomes 00:30 the next day), so check them here
+  // rather than guess.
+  if (civil.hour > 23 || civil.minute > 59 || civil.second > 59) {
+    return fail(`Invalid ISO-8601 timestamp: ${isoTimestamp}`, "Hours must be 00-23, and minutes and seconds 00-59.")
+  }
+
+  if (civil.day > daysInMonth(civil.year, civil.month)) {
+    return fail(
+      `Invalid ISO-8601 timestamp: ${isoTimestamp}`,
+      `${civil.year}-${String(civil.month).padStart(2, "0")} has ${daysInMonth(civil.year, civil.month)} days.`,
+    )
   }
 
   // Zone-qualified: an exact instant, independent of the timezone parameter.
@@ -255,7 +318,7 @@ export const addDuration = (date: Date, duration: Duration, timezone = "UTC"): D
   const targetMonth = ((totalMonths % 12) + 12) % 12
 
   // Clamp to the target month's length: Jan 31 + P1M is the end of February.
-  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate()
+  const lastDay = daysInMonth(targetYear, targetMonth + 1)
 
   const shifted: Civil = {
     ...civil,

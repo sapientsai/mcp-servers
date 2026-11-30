@@ -16,12 +16,17 @@ Built on **somamcp** ([README](https://github.com/sapientsai/SomaMCP#readme) · 
 
 ## Tools
 
-| Tool               | Purpose                                                                     |
-| ------------------ | --------------------------------------------------------------------------- |
-| `get_current_time` | Current time as epoch, UTC ISO-8601, and wall-clock in any IANA timezone    |
-| `convert_timezone` | Render an ISO-8601 timestamp in a target timezone                           |
-| `add_duration`     | Add or subtract an ISO-8601 duration, with calendar-aware month arithmetic  |
-| `time_between`     | Elapsed time between two timestamps, in whole units plus a readable summary |
+| Tool                    | Purpose                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `get_current_time`      | Current time as epoch, UTC ISO-8601, and wall-clock in any IANA timezone                            |
+| `convert_timezone`      | Render an ISO-8601 timestamp in a target timezone                                                   |
+| `add_duration`          | Add or subtract an ISO-8601 duration, with calendar-aware month arithmetic                          |
+| `time_between`          | Elapsed time between two timestamps, in whole units plus a readable summary                         |
+| `date_info`             | A date's weekday, ISO week and week-year, day of year, quarter; a zone's DST state and next change  |
+| `find_meeting_times`    | Times inside every participant's working hours, each on their own zone's wall clock                 |
+| `add_business_days`     | Move a number of business days from a date, skipping non-working weekdays and the holidays you pass |
+| `business_days_between` | Business days between two dates: the count `add_business_days` would need                           |
+| `find_timezone`         | IANA zones from an id, a city in an id, an alias, or a zone name or abbreviation                    |
 
 `somamcp` also registers an `info` tool and `/health`, `/health/detail`, `/info`, and `/dashboard` endpoints.
 
@@ -47,6 +52,16 @@ Both are correct, and they differ. "Tomorrow" is a calendar idea; "24 hours from
 **Timestamp parsing is strict.** Only ISO-8601 forms are accepted; `17 Aug 2026` is rejected with a hint. `new Date()` would have taken it and resolved it against whatever zone the process happened to run in.
 
 **Elapsed components share one sign.** `time_between` returns all of `days`/`hours`/`minutes`/`seconds` negative for a backward interval, so summing them is correct, plus a `direction` of `past`/`future`/`same`.
+
+**Holidays aren't built in.** `add_business_days` and `business_days_between` skip only the holidays you pass, because public holidays differ by country, region and employer and change every year. Workdays default to Monday to Friday and can be set, for a Sunday-to-Thursday week for example. The start date never counts: one business day after a Friday is the Monday, and Monday to Friday of one week is 4.
+
+**Calendar dates are taken as written.** A `YYYY-MM-DD` date isn't shifted through UTC, so `2026-08-17` is the 17th in every zone. A timestamp gives the date its instant shows in the zone you name. `date_info` reads a zone's daylight-saving state at local noon on a calendar date, since a few zones skip midnight when it starts.
+
+**Daylight saving comes from the runtime too.** A zone's standard offset is the smaller of its 1 January and 1 July offsets, which holds in both hemispheres. The next offset change is found by sampling each day for 400 days and narrowing to the second. Intl has no transition API.
+
+**Meeting hours are read on each zone's own clock.** In a week when New York has changed for daylight saving and London hasn't, the overlap really is an hour longer, and `find_meeting_times` says so. Days are counted on the first participant's calendar, and no overlap is an empty list, not an error.
+
+**Zone lookup has no city list.** `find_timezone` matches zone ids, the city in an id ("tokyo", "new york"), aliases the runtime accepts ("Kolkata"), and the names and abbreviations ICU knows ("Eastern Time", "IST", "CET", "AEST"). A city that isn't in an id, such as Boston, finds nothing, and the reply says to use the nearest large city. Abbreviations are ambiguous, so every match ICU knows is returned. ICU doesn't know them all: "IST" finds India and Sri Lanka, not Ireland or Israel. ICU's old three-letter ids aren't taken as zones: it reads "BST" as Bangladesh.
 
 **Errors carry a hint.** An unknown timezone returns the bad value _and_ the expected format, so a calling agent can correct itself instead of guessing again.
 

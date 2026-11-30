@@ -57,6 +57,11 @@ describe("worker", () => {
     expect(body).toContain("convert_timezone")
     expect(body).toContain("add_duration")
     expect(body).toContain("time_between")
+    expect(body).toContain("date_info")
+    expect(body).toContain("find_meeting_times")
+    expect(body).toContain("add_business_days")
+    expect(body).toContain("business_days_between")
+    expect(body).toContain("find_timezone")
   })
 
   it("serves get_current_time in a requested zone", async () => {
@@ -150,6 +155,87 @@ describe("worker", () => {
       ),
     )
     expect(result).toContain("nope")
+  })
+
+  it("gives calendar facts and the zone's daylight saving state for a date", async () => {
+    const payload = await payloadOf(
+      await worker.fetch(callTool("date_info", { date: "2027-01-01", timezone: "America/New_York" }), env),
+    )
+    expect(payload).toMatchObject({ isoWeek: 53, isoWeekYear: 2026, weekday: "Friday" })
+    expect(payload.timezone).toMatchObject({
+      id: "America/New_York",
+      isDst: false,
+      nextOffsetChange: { at: "2027-03-14T07:00:00.000Z", offsetAfter: "-04:00", offsetBefore: "-05:00" },
+      offset: "-05:00",
+    })
+  })
+
+  it("reports no next offset change for a zone without one", async () => {
+    const payload = await payloadOf(await worker.fetch(callTool("date_info", { timezone: "Asia/Tokyo" }), env))
+    expect((payload.timezone as Record<string, unknown>).nextOffsetChange).toBeNull()
+  })
+
+  it("rejects a date that doesn't exist", async () => {
+    const result = toolErrorOf(await replyOf(await worker.fetch(callTool("date_info", { date: "2026-02-30" }), env)))
+    expect(result).toContain("28 days")
+  })
+
+  it("finds meeting times across zones", async () => {
+    const payload = await payloadOf(
+      await worker.fetch(
+        callTool("find_meeting_times", {
+          days: 1,
+          participants: [{ timezone: "America/New_York" }, { end: "18:00", timezone: "Europe/Berlin" }],
+          startDate: "2026-12-01",
+        }),
+        env,
+      ),
+    )
+    const windows = payload.windows as Array<{ durationMinutes: number; start: string }>
+    expect(windows.map((w) => [w.start, w.durationMinutes])).toEqual([["2026-12-01T14:00:00.000Z", 180]])
+  })
+
+  it("returns a tool error for unusable working hours", async () => {
+    const result = toolErrorOf(
+      await replyOf(
+        await worker.fetch(
+          callTool("find_meeting_times", { participants: [{ end: "09:00", start: "17:00", timezone: "UTC" }] }),
+          env,
+        ),
+      ),
+    )
+    expect(result).toContain("17:00-09:00")
+  })
+
+  it("adds business days around a holiday", async () => {
+    const payload = await payloadOf(
+      await worker.fetch(callTool("add_business_days", { date: "2026-12-24", days: 1, holidays: ["2026-12-25"] }), env),
+    )
+    expect(payload).toMatchObject({ holidaysSkipped: ["2026-12-25"], result: "2026-12-28", weekday: "Monday" })
+  })
+
+  it("counts business days between two dates", async () => {
+    const payload = await payloadOf(
+      await worker.fetch(callTool("business_days_between", { from: "2026-11-23", to: "2026-11-27" }), env),
+    )
+    expect(payload.businessDays).toBe(4)
+  })
+
+  it("names a malformed holiday", async () => {
+    const result = toolErrorOf(
+      await replyOf(
+        await worker.fetch(callTool("add_business_days", { date: "2026-12-24", days: 1, holidays: ["Xmas"] }), env),
+      ),
+    )
+    expect(result).toContain("Xmas")
+  })
+
+  it("finds a timezone and explains an empty result", async () => {
+    const found = await payloadOf(await worker.fetch(callTool("find_timezone", { query: "tokyo" }), env))
+    expect((found.matches as Array<{ id: string }>).map((m) => m.id)).toContain("Asia/Tokyo")
+    const none = await payloadOf(await worker.fetch(callTool("find_timezone", { query: "Boston" }), env))
+    expect(none.total).toBe(0)
+    expect(none.hint).toContain("America/New_York")
   })
 
   it("serves the health endpoint", async () => {
