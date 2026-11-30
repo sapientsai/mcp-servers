@@ -156,7 +156,16 @@ describe("startCaCustody (fake runner)", () => {
     })
     expect(addCall?.env.DISPLAY).toBeUndefined()
     expect(calls.filter((c) => c.cmd !== "ssh-add" && c.env.SSH_AUTH_SOCK !== undefined)).toEqual([])
-    expect(r.map((c) => readFileSync(c.pubPath("home").orElse(""), "utf8")).orElse("")).toBe("ssh-ed25519 AAAA test\n")
+    expect(
+      r
+        .map((c) =>
+          readFileSync(
+            c.pubPath("home").getOrElse(() => ""),
+            "utf8",
+          ),
+        )
+        .getOrElse(() => ""),
+    ).toBe("ssh-ed25519 AAAA test\n")
     rmSync(dir, { recursive: true, force: true })
   })
 })
@@ -194,7 +203,7 @@ describe.skipIf(!hasOpenSsh)("CA custody (OpenSSH)", () => {
   it("custody loads a CA without writing its private key", async () => {
     const runtimeDir = join(freshDir(), "run")
     const custody = (await start(runtimeDir, [source("home", keys.plain)])).orThrow()
-    const pub = custody.pubPath("home").orElse("")
+    const pub = custody.pubPath("home").getOrElse(() => "")
     expect(readFileSync(pub, "utf8").split(" ").slice(0, 2)).toEqual(keys.plainPub.split(" ").slice(0, 2))
     const files = readdirSync(runtimeDir).filter((f) => statSync(join(runtimeDir, f)).isFile())
     expect(files.some((f) => readFileSync(join(runtimeDir, f), "utf8").includes("PRIVATE KEY"))).toBe(false)
@@ -375,8 +384,8 @@ describe("nextSerial / socketPathFor", () => {
   it("rejects a runtime dir whose socket paths are too long", () => {
     expect(socketPathFor("/" + "x".repeat(70), "unknown", "box-a").isLeft()).toBe(true)
     const ok = socketPathFor("/run/fleet", "unknown", "box-a")
-    expect(ok.orElse("")).toMatch(/^\/run\/fleet\/m-[0-9a-f]{12}\.sock$/)
-    expect(socketPathFor("/run/fleet", "claude", "box-a").orElse("")).not.toBe(ok.orElse(""))
+    expect(ok.getOrElse(() => "")).toMatch(/^\/run\/fleet\/m-[0-9a-f]{12}\.sock$/)
+    expect(socketPathFor("/run/fleet", "claude", "box-a").getOrElse(() => "")).not.toBe(ok.getOrElse(() => ""))
   })
 })
 

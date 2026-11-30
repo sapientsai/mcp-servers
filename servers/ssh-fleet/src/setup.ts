@@ -58,14 +58,37 @@ export const ensureConfig = (config: ConfigPath): Either<string, Readonly<{ path
 // lstat, so a dangling symlink counts as present).
 export const missingKeyFile = async (ca: CaEntry): Promise<Either<string, Option<string>>> => {
   if (ca.key.kind !== "file") return Right(Option.none<string>())
-  const expanded = Path.expand(ca.key.path)
-  if (expanded.isLeft()) return Left(`CA "${ca.name}": key_file ${ca.key.path}: ${expanded.value.message}`)
-  const path = expanded.value
-  const missing = await lstat(path).then(
-    () => false,
-    (e: unknown) => isCode(e, "ENOENT"),
+  const keyPath = ca.key.path
+  return Path.expand(keyPath)
+    .mapLeft((e) => `CA "${ca.name}": key_file ${keyPath}: ${e.message}`)
+    .mapAsync(async (path) => {
+      const missing = await lstat(path).then(
+        () => false,
+        (e: unknown) => isCode(e, "ENOENT"),
+      )
+      return missing ? Option(path) : Option.none<string>()
+    })
+}
+
+// Creates one CA's missing key_file with ssh-keygen. Returns the CA's name, or nothing when another
+// process created the file first.
+const createKeyFile = async (
+  ca: CaEntry,
+  path: string,
+  proc: ProcessRunner,
+): Promise<Either<string, ReadonlyArray<string>>> => {
+  const made = Try(() => mkdirSync(dirname(path), { recursive: true, mode: 0o700 }))
+  if (made.isFailure()) return Left(`CA "${ca.name}": creating key_file ${path} failed: ${made.error.message}`)
+  const r = await proc.run(
+    "ssh-keygen",
+    ["-q", "-t", "ed25519", "-N", "", "-C", `ssh-fleet-ca-${ca.name}`, "-f", path],
+    { env: childEnv(), input: "" },
   )
-  return Right(missing ? Option(path) : Option.none<string>())
+  if (r.code === 0) return Right([ca.name])
+  // ssh-keygen refuses an existing file, so a failure with the file present means another
+  // process created it first.
+  if (existsSync(path)) return Right([])
+  return Left(`CA "${ca.name}": creating key_file ${path} failed: ${r.stderr.trim() || `exit ${r.code}`}`)
 }
 
 // Creates the key for each CA whose key_file is configured and missing (ENOENT only). Anything else at
@@ -75,24 +98,14 @@ export const ensureCaKeyFiles = async (
   cas: ReadonlyArray<CaEntry>,
   proc: ProcessRunner,
 ): Promise<Either<string, ReadonlyArray<string>>> => {
-  const created = await Either.traverseAsync(cas, async (ca): Promise<Either<string, ReadonlyArray<string>>> => {
-    const missing = await missingKeyFile(ca)
-    if (missing.isLeft()) return Left(missing.value)
-    if (missing.value.isNone()) return Right([])
-    const path = missing.value.orElse("")
-    const made = Try(() => mkdirSync(dirname(path), { recursive: true, mode: 0o700 }))
-    if (made.isFailure()) return Left(`CA "${ca.name}": creating key_file ${path} failed: ${made.error.message}`)
-    const r = await proc.run(
-      "ssh-keygen",
-      ["-q", "-t", "ed25519", "-N", "", "-C", `ssh-fleet-ca-${ca.name}`, "-f", path],
-      { env: childEnv(), input: "" },
-    )
-    if (r.code === 0) return Right([ca.name])
-    // ssh-keygen refuses an existing file, so a failure with the file present means another
-    // process created it first.
-    if (existsSync(path)) return Right([])
-    return Left(`CA "${ca.name}": creating key_file ${path} failed: ${r.stderr.trim() || `exit ${r.code}`}`)
-  })
+  const created = await Either.traverseAsync(cas, async (ca): Promise<Either<string, ReadonlyArray<string>>> =>
+    (await missingKeyFile(ca)).flatMapAsync((missing) =>
+      missing.fold(
+        () => Promise.resolve(Right<string, ReadonlyArray<string>>([])),
+        (path) => createKeyFile(ca, path, proc),
+      ),
+    ),
+  )
   return created.map((names) => names.flat())
 }
 
@@ -166,7 +179,7 @@ const hostReport = (
   env: NodeJS.ProcessEnv,
 ): HostReport => {
   const ca = h.ca.flatMap((name) => Option(ctx.fleet.cas.find((c) => c.name === name)))
-  const principal = h.principal.or(ca.map((c) => c.principal))
+  const principal = h.principal.orElse(() => ca.map((c) => c.principal))
   const enroll = ca
     .flatMap((c) => ctx.caPublicKeys.get(c.name))
     .flatMap((pub) => principal.map((p) => enrollLine(p, pub)))
@@ -180,7 +193,7 @@ const hostReport = (
     ),
     ...h.ca.fold(
       () => ({}),
-      (name) => ({ ca: name, principal: principal.orElse("") }),
+      (name) => ({ ca: name, principal: principal.getOrElse(() => "") }),
     ),
     connections: hostRows(runner).filter((row) => row.name === h.name || row.name.startsWith(`${h.name} (`)),
     ...runner.lastError(h.name).fold(

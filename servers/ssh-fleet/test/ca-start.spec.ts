@@ -72,7 +72,7 @@ describe("startCa", () => {
     expect(calls).toEqual(["openssh", "keys", "mkdir /state", "custody /run/fleet", "selftest"])
     expect(r.created).toEqual(["home"])
     expect(logs).toEqual(['created CA "home" key at /keys/ca-home; add its line to each host (see fleet_setup)'])
-    expect(r.wiring.map((w) => w.knownHosts).orElse("")).toBe("/state/known_hosts")
+    expect(r.wiring.map((w) => w.knownHosts).getOrElse(() => "")).toBe("/state/known_hosts")
   })
 
   it("check creates no key and uses its own runtime dir", async () => {
@@ -119,7 +119,7 @@ describe("caPublicKeys", () => {
 
   it("reads each CA's public key from custody, trimmed", () => {
     const keys = caPublicKeys(cas, wiringWith(fakeCustody([])), (path) => `ssh-ed25519 AAAA ${path}\n`).orThrow()
-    expect(keys.get("home").orElse("")).toBe("ssh-ed25519 AAAA /run/fleet/ca-home.pub")
+    expect(keys.get("home").getOrElse(() => "")).toBe("ssh-ed25519 AAAA /run/fleet/ca-home.pub")
   })
 
   it("a public key that can't be read stops startup", () => {

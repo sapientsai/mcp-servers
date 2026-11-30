@@ -244,23 +244,23 @@ describe("client label", () => {
   })
 
   it("reads name/version from the handshake, and needs the name", () => {
-    expect(reportedClient({ name: "claude-code", version: "2.1.0" }).orElse("")).toBe("claude-code/2.1.0")
-    expect(reportedClient({ name: "claude-code", version: undefined }).orElse("")).toBe("claude-code")
+    expect(reportedClient({ name: "claude-code", version: "2.1.0" }).getOrElse(() => "")).toBe("claude-code/2.1.0")
+    expect(reportedClient({ name: "claude-code", version: undefined }).getOrElse(() => "")).toBe("claude-code")
     expect(reportedClient({ version: "2.1.0" }).isNone()).toBe(true)
     expect(reportedClient({ name: undefined, version: undefined }).isNone()).toBe(true)
   })
 
   it("cleans a self-reported name like a label", () => {
-    expect(reportedClient({ name: "evil\n\u0007name", version: "1" }).orElse("")).toBe("evilname/1")
-    expect(reportedClient({ name: "x".repeat(100), version: "1" }).orElse("")).toHaveLength(64)
+    expect(reportedClient({ name: "evil\n\u0007name", version: "1" }).getOrElse(() => "")).toBe("evilname/1")
+    expect(reportedClient({ name: "x".repeat(100), version: "1" }).getOrElse(() => "")).toHaveLength(64)
     expect(reportedClient({ name: "  ", version: undefined }).isNone()).toBe(true)
   })
 
   it("cleans the environment value", () => {
     expect(clientLabel(undefined).isNone()).toBe(true)
     expect(clientLabel("   ").isNone()).toBe(true)
-    expect(clientLabel(" desk\u0007top \n").orElse("")).toBe("desktop")
-    expect(clientLabel("x".repeat(100)).orElse("")).toHaveLength(64)
+    expect(clientLabel(" desk\u0007top \n").getOrElse(() => "")).toBe("desktop")
+    expect(clientLabel("x".repeat(100)).getOrElse(() => "")).toHaveLength(64)
   })
 })
 

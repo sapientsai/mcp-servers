@@ -67,7 +67,7 @@ async function checkMain(): Promise<void> {
   const sink = openAuditLog(fleet.audit.path).fold(fatal, (s) => s)
   const missing = await Either.traverseAsync(fleet.cas, async (c) =>
     (await missingKeyFile(c)).map((m) =>
-      m.fold<string[]>(
+      m.fold<ReadonlyArray<string>>(
         () => [],
         () => [c.name],
       ),
@@ -151,7 +151,7 @@ async function main(): Promise<void> {
         sink,
         now: () => new Date(),
         newId: randomUUID,
-        client: label.or(reportedClient(context.client)).orUndefined(),
+        client: label.orElse(() => reportedClient(context.client)).orUndefined(),
       }),
       setup,
     )

@@ -209,26 +209,17 @@ export const tmuxList = async (runner: TmuxRunner): Promise<Either<string, Reado
 export const tmuxSend = async (
   runner: TmuxRunner,
   p: Readonly<{ session: string; input: string; submit: boolean }>,
-): Promise<Either<string, void>> => {
-  const cmd = buildSend(p.session, p.input, p.submit)
-  if (cmd.isLeft()) return Left<string, void>(cmd.value)
-  return interpretAck("tmux_send")(await runner(cmd.value))
-}
+): Promise<Either<string, void>> =>
+  buildSend(p.session, p.input, p.submit).flatMapAsync(async (cmd) => interpretAck("tmux_send")(await runner(cmd)))
 
 export const tmuxRead = async (
   runner: TmuxRunner,
   p: Readonly<{ session: string; lines: number }>,
-): Promise<Either<string, string>> => {
-  const cmd = buildRead(p.session, p.lines)
-  if (cmd.isLeft()) return Left<string, string>(cmd.value)
-  return interpretRead(p.session)(await runner(cmd.value))
-}
+): Promise<Either<string, string>> =>
+  buildRead(p.session, p.lines).flatMapAsync(async (cmd) => interpretRead(p.session)(await runner(cmd)))
 
 export const tmuxKeys = async (
   runner: TmuxRunner,
   p: Readonly<{ session: string; keys: ReadonlyArray<string> }>,
-): Promise<Either<string, void>> => {
-  const cmd = buildKeys(p.session, p.keys)
-  if (cmd.isLeft()) return Left<string, void>(cmd.value)
-  return interpretKeys(p.session)(await runner(cmd.value))
-}
+): Promise<Either<string, void>> =>
+  buildKeys(p.session, p.keys).flatMapAsync(async (cmd) => interpretKeys(p.session)(await runner(cmd)))

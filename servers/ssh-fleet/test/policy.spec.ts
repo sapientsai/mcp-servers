@@ -125,7 +125,7 @@ const tool = (name: "tmux_list" | "tmux_send" | "tmux_read" | "tmux_keys", agent
   tool: name,
   agent,
 })
-const ruleOf = (v: Verdict): string => (v.decision === "allow" ? v.rule.orElse("") : v.rule)
+const ruleOf = (v: Verdict): string => (v.decision === "allow" ? v.rule.getOrElse(() => "") : v.rule)
 const reasonOf = (v: Verdict): string => (v.decision === "deny" ? v.reason : "")
 
 const META = "command contains a newline or shell metacharacter"
