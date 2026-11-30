@@ -41,13 +41,13 @@ ${base}`)
     expect(
       parseFleet(base)
         .map((f) => f.audit.path)
-        .orElse(""),
+        .getOrElse(() => ""),
     ).toBe("~/.local/state/ssh-fleet/audit.jsonl")
   })
 
   it("reads [audit].path", () => {
     const r = parseFleet(`[audit]\npath = "/var/log/fleet/audit.jsonl"\n${base}`)
-    expect(r.map((f) => f.audit.path).orElse("")).toBe("/var/log/fleet/audit.jsonl")
+    expect(r.map((f) => f.audit.path).getOrElse(() => "")).toBe("/var/log/fleet/audit.jsonl")
   })
 
   it("rejects an empty [audit].path", () => {
@@ -64,7 +64,7 @@ name = "box-b"
 host = "10.0.0.12"
 key = "/keys/id_b"
 `)
-    expect(r.map((f) => f.hosts.map((h) => h.logOutput)).orElse([])).toEqual([true, false])
+    expect(r.map((f) => f.hosts.map((h) => h.logOutput)).getOrElse(() => [])).toEqual([true, false])
   })
 
   it("rejects a non-boolean log_output", () => {
@@ -75,8 +75,8 @@ key = "/keys/id_b"
 
   it("hosts get the built-in policy by default", () => {
     const p = parseFleet(base).map((f) => f.hosts[0].policy)
-    expect(p.map((x) => x.mode).orElse("deny")).toBe("readwrite")
-    expect(p.map((x) => x.tmux).orElse("approve")).toBe("open")
+    expect(p.map((x) => x.mode).getOrElse(() => "deny")).toBe("readwrite")
+    expect(p.map((x) => x.tmux).getOrElse(() => "approve")).toBe("open")
   })
 
   it("reads [defaults.policy] and [hosts.policy]", () => {
@@ -156,7 +156,7 @@ ca = "home"
 
   it("a host can use ca auth", () => {
     const r = parseFleet(caBase + caHost)
-    expect(r.map((f) => f.hosts[0].ca.orElse("")).orElse("x")).toBe("home")
+    expect(r.map((f) => f.hosts[0].ca.getOrElse(() => "")).getOrElse(() => "x")).toBe("home")
   })
 
   it("ca counts as an auth mode", () => {
@@ -205,7 +205,7 @@ ca = "home"
       'ca "home": source_address must be an IPv4 or IPv6 CIDR',
     )
     const ok = parseFleet(caBase + `source_address = "100.64.0.1/32"\n` + caHost)
-    expect(ok.map((f) => f.cas[0].sourceAddress.orElse("")).orElse("")).toBe("100.64.0.1/32")
+    expect(ok.map((f) => f.cas[0].sourceAddress.getOrElse(() => "")).getOrElse(() => "")).toBe("100.64.0.1/32")
   })
 
   it("rejects a source_address with host bits set", () => {
@@ -213,7 +213,7 @@ ca = "home"
     expect(leftOf(caBase + `source_address = "100.64.0.1/24"\n` + caHost)).toContain(msg)
     expect(leftOf(caBase + `source_address = "fd00::1/64"\n` + caHost)).toContain(msg)
     const net4 = parseFleet(caBase + `source_address = "100.64.0.0/24"\n` + caHost)
-    expect(net4.map((f) => f.cas[0].sourceAddress.orElse("")).orElse("")).toBe("100.64.0.0/24")
+    expect(net4.map((f) => f.cas[0].sourceAddress.getOrElse(() => "")).getOrElse(() => "")).toBe("100.64.0.0/24")
     const net6 = parseFleet(caBase + `source_address = "fd00::/64"\n` + caHost)
     expect(net6.isRight()).toBe(true)
   })
@@ -230,12 +230,12 @@ ca = "home"
 
   it("reads runtime_dir and known_hosts", () => {
     const r = parseFleet(`runtime_dir = "/run/fleet"\nknown_hosts = "/var/lib/fleet/known_hosts"\n${base}`)
-    expect(r.map((f) => f.runtimeDir.orElse("")).orElse("")).toBe("/run/fleet")
-    expect(r.map((f) => f.knownHosts.orElse("")).orElse("")).toBe("/var/lib/fleet/known_hosts")
+    expect(r.map((f) => f.runtimeDir.getOrElse(() => "")).getOrElse(() => "")).toBe("/run/fleet")
+    expect(r.map((f) => f.knownHosts.getOrElse(() => "")).getOrElse(() => "")).toBe("/var/lib/fleet/known_hosts")
     expect(
       parseFleet(base)
         .map((f) => f.runtimeDir.isNone())
-        .orElse(false),
+        .getOrElse(() => false),
     ).toBe(true)
   })
 
@@ -405,7 +405,7 @@ password_env = "FLEET_TEST_MINI_PW"
     delete process.env.FLEET_TEST_MINI_PW
     for (const r of [unset, set]) {
       if (r.isLeft()) throw new Error(r.value)
-      expect(r.value.hosts[0].passwordEnv.orElse("")).toBe("FLEET_TEST_MINI_PW")
+      expect(r.value.hosts[0].passwordEnv.getOrElse(() => "")).toBe("FLEET_TEST_MINI_PW")
     }
   })
 
@@ -428,7 +428,7 @@ describe("TOML syntax errors", () => {
   it("give the line and column, not the source text", () => {
     const r = parseFleet('[[hosts]]\nname = "a"\nhost = "h"\npassword = hunter2-SECRET\n')
     expect(r.isLeft()).toBe(true)
-    const msg = r.swap().orElse("")
+    const msg = r.swap().getOrElse(() => "")
     expect(msg).toBe("Invalid TOML at line 4, column 12: Invalid TOML document: invalid value")
     expect(msg).not.toContain("hunter2")
   })

@@ -1,7 +1,7 @@
 import { isIP } from "node:net"
 
 import { isValidCaName, type ResolveAuthOptions, validateSession } from "@ssh-mcp/core"
-import { type Either, Left, List, Option, Right, Try } from "functype"
+import { type Either, Left, List, Option, Right, Try, type Wire } from "functype"
 import { parse as parseToml } from "smol-toml"
 
 import { DEFAULT_AUDIT_PATH } from "./audit.js"
@@ -25,7 +25,7 @@ export type HostEntry = Readonly<{
 }>
 
 // The account a host connects as: its `user`, else the hub's $USER, else root.
-export const connectUser = (h: Pick<HostEntry, "user">): string => h.user.orElse(process.env.USER ?? "root")
+export const connectUser = (h: Pick<HostEntry, "user">): string => h.user.getOrElse(() => process.env.USER ?? "root")
 
 export type AuthKind = "password_env" | "key" | "key_env" | "agent" | "ca"
 
@@ -61,7 +61,7 @@ export type CaKeyRef =
 export type CaEntry = Readonly<{ name: string; key: CaKeyRef; principal: string; sourceAddress: Option<string> }>
 
 export type Fleet = Readonly<{
-  hosts: HostEntry[]
+  hosts: ReadonlyArray<HostEntry>
   pool: PoolSettings
   audit: AuditSettings
   cas: ReadonlyArray<CaEntry>
@@ -81,7 +81,7 @@ const resolveHostAuth = (name: string, h: RawHost): Either<string, HostAuth> => 
   if (h.password !== undefined || h.private_key !== undefined) {
     return Left<string, HostAuth>(`host "${name}": secrets must not be inline; use key/key_env/agent/password_env/ca`)
   }
-  const modes = [
+  const modes: ReadonlyArray<AuthKind> = [
     str(h.key).map((): AuthKind => "key"),
     str(h.key_env).map((): AuthKind => "key_env"),
     str(h.password_env).map((): AuthKind => "password_env"),
@@ -133,7 +133,9 @@ const parsePool = (raw: Record<string, unknown>): Either<ReadonlyArray<string>, 
       () => [],
     ),
   )
-  const [maxPerHost, idleTimeoutMs, acquireTimeoutMs, execTimeoutMs, maxExecTimeoutMs] = fields.map((f) => f.orElse(0))
+  const [maxPerHost, idleTimeoutMs, acquireTimeoutMs, execTimeoutMs, maxExecTimeoutMs] = fields.map((f) =>
+    f.getOrElse(() => 0),
+  )
   return errors.length > 0
     ? Left<ReadonlyArray<string>, PoolSettings>(errors)
     : Right<ReadonlyArray<string>, PoolSettings>({
@@ -156,7 +158,7 @@ const ipv6Value = (addr: string): Option<bigint> => {
   const headGroups = head ? head.split(":") : []
   const tailGroups = addr.includes("::") && tail ? tail.split(":") : []
   const fill = addr.includes("::") ? 8 - headGroups.length - tailGroups.length : 0
-  const groups = [...headGroups, ...Array.from({ length: fill }, () => "0"), ...tailGroups]
+  const groups: ReadonlyArray<string> = [...headGroups, ...Array.from({ length: fill }, () => "0"), ...tailGroups]
   return groups.length === 8
     ? Option(groups.reduce((acc, g) => (acc << 16n) + BigInt(`0x${g || "0"}`), 0n))
     : Option.none<bigint>()
@@ -189,21 +191,21 @@ const validCidr = (v: string): boolean => {
 const parseCa = (c: RawHost): Either<string, CaEntry> => {
   const name = str(c.name)
   if (name.isNone()) return Left<string, CaEntry>("[[cas]] entry has no name")
-  const n = name.orElse("")
+  const n = name.getOrElse(() => "")
   if (!isValidCaName(n))
     return Left<string, CaEntry>(`ca "${n}": name must use only letters, digits, hyphen or underscore`)
   if (c.key !== undefined || c.private_key !== undefined)
     return Left<string, CaEntry>(`ca "${n}": keys must not be inline; use key_cmd, key_env or key_file`)
   const refs: ReadonlyArray<CaKeyRef> = [
-    ...str(c.key_cmd).fold<CaKeyRef[]>(
+    ...str(c.key_cmd).fold<ReadonlyArray<CaKeyRef>>(
       () => [],
       (cmd) => [{ kind: "cmd", cmd }],
     ),
-    ...str(c.key_env).fold<CaKeyRef[]>(
+    ...str(c.key_env).fold<ReadonlyArray<CaKeyRef>>(
       () => [],
       (envName) => [{ kind: "env", name: envName }],
     ),
-    ...str(c.key_file).fold<CaKeyRef[]>(
+    ...str(c.key_file).fold<ReadonlyArray<CaKeyRef>>(
       () => [],
       (path) => [{ kind: "file", path }],
     ),
@@ -239,25 +241,21 @@ const tomlError = (e: unknown): string => {
     : `Invalid TOML at line ${err.line}, column ${err.column}: ${summary}`
 }
 
-export const parseFleet = (toml: string): Either<string, Fleet> => {
-  const parsed = Try(() => parseToml(toml) as Record<string, unknown>)
-  if (parsed.isFailure()) return Left<string, Fleet>(tomlError(parsed.error))
-  const raw = parsed.orThrow()
-
+const fleetOf = (raw: Record<string, unknown>): Either<string, Fleet> => {
   const defaults = (raw.defaults ?? {}) as Record<string, unknown>
-  const defaultPort = num(defaults.port).orElse(22)
+  const defaultPort = num(defaults.port).getOrElse(() => 22)
   const defaultUser = str(defaults.user)
-  const defaultSession = str(defaults.tmux_session).orElse("agent")
-  const rawHosts = Array.isArray(raw.hosts) ? (raw.hosts as RawHost[]) : []
+  const defaultSession = str(defaults.tmux_session).getOrElse(() => "agent")
+  const rawHosts = Array.isArray(raw.hosts) ? (raw.hosts as Wire<ReadonlyArray<RawHost>>) : []
   // Parsed once; if it fails, hosts resolve against EMPTY_TABLE so its errors appear once.
   const defaultsPolicy = parsePolicyTable(defaults.policy, "defaults.policy")
-  const defaultsTable: PolicyTable = defaultsPolicy.orElse(EMPTY_TABLE)
+  const defaultsTable: PolicyTable = defaultsPolicy.getOrElse(() => EMPTY_TABLE)
 
-  const names = rawHosts.map((h) => str(h.name).orElse(""))
-  const rawCas = Array.isArray(raw.cas) ? (raw.cas as RawHost[]) : []
-  const caNames = rawCas.map((c) => str(c.name).orElse(""))
+  const names = rawHosts.map((h) => str(h.name).getOrElse(() => ""))
+  const rawCas = Array.isArray(raw.cas) ? (raw.cas as Wire<ReadonlyArray<RawHost>>) : []
+  const caNames = rawCas.map((c) => str(c.name).getOrElse(() => ""))
   const parseHost = (h: RawHost, index: number): Either<string, HostEntry> => {
-    const name = str(h.name).orElse("")
+    const name = str(h.name).getOrElse(() => "")
     if (!validateSession(name).isRight())
       return Left<string, HostEntry>(`invalid host name "${name}": only letters, digits, hyphen, underscore`)
     if (names.indexOf(name) < index) return Left<string, HostEntry>(`duplicate host name "${name}"`)
@@ -266,8 +264,8 @@ export const parseFleet = (toml: string): Either<string, Fleet> => {
     if (h.log_output !== undefined && typeof h.log_output !== "boolean")
       return Left<string, HostEntry>(`host "${name}": log_output must be true or false`)
     const ca = str(h.ca)
-    if (ca.isSome() && !caNames.includes(ca.orElse("")))
-      return Left<string, HostEntry>(`host "${name}": ca "${ca.orElse("")}" is not defined in [[cas]]`)
+    if (ca.isSome() && !caNames.includes(ca.getOrElse(() => "")))
+      return Left<string, HostEntry>(`host "${name}": ca "${ca.getOrElse(() => "")}" is not defined in [[cas]]`)
     const principal = typeof h.principal === "string" ? Option(h.principal) : Option.none<string>()
     if (h.principal !== undefined && ca.isNone())
       return Left<string, HostEntry>(`host "${name}": principal applies only to ca auth`)
@@ -280,13 +278,13 @@ export const parseFleet = (toml: string): Either<string, Fleet> => {
     return resolveHostAuth(name, h).flatMap(({ auth, kind }) =>
       policy.map((p) => ({
         name,
-        host: address.orElse(""),
-        port: num(h.port).orElse(defaultPort),
-        user: str(h.user).or(defaultUser),
+        host: address.getOrElse(() => ""),
+        port: num(h.port).getOrElse(() => defaultPort),
+        user: str(h.user).orElse(() => defaultUser),
         auth,
         authKind: kind,
         passwordEnv: str(h.password_env),
-        tmuxSession: str(h.tmux_session).orElse(defaultSession),
+        tmuxSession: str(h.tmux_session).getOrElse(() => defaultSession),
         logOutput: h.log_output === true,
         policy: p,
         ca,
@@ -298,9 +296,9 @@ export const parseFleet = (toml: string): Either<string, Fleet> => {
   const audit = parseAudit(raw)
   const results = rawHosts.map(parseHost)
   const casResults = rawCas.map(parseCa)
-  const caErrors = [
+  const caErrors: ReadonlyArray<string> = [
     ...casResults.flatMap((r) =>
-      r.fold<string[]>(
+      r.fold<ReadonlyArray<string>>(
         (msg) => [msg],
         () => [],
       ),
@@ -319,14 +317,14 @@ export const parseFleet = (toml: string): Either<string, Fleet> => {
       () => [],
     ),
     ...[audit, ...results].flatMap((r) =>
-      r.fold<string[]>(
+      r.fold<ReadonlyArray<string>>(
         (msg) => [msg],
         () => [],
       ),
     ),
   ]
   const hosts = results.flatMap((r) =>
-    r.fold<HostEntry[]>(
+    r.fold<ReadonlyArray<HostEntry>>(
       () => [],
       (entry) => [entry],
     ),
@@ -336,10 +334,10 @@ export const parseFleet = (toml: string): Either<string, Fleet> => {
     ? Left<string, Fleet>(`Fleet config errors:\n${List(errors).toArray().join("\n")}`)
     : Right<string, Fleet>({
         hosts,
-        pool: pool.orElse(DEFAULT_POOL),
-        audit: audit.orElse({ path: DEFAULT_AUDIT_PATH }),
+        pool: pool.getOrElse(() => DEFAULT_POOL),
+        audit: audit.getOrElse(() => ({ path: DEFAULT_AUDIT_PATH })),
         cas: casResults.flatMap((r) =>
-          r.fold<CaEntry[]>(
+          r.fold<ReadonlyArray<CaEntry>>(
             () => [],
             (c) => [c],
           ),
@@ -348,6 +346,9 @@ export const parseFleet = (toml: string): Either<string, Fleet> => {
         knownHosts: str(raw.known_hosts),
       })
 }
+
+export const parseFleet = (toml: string): Either<string, Fleet> =>
+  Try(() => parseToml(toml) as Record<string, unknown>).fold((e) => Left<string, Fleet>(tomlError(e)), fleetOf)
 
 // Startup warnings: an empty fleet, a password variable that isn't set, and hosts that will deny
 // every call until agent identity exists (the agent is "unknown" until then).

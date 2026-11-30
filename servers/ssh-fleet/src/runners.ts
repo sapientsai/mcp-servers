@@ -29,14 +29,14 @@ import { type CaEntry, type CaKeyRef, connectUser, type Fleet, type HostEntry } 
 import { type HostPolicy } from "./policy.js"
 
 export type FleetRunner = Readonly<{
-  hostNames: string[]
+  hostNames: ReadonlyArray<string>
   tmuxRunnerFor: (host: string, agent: string) => Either<string, TmuxRunner>
   // timeoutMs defaults to [pool].exec_timeout_ms and is capped at [pool].max_exec_timeout_ms.
   exec: (host: string, command: string, agent: string, timeoutMs?: number) => Promise<CommandResult>
   sessionFor: (host: string) => string
   logOutputFor: (host: string) => boolean
   policyFor: (host: string) => Option<HostPolicy>
-  status: () => HostStatus[]
+  status: () => ReadonlyArray<HostStatus>
   // The last connect or transport failure on a configured host, cleared by its next success.
   lastError: (host: string) => Option<HostError>
   shutdown: () => Promise<void>
@@ -82,10 +82,8 @@ export const defaultRuntimeDir = (): string => {
 
 export const defaultKnownHosts = (): string => join(stateDir(), "known_hosts")
 
-const fromFile = async (path: string): Promise<Either<string, string>> => {
-  const expanded = Path.expand(path)
-  if (expanded.isLeft()) return Left<string, string>(`key_file ${path}: ${expanded.value.message}`)
-  const file = expanded.value
+// The key file after expansion: a regular file, mode 0600 or stricter, owned by the hub user.
+const readKeyFile = async (file: string): Promise<Either<string, string>> => {
   const info = await lstat(file).catch((e: unknown) => e as Error)
   if (info instanceof Error) return Left<string, string>(`key_file ${file}: ${info.message}`)
   if (info.isSymbolicLink()) return Left<string, string>(`key_file ${file} is a symlink`)
@@ -94,6 +92,11 @@ const fromFile = async (path: string): Promise<Either<string, string>> => {
   if (info.uid !== process.getuid?.()) return Left<string, string>(`key_file ${file} is not owned by the hub user`)
   return Right<string, string>(await readFile(file, "utf8"))
 }
+
+const fromFile = async (path: string): Promise<Either<string, string>> =>
+  Path.expand(path)
+    .mapLeft((e) => `key_file ${path}: ${e.message}`)
+    .flatMapAsync(readKeyFile)
 
 const readCaKey = async (ref: CaKeyRef, timeoutMs: number): Promise<Either<string, string>> => {
   switch (ref.kind) {
@@ -181,13 +184,13 @@ export const buildFleetRunner = async (
   // stop startup: it fails every call with the reason, and fleet_setup shows it from the first start.
   const resolved = await Promise.all(sshHosts.map(async (h) => ({ name: h.name, sshConfig: await toSshConfig(h) })))
   const ready = resolved.flatMap(({ name, sshConfig }) =>
-    sshConfig.fold<Array<{ name: string; sshConfig: ConnectConfig }>>(
+    sshConfig.fold<ReadonlyArray<{ name: string; sshConfig: ConnectConfig }>>(
       () => [],
       (cfg) => [{ name, sshConfig: cfg }],
     ),
   )
   const authErrors = resolved.flatMap(({ name, sshConfig }) =>
-    sshConfig.fold<Array<[string, string]>>(
+    sshConfig.fold<ReadonlyArray<[string, string]>>(
       (e) => [[name, e]],
       () => [],
     ),
@@ -200,7 +203,7 @@ const realOpenssh = (wiring: CaWiring, caEntry: CaEntry, agent: string, host: Ho
   return opensshConnect({
     proc: wiring.proc,
     knownHosts: wiring.knownHosts,
-    socketPath: socket.orElse(""),
+    socketPath: socket.getOrElse(() => ""),
     mintFor: () =>
       socket.fold(
         (msg) => Promise.resolve(Left(msg)),
@@ -210,7 +213,7 @@ const realOpenssh = (wiring: CaWiring, caEntry: CaEntry, agent: string, host: Ho
             {
               ca: caEntry.name,
               agent,
-              principal: host.principal.orElse(caEntry.principal),
+              principal: host.principal.getOrElse(() => caEntry.principal),
               sourceAddress: caEntry.sourceAddress,
             },
             wiring.proc,
@@ -243,7 +246,9 @@ const makeRunner = (
     const key = `${agent}\0${host.name}`
     const existing = caPools.get(key)
     if (existing !== undefined) return existing.pool
-    const caEntry = caByName.get(host.ca.orElse("")).orThrow(new Error(`ca "${host.ca.orElse("")}" is not defined`))
+    const caEntry = caByName
+      .get(host.ca.getOrElse(() => ""))
+      .orThrow(new Error(`ca "${host.ca.getOrElse(() => "")}" is not defined`))
     const openssh = (wiring.openFor ?? ((a, h) => realOpenssh(wiring, caEntry, a, h)))(agent, host)
     const pool = createPool([{ name: host.name, sshConfig: sshConfigFor(host) }], fleet.pool, openssh.connect)
     caPools.set(key, { host: host.name, agent, pool, openssh })
@@ -293,9 +298,9 @@ const makeRunner = (
       },
     )
 
-  const caStatus = (): HostStatus[] =>
+  const caStatus = (): ReadonlyArray<HostStatus> =>
     caHosts.flatMap((h) => {
-      const pools = [...caPools.values()].filter((p) => p.host === h.name)
+      const pools = Array.from(caPools.values()).filter((p) => p.host === h.name)
       return pools.length === 0
         ? [{ name: h.name, state: "disconnected" as const, inFlight: 0 }]
         : pools.flatMap((p) => p.pool.status().map((s) => ({ ...s, name: `${h.name} (${p.agent})` })))
@@ -309,8 +314,8 @@ const makeRunner = (
 
   return {
     hostNames: fleet.hosts.map((h) => h.name),
-    sessionFor: (host) => sessions.get(host).orElse("agent"),
-    logOutputFor: (host) => logOutput.get(host).orElse(false),
+    sessionFor: (host) => sessions.get(host).getOrElse(() => "agent"),
+    logOutputFor: (host) => logOutput.get(host).getOrElse(() => false),
     policyFor: (host) => policies.get(host),
     tmuxRunnerFor: (host, agent) =>
       names.has(host)
@@ -327,7 +332,7 @@ const makeRunner = (
     // Pools first (closes connections), then every master is awaited, and only then is the CA
     // agent stopped and the runtime dir removed.
     shutdown: async () => {
-      const pools = [...caPools.values()]
+      const pools: ReadonlyArray<CaPool> = [...caPools.values()]
       await Promise.all([sshPool.shutdown(), ...pools.map((p) => p.pool.shutdown())])
       await Promise.all(pools.map((p) => p.openssh.shutdown()))
       await ca.fold(

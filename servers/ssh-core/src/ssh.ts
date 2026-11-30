@@ -51,6 +51,7 @@ export const execOutput = (r: CommandResult): Either<string, string> => {
   return Left(`${exitLabel(r)}:\n${detail}`)
 }
 
+/** @interop ssh2 delivers output and close events through callbacks; the buffers collect the chunks. */
 export const execSshResult = (sshConfig: ConnectConfig, command: string): Promise<CommandResult> =>
   new Promise((resolve, reject) => {
     const conn = new SSHClient()

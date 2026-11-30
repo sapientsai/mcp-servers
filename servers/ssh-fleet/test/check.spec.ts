@@ -178,7 +178,7 @@ describe("check setup", () => {
     try {
       const path = join(dir, ".config", "ssh-fleet", "fleet.toml")
       const r = readCheckConfig(path)
-      expect(r.swap().orElse("")).toBe(
+      expect(r.swap().getOrElse(() => "")).toBe(
         `No fleet config at ${path}. Start the server once to create one at the default path, or pass --config=.`,
       )
       expect(existsSync(path)).toBe(false)

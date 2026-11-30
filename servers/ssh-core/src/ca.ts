@@ -82,7 +82,8 @@ const LOCK = "hub.lock"
 // Every file a hub creates in its runtime dir; anything else there belongs to someone else.
 const isOwn = (f: string): boolean => f === LOCK || isStale(f)
 
-const readPid = (path: string): number => Try(() => Number(readFileSync(path, "utf8").trim())).orElse(Number.NaN)
+const readPid = (path: string): number =>
+  Try(() => Number(readFileSync(path, "utf8").trim())).getOrElse(() => Number.NaN)
 
 const isLive = (pid: number): boolean => Number.isInteger(pid) && pid > 0 && alive(pid)
 
@@ -97,7 +98,7 @@ const killIfOurs = async (pid: number, program: string, sock: string, proc: Proc
   const args = ps.stdout.trim()
   const argv0 = basename(args.split(" ")[0] ?? "").replace(/:$/, "")
   if (ps.code !== 0 || argv0 !== program || !args.includes(sock)) return
-  Try(() => process.kill(pid, "SIGTERM"))
+  void Try(() => process.kill(pid, "SIGTERM"))
   await waitFor(() => !alive(pid), Date.now() + 2000)
 }
 
@@ -137,7 +138,7 @@ const prepare = (dir: string): Either<string, void> =>
 // A lock written before the last boot is stale whatever its pid: the runtime dir can outlive a reboot
 // (`~/.local/state` on macOS), and by then the old hub's pid may belong to any live process.
 const sinceBoot = (path: string): boolean =>
-  Try(() => statSync(path).mtimeMs >= Date.now() - uptime() * 1000).orElse(false)
+  Try(() => statSync(path).mtimeMs >= Date.now() - uptime() * 1000).getOrElse(() => false)
 
 // One hub per runtime dir: a second would take the first's agent and masters for a crash's leftovers.
 const lock = (dir: string): Either<string, void> => {
@@ -148,7 +149,7 @@ const lock = (dir: string): Either<string, void> => {
       `runtime_dir ${dir} is in use by pid ${holder}; give each hub its own runtime_dir (delete ${path} if that process is not a hub)`,
     )
   return Try(() => {
-    Try(() => unlinkSync(path))
+    void Try(() => unlinkSync(path))
     writeFileSync(path, String(process.pid), { mode: 0o600, flag: "wx" })
   }).fold(
     (e) => Left<string, void>(`runtime_dir ${dir}: can't take ${LOCK}: ${e.message}`),
@@ -159,10 +160,10 @@ const lock = (dir: string): Either<string, void> => {
 // Deletes the hub's own files, lock included, and the dir itself once nothing else is left in it.
 const release = (dir: string): void => {
   Try(() => readdirSync(dir))
-    .orElse([])
+    .getOrElse(() => [])
     .filter(isOwn)
     .forEach((f) => Try(() => unlinkSync(join(dir, f))))
-  Try(() => rmdirSync(dir))
+  void Try(() => rmdirSync(dir))
 }
 
 const VALID_CA_NAME = /^[\w-]+$/
@@ -187,20 +188,21 @@ const loadCa = async (
     Left<string, readonly [string, string]>(`CA "${ca.name}": ${step} failed: ${detail.trim()}`)
   // The name becomes a file name in the runtime dir.
   if (!isValidCaName(ca.name)) return fail("naming", "use letters, digits, hyphen or underscore")
-  const key = await ca.key()
-  if (key.isLeft()) return fail("reading the key", key.value)
-  const agentEnv = childEnv({ ...NO_PROMPT, SSH_AUTH_SOCK: agentSock })
-  const before = await listKeys(agentSock, proc)
-  // The private key reaches OpenSSH on stdin only; it is never written to disk. (`ssh-keygen -y -f
-  // /dev/stdin` can't be used: Node gives children a socket, not a pipe, and /dev/stdin won't open.)
-  const add = await proc.run("ssh-add", ["-"], { env: agentEnv, input: key.value })
-  if (add.code !== 0) return fail("loading into the agent", add.stderr)
-  // The CA's public key is the one line the agent gained, so it always matches what the agent signs with.
-  const added = (await listKeys(agentSock, proc)).filter((line) => !before.includes(line))
-  if (added.length !== 1) return fail("loading into the agent", "the key is already loaded for another CA")
-  const pubPath = join(dir, `ca-${ca.name}.pub`)
-  writeFileSync(pubPath, `${added[0]}\n`, { mode: 0o600 })
-  return Right<string, readonly [string, string]>([ca.name, pubPath])
+  const addToAgent = async (key: string): Promise<Either<string, readonly [string, string]>> => {
+    const agentEnv = childEnv({ ...NO_PROMPT, SSH_AUTH_SOCK: agentSock })
+    const before = await listKeys(agentSock, proc)
+    // The private key reaches OpenSSH on stdin only; it is never written to disk. (`ssh-keygen -y -f
+    // /dev/stdin` can't be used: Node gives children a socket, not a pipe, and /dev/stdin won't open.)
+    const add = await proc.run("ssh-add", ["-"], { env: agentEnv, input: key })
+    if (add.code !== 0) return fail("loading into the agent", add.stderr)
+    // The CA's public key is the one line the agent gained, so it always matches what the agent signs with.
+    const added = (await listKeys(agentSock, proc)).filter((line) => !before.includes(line))
+    if (added.length !== 1) return fail("loading into the agent", "the key is already loaded for another CA")
+    const pubPath = join(dir, `ca-${ca.name}.pub`)
+    writeFileSync(pubPath, `${added[0]}\n`, { mode: 0o600 })
+    return Right<string, readonly [string, string]>([ca.name, pubPath])
+  }
+  return (await ca.key()).foldAsync((detail) => fail("reading the key", detail), addToAgent)
 }
 
 const stopAgent = async (agent: Child): Promise<void> => {
@@ -231,22 +233,25 @@ export const startCaCustody = async (
   if (pid !== undefined) writeFileSync(join(runtimeDir, "agent.pid"), String(pid), { mode: 0o600 })
 
   const loaded = await Either.traverseAsync(cas, (ca) => loadCa(ca, runtimeDir, agentSock, proc))
-  if (loaded.isLeft()) {
-    await stopAgent(agent)
-    release(runtimeDir)
-    return Left<string, Custody>(loaded.value)
-  }
-  const pubs = Map.of(...loaded.value.map(([name, path]): [string, string] => [name, path]))
-
-  return Right<string, Custody>({
-    runtimeDir,
-    agentSock,
-    pubPath: (ca) => pubs.get(ca),
-    shutdown: async () => {
+  return loaded.foldAsync(
+    async (err) => {
       await stopAgent(agent)
       release(runtimeDir)
+      return Left<string, Custody>(err)
     },
-  })
+    (pairs) => {
+      const pubs = Map.of(...pairs.map(([name, path]): [string, string] => [name, path]))
+      return Right<string, Custody>({
+        runtimeDir,
+        agentSock,
+        pubPath: (ca) => pubs.get(ca),
+        shutdown: async () => {
+          await stopAgent(agent)
+          release(runtimeDir)
+        },
+      })
+    },
+  )
 }
 
 export type MintRequest = Readonly<{ ca: string; agent: string; principal: string; sourceAddress: Option<string> }>
@@ -298,7 +303,7 @@ const certOptions = (sourceAddress: Option<string>): ReadonlyArray<string> => [
   "no-x11-forwarding",
   "-O",
   "no-user-rc",
-  ...sourceAddress.fold<string[]>(
+  ...sourceAddress.fold<ReadonlyArray<string>>(
     () => [],
     (cidr) => ["-O", `source-address=${cidr}`],
   ),
@@ -319,7 +324,7 @@ export const mint = async (
 
   const keyPath = join(custody.runtimeDir, `k-${randomBytes(8).toString("hex")}`)
   const certPath = `${keyPath}-cert.pub`
-  const files = [keyPath, `${keyPath}.pub`, certPath]
+  const files: ReadonlyArray<string> = [keyPath, `${keyPath}.pub`, certPath]
   const dispose = (): Promise<void> => {
     files.forEach((f) => Try(() => unlinkSync(f)))
     return Promise.resolve()
@@ -340,7 +345,7 @@ export const mint = async (
     [
       "-U",
       "-s",
-      caPub.orElse(""),
+      caPub.getOrElse(() => ""),
       "-I",
       req.agent,
       "-n",

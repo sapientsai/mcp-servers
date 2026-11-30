@@ -53,6 +53,41 @@ const expanded = (path: string): Either<string, string> =>
 
 const NO_CA: CaStart = { wiring: Option.none<CaWiring>(), created: [] }
 
+type CaPaths = Readonly<{ runtimeDir: string; knownHosts: string }>
+
+// The paths, checked in order: the runtime dir, known_hosts, then the control-socket length. Socket
+// paths are fixed-length below runtimeDir, so one check covers every (agent, host).
+const caPaths = (fleet: Fleet, mode: "serve" | "check"): Either<string, CaPaths> =>
+  fleet.runtimeDir
+    .fold(() => Right<string, string>(defaultRuntimeDir()), expanded)
+    .map((configured) => (mode === "check" ? checkRuntimeDir(configured) : configured))
+    .flatMap((runtimeDir) =>
+      fleet.knownHosts
+        .fold(() => Right<string, string>(defaultKnownHosts()), expanded)
+        .flatMap((knownHosts) =>
+          socketPathFor(runtimeDir, "unknown", "host").map((): CaPaths => ({ runtimeDir, knownHosts })),
+        ),
+    )
+
+const makeKnownHostsDir = (knownHosts: string, deps: CaStartDeps): Either<string, void> =>
+  Try(() => deps.makeDir(dirname(knownHosts))).fold(
+    (e) => Left<string, void>(`cannot create ${dirname(knownHosts)}: ${e.message}`),
+    () => Right<string, void>(undefined),
+  )
+
+// Loads every CA key into a private ssh-agent, then mints and discards one certificate per CA: a CA
+// that can't sign stops startup now, not every call. A failed self-test shuts custody down.
+const custodyFor = async (fleet: Fleet, paths: CaPaths, deps: CaStartDeps): Promise<Either<string, CaWiring>> =>
+  (await deps.startCustody(paths.runtimeDir, fleet.cas)).flatMapAsync(async (custody) =>
+    (await deps.selfTest(custody, fleet.cas)).foldAsync(
+      async (err) => {
+        await custody.shutdown()
+        return Left<string, CaWiring>(err)
+      },
+      () => Right<string, CaWiring>({ custody, proc: deps.proc, knownHosts: paths.knownHosts }),
+    ),
+  )
+
 // When any [[cas]] entry exists (with or without hosts using it yet): check OpenSSH and the paths,
 // create any missing key_file, prepare known_hosts, and load every CA key into a private ssh-agent.
 // The checks that need no runtime dir come first, so a bad path or a missing OpenSSH creates no key.
@@ -66,43 +101,24 @@ export const startCa = async (
   deps: CaStartDeps = nodeCaStartDeps,
 ): Promise<Either<string, CaStart>> => {
   if (fleet.cas.length === 0) return Right<string, CaStart>(NO_CA)
-  const openssh = await deps.checkOpenSsh()
-  if (openssh.isLeft()) return Left<string, CaStart>(openssh.value)
-  const configured = fleet.runtimeDir.fold(() => Right<string, string>(defaultRuntimeDir()), expanded)
-  if (configured.isLeft()) return Left<string, CaStart>(configured.value)
-  const runtimeDir = mode === "check" ? checkRuntimeDir(configured.value) : configured.value
-  const hosts = fleet.knownHosts.fold(() => Right<string, string>(defaultKnownHosts()), expanded)
-  if (hosts.isLeft()) return Left<string, CaStart>(hosts.value)
-  const knownHosts = hosts.value
-  // Socket paths are fixed-length below runtimeDir, so one check covers every (agent, host).
-  const socket = socketPathFor(runtimeDir, "unknown", "host")
-  if (socket.isLeft()) return Left<string, CaStart>(socket.value)
-
-  const made = mode === "serve" ? await deps.ensureKeyFiles(fleet.cas) : Right<string, ReadonlyArray<string>>([])
-  if (made.isLeft()) return Left<string, CaStart>(made.value)
-  const created = made.value
-  fleet.cas
-    .filter((c) => created.includes(c.name))
-    .forEach((c) =>
-      deps.log(
-        `created CA "${c.name}" key at ${c.key.kind === "file" ? c.key.path : ""}; add its line to each host (see fleet_setup)`,
-      ),
-    )
-
-  const dir = Try(() => deps.makeDir(dirname(knownHosts)))
-  if (dir.isFailure()) return Left<string, CaStart>(`cannot create ${dirname(knownHosts)}: ${dir.error.message}`)
-  const custody = await deps.startCustody(runtimeDir, fleet.cas)
-  if (custody.isLeft()) return Left<string, CaStart>(custody.value)
-  // Mint and discard one certificate per CA: a CA that can't sign stops startup now, not every call.
-  const tested = await deps.selfTest(custody.value, fleet.cas)
-  if (tested.isLeft()) {
-    await custody.value.shutdown()
-    return Left<string, CaStart>(tested.value)
-  }
-  return Right<string, CaStart>({
-    wiring: Option<CaWiring>({ custody: custody.value, proc: deps.proc, knownHosts }),
-    created,
-  })
+  return (await deps.checkOpenSsh())
+    .flatMap(() => caPaths(fleet, mode))
+    .flatMapAsync(async (paths) => {
+      const made = mode === "serve" ? await deps.ensureKeyFiles(fleet.cas) : Right<string, ReadonlyArray<string>>([])
+      return made.flatMapAsync(async (created) => {
+        fleet.cas
+          .filter((c) => created.includes(c.name))
+          .forEach((c) =>
+            deps.log(
+              `created CA "${c.name}" key at ${c.key.kind === "file" ? c.key.path : ""}; add its line to each host (see fleet_setup)`,
+            ),
+          )
+        const wiring = await makeKnownHostsDir(paths.knownHosts, deps).flatMapAsync(() =>
+          custodyFor(fleet, paths, deps),
+        )
+        return wiring.map((w): CaStart => ({ wiring: Option<CaWiring>(w), created }))
+      })
+    })
 }
 
 // The public key of every CA in custody, for its enroll line. Custody writes each `.pub` itself

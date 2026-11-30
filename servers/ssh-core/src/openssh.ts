@@ -149,7 +149,7 @@ export const opensshConnect = (deps: OpensshDeps): Openssh => {
     const child = proc.spawn("ssh", masterArgs(c, sock, knownHosts, m), { env: childEnv() })
     // Recorded so that crash recovery can kill a master the hub no longer knows about.
     const pid = child.pid()
-    if (pid !== undefined) Try(() => writeFileSync(pidFile, String(pid), { mode: 0o600 }))
+    if (pid !== undefined) void Try(() => writeFileSync(pidFile, String(pid), { mode: 0o600 }))
     child.onExit(() => Try(() => unlinkSync(pidFile)))
 
     const ready = await waitReady(child, sock, c, Date.now() + readyTimeoutMs)
@@ -215,7 +215,7 @@ export const opensshConnect = (deps: OpensshDeps): Openssh => {
   }
 
   const shutdown = async (): Promise<void> => {
-    const entries = [...live]
+    const entries: ReadonlyArray<Readonly<{ child: Child; close: () => void }>> = [...live]
     entries.forEach((e) => e.close())
     await Promise.all(entries.map((e) => (e.child.exited() ? Promise.resolve() : exitOf(e.child, drainTimeoutMs))))
   }
