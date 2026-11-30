@@ -43,10 +43,10 @@
     "version": "node scripts/sync-server-json.mjs && git add server.json"
   },
   "devDependencies": {
-    "@hey-api/openapi-ts": "^0.94.5",
+    "@hey-api/openapi-ts": "^0.99.0",
     "@types/node": "^24.13.4",
     "ts-builds": "^5.0.0",
-    "tsdown": "^0.22.14"
+    "tsdown": "^0.23.7"
   },
   "bin": {
     "patents-mcp-server": "./dist/index.js"
