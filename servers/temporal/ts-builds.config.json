@@ -1,8 +1,18 @@
 {
   "srcDir": "./src",
-  "validateChain": ["format", "lint", "typecheck", "test", "build", "check:version", "check:worker"],
+  "validateChain": [
+    "format",
+    "lint",
+    "typecheck",
+    "test",
+    "build",
+    "check:version",
+    "check:worker",
+    "check:server-json"
+  ],
   "commands": {
     "check:version": "node scripts/sync-version.mjs --check",
-    "check:worker": "node scripts/check-worker-bundle.mjs"
+    "check:worker": "node scripts/check-worker-bundle.mjs",
+    "check:server-json": "node scripts/sync-server-json.mjs --check"
   }
 }
