@@ -133,6 +133,20 @@ export const civilToInstant = (civil: Civil, timezone: string): Date => {
   return offsetMinutesInZone(corrected, timezone) === secondOffset ? corrected : candidate
 }
 
+// ── Calendar arithmetic ───────────────────────────────────────────────
+
+/** Whether a year of the proleptic Gregorian calendar has a February 29. */
+export const isLeapYear = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+
+const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const
+
+/**
+ * Days in a month of the proleptic Gregorian calendar. `month` is 1-12.
+ * Plain arithmetic, because Date.UTC reads years 0-99 as 1900-1999.
+ */
+export const daysInMonth = (year: number, month: number): number =>
+  month === 2 && isLeapYear(year) ? 29 : (MONTH_DAYS[month - 1] ?? 31)
+
 // ── Instants ──────────────────────────────────────────────────────────
 
 /**
@@ -174,6 +188,15 @@ export const parseInstant = (isoTimestamp: string, timezone = "UTC"): Either<Tem
 
   if (civil.month < 1 || civil.month > 12 || civil.day < 1 || civil.day > 31) {
     return fail(`Invalid ISO-8601 timestamp: ${isoTimestamp}`, "Month must be 01-12 and day must be 01-31.")
+  }
+
+  // Date.UTC and new Date() both roll a day past the month's end into the next
+  // month (Feb 30 becomes Mar 2), so check it here rather than guess.
+  if (civil.day > daysInMonth(civil.year, civil.month)) {
+    return fail(
+      `Invalid ISO-8601 timestamp: ${isoTimestamp}`,
+      `${civil.year}-${String(civil.month).padStart(2, "0")} has ${daysInMonth(civil.year, civil.month)} days.`,
+    )
   }
 
   // Zone-qualified: an exact instant, independent of the timezone parameter.
@@ -255,7 +278,7 @@ export const addDuration = (date: Date, duration: Duration, timezone = "UTC"): D
   const targetMonth = ((totalMonths % 12) + 12) % 12
 
   // Clamp to the target month's length: Jan 31 + P1M is the end of February.
-  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate()
+  const lastDay = daysInMonth(targetYear, targetMonth + 1)
 
   const shifted: Civil = {
     ...civil,

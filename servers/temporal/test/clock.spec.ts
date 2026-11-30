@@ -91,6 +91,23 @@ describe("parseInstant", () => {
     expect(parseInstant("not a timestamp").isLeft()).toBe(true)
     expect(parseInstant("").isLeft()).toBe(true)
   })
+
+  it("rejects a day past the month's end instead of rolling into the next month", () => {
+    // Shipped through 0.4.0: Feb 30 parsed as Mar 2, with or without a zone marker.
+    expect(parseInstant("2026-02-30T00:00:00Z").isLeft()).toBe(true)
+    expect(parseInstant("2026-02-29T00:00:00", "America/New_York").isLeft()).toBe(true)
+    expect(parseInstant("2026-04-31T09:00:00-04:00").isLeft()).toBe(true)
+    parseInstant("2026-02-30T00:00:00Z").fold(
+      (error) => expect(error.hint).toContain("28 days"),
+      () => expect.fail("expected a Left"),
+    )
+  })
+
+  it("still accepts Feb 29 in a leap year", () => {
+    expect(parseInstant("2028-02-29T00:00:00Z").isRight()).toBe(true)
+    expect(parseInstant("2000-02-29T00:00:00Z").isRight()).toBe(true)
+    expect(parseInstant("1900-02-29T00:00:00Z").isLeft()).toBe(true)
+  })
 })
 
 describe("parseDuration", () => {

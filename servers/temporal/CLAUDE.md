@@ -107,6 +107,7 @@ When touching time logic, keep these cases — each one encodes a bug that shipp
 - `2026-03-08T00:00-05:00 + P1D` in NY is `2026-03-09T00:00` (23 real hours)
 - a naive timestamp resolves in the supplied zone, never the host's
 - `time_between` components all share one sign and sum to `milliseconds`
+- `2026-02-30` is rejected, not rolled to `2026-03-02` (Date.UTC and `new Date()` both roll it)
 
 ## Time semantics
 
