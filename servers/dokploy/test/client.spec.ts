@@ -228,6 +228,18 @@ describe("client module state", () => {
     expect(secondUrl).toContain("/api/project.all")
   })
 
+  it("getOrganizationId falls back to project.all when admin.one answers 200 with no body", async () => {
+    const mod = await import("../src/client/dokploy-client")
+    mod.initializeDokployClient("https://dok.example.com", "k")
+
+    fetchMock.mockResolvedValueOnce(mockResponse(""))
+    fetchMock.mockResolvedValueOnce(mockResponse([{ organizationId: "org-from-project" }]))
+
+    const either = await mod.getOrganizationId().run()
+    expect(either.isRight()).toBe(true)
+    if (either.isRight()) expect(either.value).toBe("org-from-project")
+  })
+
   it("getOrganizationId returns Left ValidationError if fallback finds no projects", async () => {
     const mod = await import("../src/client/dokploy-client")
     mod.initializeDokployClient("https://dok.example.com", "k")

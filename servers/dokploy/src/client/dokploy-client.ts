@@ -84,20 +84,28 @@ export function getDokployClient(): DokployClient {
  * when both paths legitimately produce no organization to attribute to.
  */
 export function resolveOrganizationId(c: DokployClient): IO<never, ApiError, string> {
-  return c
-    .get<{ organizationId: string }>("admin.one")
-    .map((r) => r.organizationId)
-    .catchAll(() =>
-      c
-        .get<ReadonlyArray<{ organizationId: string }>>("project.all")
-        .flatMap((projects) =>
-          projects.length === 0
-            ? IO.fail<ApiError>(
-                ValidationError("Cannot resolve organizationId: no projects found and admin.one not accessible"),
-              )
-            : IO.succeed(projects[0].organizationId),
-        ),
-    )
+  return (
+    c
+      .get<{ organizationId?: string } | undefined>("admin.one")
+      // A 200 with an empty body reads as undefined. That must be a typed failure, so catchAll falls
+      // back: since functype 2.5 a throw inside map is a defect, which catchAll no longer sees.
+      .flatMap((r) =>
+        r?.organizationId === undefined || r.organizationId === ""
+          ? IO.fail<ApiError>(ValidationError("admin.one returned no organizationId"))
+          : IO.succeed(r.organizationId),
+      )
+      .catchAll(() =>
+        c
+          .get<ReadonlyArray<{ organizationId: string }>>("project.all")
+          .flatMap((projects) =>
+            projects.length === 0
+              ? IO.fail<ApiError>(
+                  ValidationError("Cannot resolve organizationId: no projects found and admin.one not accessible"),
+                )
+              : IO.succeed(projects[0].organizationId),
+          ),
+      )
+  )
 }
 
 export function getOrganizationId(): IO<never, ApiError, string> {
