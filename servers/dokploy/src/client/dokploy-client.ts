@@ -1,5 +1,5 @@
-import type { HttpError, HttpQueryParams } from "functype"
-import { Http, IO, None, Option, Some } from "functype"
+import type { HttpError, HttpQueryParams, Option } from "functype"
+import { Http, IO, None, Some } from "functype"
 
 type HttpClient = ReturnType<typeof Http.client>
 
@@ -78,11 +78,11 @@ export function getDokployClient(): DokployClient {
 }
 
 /** A non-empty `organizationId` string from an API body, which may be empty, null or any shape. */
-const orgIdOf = (body: unknown): Option<string> =>
-  Option(body)
-    .filter((b): b is { organizationId?: unknown } => typeof b === "object")
-    .flatMap((b) => Option(b.organizationId))
-    .filter((id): id is string => typeof id === "string" && id !== "")
+const orgIdOf = (body: unknown): Option<string> => {
+  const id: unknown =
+    typeof body === "object" && body !== null ? (body as { organizationId?: unknown }).organizationId : undefined
+  return typeof id === "string" && id !== "" ? Some(id) : None()
+}
 
 /**
  * Resolve the caller's organizationId by trying `admin.one` first (works for
