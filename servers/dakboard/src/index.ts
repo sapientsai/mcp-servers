@@ -1,7 +1,7 @@
 import dotenv from "dotenv"
 import type { UserError } from "fastmcp"
 import { FastMCP } from "fastmcp"
-import type { Either } from "functype/either"
+import { Either } from "functype/either"
 import { z } from "zod"
 
 import { ApiKey } from "./brands"
@@ -43,15 +43,8 @@ const setupDakboardClient = () => {
   console.error("[Setup] DAKboard client initialized")
 }
 
-/* eslint-disable functype/prefer-either -- boundary: converts Either to FastMCP's throw-based error signaling */
-const unwrapResult = <T>(result: Either<UserError, T>): T =>
-  result.fold(
-    (e) => {
-      throw e
-    },
-    (v) => v,
-  )
-/* eslint-enable functype/prefer-either */
+// FastMCP signals a tool error by a thrown UserError, so the Left is rethrown as it is.
+const unwrapResult = <T>(result: Either<UserError, T>): T => result.orThrow((e) => e)
 
 const server = new FastMCP({
   name: "dakboard-mcp-server",
@@ -71,20 +64,19 @@ server.addTool({
   name: "test_dakboard_connection",
   description: "Test the DAKboard MCP Server connection and configuration",
   parameters: z.object({}),
-  // eslint-disable-next-line @typescript-eslint/require-await
-  execute: async () => {
+  execute: () => {
     const client = getDakboardClient()
     const hasClient = client.fold(
       () => "No",
       () => "Yes",
     )
 
-    return `DAKboard MCP Server Status:
+    return Promise.resolve(`DAKboard MCP Server Status:
 - Server: Running
 - Client Initialized: ${hasClient}
 - Version: ${VERSION}
 
-Ready to handle DAKboard API requests!`
+Ready to handle DAKboard API requests!`)
   },
 })
 
@@ -279,30 +271,35 @@ server.addTool({
 })
 
 // Initialize and start
-async function main() {
-  // eslint-disable-next-line functype/prefer-either -- top-level server startup boundary
-  try {
-    setupDakboardClient()
+const startServer = async (): Promise<void> => {
+  setupDakboardClient()
 
-    const useHttp = process.env.TRANSPORT_TYPE === "httpStream" || process.env.TRANSPORT_TYPE === "http"
-    const port = parseInt(process.env.PORT ?? "3000")
-    const host = process.env.HOST ?? "127.0.0.1"
+  const useHttp = process.env.TRANSPORT_TYPE === "httpStream" || process.env.TRANSPORT_TYPE === "http"
+  const port = parseInt(process.env.PORT ?? "3000")
+  const host = process.env.HOST ?? "127.0.0.1"
 
-    if (useHttp) {
-      console.error(`[Setup] Starting HTTP server on ${host}:${port}`)
-      await server.start({
-        transportType: "httpStream",
-        httpStream: { port, host, endpoint: "/mcp" },
-      })
-      console.error(`[Setup] HTTP server ready at http://${host}:${port}/mcp`)
-    } else {
-      console.error("[Setup] Starting in stdio mode")
-      await server.start({ transportType: "stdio" })
-    }
-  } catch (error) {
-    console.error("[Error] Failed to start server:", error)
-    process.exit(1)
+  if (useHttp) {
+    console.error(`[Setup] Starting HTTP server on ${host}:${port}`)
+    await server.start({
+      transportType: "httpStream",
+      httpStream: { port, host, endpoint: "/mcp" },
+    })
+    console.error(`[Setup] HTTP server ready at http://${host}:${port}/mcp`)
+  } else {
+    console.error("[Setup] Starting in stdio mode")
+    await server.start({ transportType: "stdio" })
   }
+}
+
+async function main() {
+  const started = await Either.fromPromise(startServer(), (error: unknown) => error)
+  started.fold(
+    (error) => {
+      console.error("[Error] Failed to start server:", error)
+      process.exit(1)
+    },
+    () => undefined,
+  )
 }
 
 process.on("SIGINT", () => {
