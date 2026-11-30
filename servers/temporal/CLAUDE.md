@@ -28,16 +28,20 @@ Run a single test: `pnpm test -- test/clock.spec.ts`
 
 ```
 src/
-  clock.ts    pure time logic — Either<TemporalError, T>
-  tools.ts    MCP tool registration (runtime-agnostic)
-  index.ts    library surface
-  node.ts     entry: somamcp/node -> stdio + httpStream
-  worker.ts   entry: somamcp      -> export default { fetch }
+  clock.ts     pure time logic — Either<TemporalError, T>
+  calendar.ts  calendar dates: parsing, day numbers, weekdays, ISO weeks, date facts
+  business.ts  business-day arithmetic over workdays and caller-given holidays
+  meetings.ts  working-hours overlap across zones
+  zones.ts     offsets, DST state, the next offset change, and zone lookup, all from Intl
+  tools.ts     MCP tool registration (runtime-agnostic)
+  index.ts     library surface
+  node.ts      entry: somamcp/node -> stdio + httpStream
+  worker.ts    entry: somamcp      -> export default { fetch }
 ```
 
 ### The rule that keeps both runtimes working
 
-**`src/index.ts`, `src/clock.ts`, and `src/tools.ts` must never import a Node built-in**, directly or transitively. They are shared by both entry points; anything Node-only in them breaks the Worker.
+**`src/index.ts`, `src/tools.ts`, and the logic files (`clock.ts`, `calendar.ts`, `business.ts`, `meetings.ts`, `zones.ts`) must never import a Node built-in**, directly or transitively. They are shared by both entry points; anything Node-only in them breaks the Worker.
 
 - `src/node.ts` may use `process` and Node APIs.
 - `src/worker.ts` must import from **`somamcp`**, never `somamcp/node`. The main entry is web-standard only; `somamcp/node` adds the port listener, stdio and file helpers. (`somamcp/edge` is a 2.x alias of `somamcp`, removed in 3.0; don't use it.)
@@ -53,9 +57,9 @@ somamcp returns an `isError` result to the client as is, on both runtimes: a `to
 
 ### Adding a tool
 
-1. Add pure logic to `src/clock.ts`, returning `Either`.
+1. Add pure logic to the file it belongs in (`clock.ts` for instants and durations, `calendar.ts` for dates, `zones.ts` for what Intl knows about a zone), returning `Either`.
 2. Register it in `registerTemporalTools` in `src/tools.ts`, folding errors with `err`.
-3. Cover the logic in `test/clock.spec.ts` and the wire behaviour in `test/worker.spec.ts`.
+3. Cover the logic in that file's spec and the wire behaviour in `test/worker.spec.ts`. Zone lists and names come from the runtime's ICU data, so assert what holds anywhere (a zone is in the matches), not exact lists or counts.
 
 Both entry points pick it up automatically — never register a tool in `node.ts` or `worker.ts`.
 
@@ -108,6 +112,13 @@ When touching time logic, keep these cases — each one encodes a bug that shipp
 - a naive timestamp resolves in the supplied zone, never the host's
 - `time_between` components all share one sign and sum to `milliseconds`
 - `2026-02-30` is rejected, not rolled to `2026-03-02` (Date.UTC and `new Date()` both roll it)
+- a calendar date isn't shifted through UTC: `2026-08-17` is the 17th in Pacific/Kiritimati (UTC+14) too
+- `2024-12-30` is ISO week 1 of 2025, and `2027-01-01` is week 53 of 2026
+- `find_timezone` doesn't take "BST" as an id: ICU accepts it and reads it as Bangladesh
+
+## Zone lookup costs
+
+`find_timezone` builds an index of every zone's names on its first call and keeps it for the life of the isolate (`zoneIndex` in `zones.ts`). It costs about 330 ms of CPU in workerd, once; a lookup after that takes a few milliseconds. The names come from five en-* locales, because ICU keeps abbreviations under the locale that uses them: en-US has EST and PST, en-GB has CET and BST, en-IN has IST, and en-AU has AEST.
 
 ## Time semantics
 
