@@ -83,7 +83,8 @@ The server reports its version over the wire (`info`, `initialize`), and that st
 
 - `pnpm release temporal <level>` (at the repo root) regenerates and stages it automatically, through this package's npm `version` lifecycle script.
 - `pnpm sync:version` regenerates it by hand.
-- `pnpm check:version` fails if it is stale, and runs inside `build` and `prepublishOnly`, so drift cannot reach npm.
+- `pnpm check:version` fails if it is stale, and runs inside `build`, the ci chain and `prepublishOnly`, so drift cannot reach npm.
+- `pnpm check:server-json` fails if `server.json` has drifted from `package.json`, or if its description is over the MCP Registry's 100 characters. The registry refuses that only after npm has published. It runs in the ci chain, which `publish.yml` runs, and in `prepublishOnly`.
 
 `package.json` is not imported directly because `tsconfig` sets `rootDir` to `src`, and a build-time define would have to be repeated for tsdown, vitest, and wrangler (which bundles `src/worker.ts` with its own esbuild).
 
