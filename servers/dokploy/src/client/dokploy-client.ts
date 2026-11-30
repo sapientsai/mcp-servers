@@ -77,6 +77,13 @@ export function getDokployClient(): DokployClient {
   )
 }
 
+/** A non-empty `organizationId` string from an API body, which may be empty, null or any shape. */
+const orgIdOf = (body: unknown): Option<string> => {
+  const id: unknown =
+    typeof body === "object" && body !== null ? (body as { organizationId?: unknown }).organizationId : undefined
+  return typeof id === "string" && id !== "" ? Some(id) : None()
+}
+
 /**
  * Resolve the caller's organizationId by trying `admin.one` first (works for
  * admin tokens) and falling back to the first project's `organizationId`
@@ -84,20 +91,29 @@ export function getDokployClient(): DokployClient {
  * when both paths legitimately produce no organization to attribute to.
  */
 export function resolveOrganizationId(c: DokployClient): IO<never, ApiError, string> {
-  return c
-    .get<{ organizationId: string }>("admin.one")
-    .map((r) => r.organizationId)
-    .catchAll(() =>
-      c
-        .get<ReadonlyArray<{ organizationId: string }>>("project.all")
-        .flatMap((projects) =>
-          projects.length === 0
-            ? IO.fail<ApiError>(
-                ValidationError("Cannot resolve organizationId: no projects found and admin.one not accessible"),
-              )
-            : IO.succeed(projects[0].organizationId),
+  return (
+    c
+      .get<unknown>("admin.one")
+      // A 200 with an empty body reads as undefined. That must be a typed failure, so catchAll falls
+      // back: since functype 2.5 a throw inside map is a defect, which catchAll no longer sees.
+      .flatMap((r) =>
+        orgIdOf(r).fold(
+          () => IO.fail<ApiError>(ValidationError("admin.one returned no organizationId")),
+          (id) => IO.succeed(id),
         ),
-    )
+      )
+      .catchAll(() =>
+        c.get<unknown>("project.all").flatMap((projects) =>
+          (Array.isArray(projects) ? orgIdOf(projects[0]) : None<string>()).fold(
+            () =>
+              IO.fail<ApiError>(
+                ValidationError("Cannot resolve organizationId: no projects found and admin.one not accessible"),
+              ),
+            (id) => IO.succeed(id),
+          ),
+        ),
+      )
+  )
 }
 
 export function getOrganizationId(): IO<never, ApiError, string> {
