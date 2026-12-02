@@ -53,10 +53,10 @@
     "version": "node scripts/sync-version.mjs && node scripts/sync-server-json.mjs && git add src/version.ts server.json"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "ts-builds": "^5.0.0",
     "tsdown": "^0.23.7",
-    "wrangler": "^4.166.0"
+    "wrangler": "^4.168.0"
   },
   "type": "module",
   "main": "./dist/index.js",

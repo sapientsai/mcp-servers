@@ -82,11 +82,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "openapi-typescript": "^7.13.0",
     "ts-builds": "^5.0.0",
     "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }

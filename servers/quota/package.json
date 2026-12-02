@@ -49,12 +49,12 @@
     "version": "node scripts/sync-version.mjs && git add src/version.ts"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "esbuild": "^0.28.2",
     "miniflare": "^4.20260730.0",
     "ts-builds": "^5.0.0",
     "tsdown": "^0.23.7",
-    "wrangler": "^4.166.0"
+    "wrangler": "^4.168.0"
   },
   "type": "module",
   "main": "./dist/index.js",
