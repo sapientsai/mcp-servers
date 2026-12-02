@@ -31,6 +31,9 @@ concurrency:
 
 jobs:
   build:
+    # Not on Dependabot PRs: their lockfile change triggers this, but the image only matters once
+    # merged, and this job then runs on main. Skipping it cut three of every four Dependabot runs.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

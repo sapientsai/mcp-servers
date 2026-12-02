@@ -10,8 +10,8 @@
     "url": "git+https://github.com/sapientsai/mcp-servers.git"
   },
   "scripts": {
-    "validate": "pnpm run format:root && pnpm -r validate",
-    "ci": "pnpm run format:root:check && pnpm -r run ci",
+    "validate": "pnpm run format:root && node scripts/check-shared-deps.mjs && pnpm -r validate",
+    "ci": "pnpm run format:root:check && node scripts/check-shared-deps.mjs && pnpm -r run ci",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
