@@ -15,7 +15,7 @@ updates:
     # the next run open a fresh one.
     rebase-strategy: "disabled"
     # Wait a week after a third-party release before offering it, so a version that gets a quick fix
-    # arrives once, not twice. Our own libraries are offered as soon as they publish.
+    # arrives once, not twice. Our own libraries skip the wait and come at the next weekly run.
     cooldown:
       default-days: 7
       exclude:
