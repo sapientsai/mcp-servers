@@ -66,10 +66,10 @@
   },
   "prettier": "ts-builds/prettier",
   "dependencies": {
-    "functype": "^2.5.0",
-    "functype-os": "^2.5.0",
+    "functype": "^2.5.1",
+    "functype-os": "^2.5.1",
     "smol-toml": "^1.9.1",
-    "somamcp": "^2.11.1",
+    "somamcp": "^2.11.2",
     "ssh2": "^1.17.0",
     "zod": "^4.6.7"
   },
