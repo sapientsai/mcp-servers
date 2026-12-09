@@ -68,7 +68,7 @@
   "homepage": "https://github.com/sapientsai/mcp-servers/tree/main/servers/dakboard#readme",
   "dependencies": {
     "dotenv": "^17.4.2",
-    "fastmcp": "^4.0.1",
+    "fastmcp": "^4.30.5",
     "functype": "^2.5.1",
     "zod": "^4.6.7"
   },
