@@ -215,11 +215,11 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       somamcp:
-        specifier: ^2.11.2
-        version: 2.11.2
+        specifier: ^2.14.0
+        version: 2.14.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -246,8 +246,8 @@ importers:
         specifier: ^4.0.1
         version: 4.28.4(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(jose@6.2.18)(openapi-types@12.1.3)(supports-color@10.2.2)
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -268,17 +268,17 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       functype-log:
-        specifier: ^2.5.1
-        version: 2.5.1(functype@2.5.1)
+        specifier: ^2.6.0
+        version: 2.6.0(functype@2.6.0)
       pino:
         specifier: ^10.4.0
         version: 10.4.0
       somamcp:
-        specifier: ^2.11.2
-        version: 2.11.2
+        specifier: ^2.14.0
+        version: 2.14.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -311,14 +311,14 @@ importers:
         specifier: ^0.8.3
         version: 0.8.3
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       functype-log:
-        specifier: ^2.5.1
-        version: 2.5.1(functype@2.5.1)
+        specifier: ^2.6.0
+        version: 2.6.0(functype@2.6.0)
       somamcp:
-        specifier: ^2.11.2
-        version: 2.11.2
+        specifier: ^2.14.0
+        version: 2.14.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -348,14 +348,14 @@ importers:
         specifier: ^17.4.2
         version: 17.4.2
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       functype-log:
-        specifier: ^2.5.1
-        version: 2.5.1(functype@2.5.1)
+        specifier: ^2.6.0
+        version: 2.6.0(functype@2.6.0)
       somamcp:
-        specifier: ^2.11.2
-        version: 2.11.2
+        specifier: ^2.14.0
+        version: 2.14.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -379,14 +379,14 @@ importers:
         specifier: ^5.11.1
         version: 5.12.1
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       functype-os:
-        specifier: ^2.5.1
-        version: 2.5.1(functype@2.5.1)
+        specifier: ^2.6.0
+        version: 2.6.0(functype@2.6.0)
       somamcp:
-        specifier: ^2.11.2
-        version: 2.11.2
+        specifier: ^2.14.0
+        version: 2.14.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -407,11 +407,11 @@ importers:
   servers/quota:
     dependencies:
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       somamcp:
-        specifier: ^2.11.2
-        version: 2.11.2
+        specifier: ^2.14.0
+        version: 2.14.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -441,11 +441,11 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       somamcp:
-        specifier: ^2.11.2
-        version: 2.11.2
+        specifier: ^2.14.0
+        version: 2.14.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -463,14 +463,14 @@ importers:
   servers/ssh-client:
     dependencies:
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       functype-os:
-        specifier: ^2.5.1
-        version: 2.5.1(functype@2.5.1)
+        specifier: ^2.6.0
+        version: 2.6.0(functype@2.6.0)
       somamcp:
-        specifier: ^2.11.2
-        version: 2.11.2
+        specifier: ^2.14.0
+        version: 2.14.0
       ssh2:
         specifier: ^1.17.0
         version: 1.17.0
@@ -500,14 +500,14 @@ importers:
   servers/ssh-core:
     dependencies:
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       functype-os:
-        specifier: ^2.5.1
-        version: 2.5.1(functype@2.5.1)
+        specifier: ^2.6.0
+        version: 2.6.0(functype@2.6.0)
       somamcp:
-        specifier: ^2.11.2
-        version: 2.11.2
+        specifier: ^2.14.0
+        version: 2.14.0
       ssh2:
         specifier: ^1.17.0
         version: 1.17.0
@@ -528,17 +528,17 @@ importers:
   servers/ssh-fleet:
     dependencies:
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       functype-os:
-        specifier: ^2.5.1
-        version: 2.5.1(functype@2.5.1)
+        specifier: ^2.6.0
+        version: 2.6.0(functype@2.6.0)
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
       somamcp:
-        specifier: ^2.11.2
-        version: 2.11.2
+        specifier: ^2.14.0
+        version: 2.14.0
       ssh2:
         specifier: ^1.17.0
         version: 1.17.0
@@ -565,11 +565,11 @@ importers:
   servers/temporal:
     dependencies:
       functype:
-        specifier: ^2.5.1
-        version: 2.5.1
+        specifier: ^2.6.0
+        version: 2.6.0
       somamcp:
-        specifier: ^2.11.2
-        version: 2.11.2
+        specifier: ^2.14.0
+        version: 2.14.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -3331,20 +3331,20 @@ packages:
   function-bind@1.1.2:
     resolution: {integrity: sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==}
 
-  functype-log@2.5.1:
-    resolution: {integrity: sha512-d49CBaKCEqBvyEOVxcKZIs5vdmebMLEIek18gN/JI/mRGD6tDNxIzc09JJ6/IZuMf2FM+0X+Eis5rmF1i8Fruw==}
+  functype-log@2.6.0:
+    resolution: {integrity: sha512-diUwNcCX1K+usQCYZGM2qFPiOxQl8jvWokiby5CvABOtO8si8qYcC5641YO97H4drtUQD9Z+Cq0pjzK+cCbCyA==}
     engines: {node: '>=18.17.0'}
     peerDependencies:
       functype: '>=0.60.0'
 
-  functype-os@2.5.1:
-    resolution: {integrity: sha512-7tjykhDrqgocvja0B1p5k7TumBPDaHkE63M4k0DNiWBx5/obHyI72JVah82HRqezLzLMFpsliYNNM7z/g40OXw==}
+  functype-os@2.6.0:
+    resolution: {integrity: sha512-1vkcDPqn8keCwJ4irQmg3sUiWwvOp66P/z2nh3F2O2Z7mC4oQ0lD1G5V49s0YPzOQs0PP2ToY22XU2bi6h7omQ==}
     engines: {node: '>=18.17.0'}
     peerDependencies:
       functype: '>=2.0.0'
 
-  functype@2.5.1:
-    resolution: {integrity: sha512-dgnuOnfHdu8859OLD3X2QZs8zw0U+pQRZrj6GqdwsMVn1o+54dmHIuaTdG2HjolUPUd+JUnX0nt4pWtIcLqVew==}
+  functype@2.6.0:
+    resolution: {integrity: sha512-WrXza5sPnrtZoJSSRp2hddQoEJ9VVROYnJxQDLsa/TIiE/UppgYtNavNzGfmd+EWF3Z2yeqRJP2XKcCo/gz8Gg==}
     hasBin: true
 
   fuse.js@7.5.0:
@@ -4307,8 +4307,8 @@ packages:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
 
-  somamcp@2.11.2:
-    resolution: {integrity: sha512-nSkHuyeFdR79HZTDdcxXvyarHrAxSN5Nw5v+lvUvTQ/Zk9tC4QD9fwLfYG4aHNdRHTYnWi2jClBgJZ0vO7sp8g==}
+  somamcp@2.14.0:
+    resolution: {integrity: sha512-cJ9flnDIYMXdbQCeEHqtkKyYQxrH0Kh/FlThksrYo8GYf1LbBqZ+cNtCgLEZjIFnXLlh/p8zmssMjiduPoFsCA==}
     peerDependencies:
       '@opentelemetry/api': ^1.9.0
     peerDependenciesMeta:
@@ -7424,15 +7424,15 @@ snapshots:
 
   function-bind@1.1.2: {}
 
-  functype-log@2.5.1(functype@2.5.1):
+  functype-log@2.6.0(functype@2.6.0):
     dependencies:
-      functype: 2.5.1
+      functype: 2.6.0
 
-  functype-os@2.5.1(functype@2.5.1):
+  functype-os@2.6.0(functype@2.6.0):
     dependencies:
-      functype: 2.5.1
+      functype: 2.6.0
 
-  functype@2.5.1: {}
+  functype@2.6.0: {}
 
   fuse.js@7.5.0: {}
 
@@ -8437,13 +8437,13 @@ snapshots:
 
   smol-toml@1.9.1: {}
 
-  somamcp@2.11.2:
+  somamcp@2.14.0:
     dependencies:
       '@hono/node-server': 2.1.11(hono@4.13.23)
       '@modelcontextprotocol/client': 2.4.0
       '@modelcontextprotocol/server': 2.4.0
-      functype: 2.5.1
-      functype-log: 2.5.1(functype@2.5.1)
+      functype: 2.6.0
+      functype-log: 2.6.0(functype@2.6.0)
       hono: 4.13.23
       zod: 4.6.7
 
@@ -8611,8 +8611,8 @@ snapshots:
       eslint-plugin-functype: 2.200.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.1)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.5.1
-      functype-os: 2.5.1(functype@2.5.1)
+      functype: 2.6.0
+      functype-os: 2.6.0(functype@2.6.0)
       globals: 17.14.0
       prettier: 3.10.1
       ts-node: 10.9.2(@types/node@24.19.4)(typescript@6.0.3)
@@ -8661,8 +8661,8 @@ snapshots:
       eslint-plugin-functype: 2.200.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.1)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.5.1
-      functype-os: 2.5.1(functype@2.5.1)
+      functype: 2.6.0
+      functype-os: 2.6.0(functype@2.6.0)
       globals: 17.14.0
       prettier: 3.10.1
       ts-node: 10.9.2(@types/node@24.19.4)(typescript@6.0.3)
@@ -8711,8 +8711,8 @@ snapshots:
       eslint-plugin-functype: 2.200.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.1)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.5.1
-      functype-os: 2.5.1(functype@2.5.1)
+      functype: 2.6.0
+      functype-os: 2.6.0(functype@2.6.0)
       globals: 17.14.0
       prettier: 3.10.1
       ts-node: 10.9.2(@types/node@24.19.4)(typescript@6.0.3)

@@ -72,9 +72,9 @@
   },
   "prettier": "ts-builds/prettier",
   "dependencies": {
-    "functype": "^2.5.1",
-    "functype-os": "^2.5.1",
-    "somamcp": "^2.11.2",
+    "functype": "^2.6.0",
+    "functype-os": "^2.6.0",
+    "somamcp": "^2.14.0",
     "ssh2": "^1.17.0",
     "zod": "^4.6.7"
   },
