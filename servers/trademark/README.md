@@ -87,9 +87,8 @@ PORT=8080 pnpm serve
 
 The HTTP server provides:
 
+- MCP endpoint: `http://localhost:3000/mcp`
 - Health check: `http://localhost:3000/health`
-- Server info: `http://localhost:3000/`
-- MCP endpoint: `http://localhost:3001/mcp` (FastMCP on port+1)
 
 ## Development
 

@@ -21,7 +21,7 @@ describe("Trademark MCP Server", () => {
       delete process.env.USPTO_API_KEY
 
       // Dynamic import after env setup
-      const { default: server } = await import("../index.js")
+      const { default: server } = await import("../src/index.js")
 
       expect(server).toBeDefined()
       expect(typeof server).toBe("object")
@@ -30,7 +30,7 @@ describe("Trademark MCP Server", () => {
     it("should load with API key", async () => {
       process.env.USPTO_API_KEY = "test-api-key"
 
-      const { default: server } = await import("../index.js")
+      const { default: server } = await import("../src/index.js")
 
       expect(server).toBeDefined()
       expect(typeof server).toBe("object")
@@ -42,30 +42,30 @@ describe("Trademark MCP Server", () => {
       delete process.env.USPTO_API_KEY
 
       // We would need to access the checkApiKey function - for now test the server exists
-      const { default: server } = await import("../index.js")
+      const { default: server } = await import("../src/index.js")
       expect(server).toBeDefined()
     })
 
     it("should accept valid API key", async () => {
       process.env.USPTO_API_KEY = "valid-test-key"
 
-      const { default: server } = await import("../index.js")
+      const { default: server } = await import("../src/index.js")
       expect(server).toBeDefined()
     })
   })
 
   describe("Server Configuration", () => {
-    it("should create a FastMCP server instance", async () => {
-      const { default: server } = await import("../index.js")
+    it("should create a somamcp server instance", async () => {
+      const { default: server } = await import("../src/index.js")
 
       expect(server).toBeDefined()
       expect(typeof server).toBe("object")
-      // FastMCP server should have these methods
+      // A somamcp server should have these methods
       expect(typeof server.addTool).toBe("function")
     })
 
     it("should be properly configured", async () => {
-      const { default: server } = await import("../index.js")
+      const { default: server } = await import("../src/index.js")
 
       // Check that server has the expected structure
       expect(server).toBeDefined()
@@ -76,32 +76,32 @@ describe("Trademark MCP Server", () => {
 
   describe("Tool Definitions", () => {
     it("should define trademark_search_by_serial tool", async () => {
-      const { default: server } = await import("../index.js")
+      const { default: server } = await import("../src/index.js")
 
       // Server should be properly configured
       expect(server).toBeDefined()
     })
 
     it("should define trademark_search_by_registration tool", async () => {
-      const { default: server } = await import("../index.js")
+      const { default: server } = await import("../src/index.js")
 
       expect(server).toBeDefined()
     })
 
     it("should define trademark_status tool", async () => {
-      const { default: server } = await import("../index.js")
+      const { default: server } = await import("../src/index.js")
 
       expect(server).toBeDefined()
     })
 
     it("should define trademark_image tool", async () => {
-      const { default: server } = await import("../index.js")
+      const { default: server } = await import("../src/index.js")
 
       expect(server).toBeDefined()
     })
 
     it("should define trademark_documents tool", async () => {
-      const { default: server } = await import("../index.js")
+      const { default: server } = await import("../src/index.js")
 
       expect(server).toBeDefined()
     })
