@@ -1,4 +1,4 @@
-import { IO } from "functype"
+import { HttpErrors, IO } from "functype"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { registerApplicationTools } from "../src/tools/application-tools"
@@ -286,6 +286,8 @@ describe("dokploy_application setEnvVars / getEnvKeys / getEnvValuesUnsafe", () 
     appName: "n",
     applicationStatus: "running",
     environmentId: "env",
+    buildArgs: null,
+    buildSecrets: null,
   }
 
   it("setEnvVars reads current env, merges, and posts saveEnvironment with the merged blob", async () => {
@@ -331,6 +333,31 @@ describe("dokploy_application setEnvVars / getEnvKeys / getEnvValuesUnsafe", () 
       buildSecrets: "NPM_TOKEN=t",
       createEnvFile: true,
     })
+  })
+
+  it.each(["saveEnvironment", "setEnvVars"])(
+    "%s writes nothing when Dokploy does not return the stored build args",
+    async (action) => {
+      getMock.mockReturnValueOnce(
+        IO.succeed({
+          applicationId: "a1",
+          name: "N",
+          appName: "n",
+          applicationStatus: "running",
+          environmentId: "env",
+        }),
+      )
+      await expect(tool.execute({ action, applicationId: "a1", set: "A=1", env: "A=1" })).rejects.toThrow(
+        /did not return buildArgs/,
+      )
+      expect(postMock).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(["saveEnvironment", "setEnvVars"])("%s writes nothing when reading the application fails", async (action) => {
+    getMock.mockReturnValueOnce(IO.fail(HttpErrors.httpStatusError("application.one", "GET", 500, "Internal", "boom")))
+    await expect(tool.execute({ action, applicationId: "a1", set: "A=1", env: "A=1" })).rejects.toThrow()
+    expect(postMock).not.toHaveBeenCalled()
   })
 
   it("getEnvKeys returns sorted KEY names only (no values)", async () => {
