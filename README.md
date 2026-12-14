@@ -1,5 +1,7 @@
 # mcp-servers
 
+[![mcp-servers MCP server](https://glama.ai/mcp/servers/sapientsai/mcp-servers/badges/score.svg)](https://glama.ai/mcp/servers/sapientsai/mcp-servers)
+
 Small [MCP](https://modelcontextprotocol.io) servers built on [somamcp](https://github.com/sapientsai/SomaMCP), one npm package per server.
 
 | Server                             | npm                                                                            | What it does                                                                                                |
