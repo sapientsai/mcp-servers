@@ -183,6 +183,8 @@ Full application lifecycle. Most actions require `applicationId`. `create` requi
 - `getEnvValuesUnsafe` — **unsafe escape hatch** that returns the full `KEY=VALUE` blob. Use only when you genuinely need the values; the output is in the tool transcript and any retained agent logs.
 - `saveEnvironment` — full-replace, kept for explicit blob-set workflows.
 
+`saveEnvironment` and `setEnvVars` write through one Dokploy endpoint that also replaces the application's build args, build secrets and "create env file" setting. Both actions read the application first and send those back unchanged, so an env write leaves them alone. Pass `buildArgs`, `buildSecrets` (KEY=VALUE per line, full replace, `""` clears) or `createEnvFile` to change them; `saveEnvironment` without `env` changes only those.
+
 `sourceType`:
 
 - `github` → `repository` + `owner` + `branch` (+ `githubId` for private)

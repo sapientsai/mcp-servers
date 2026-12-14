@@ -217,41 +217,64 @@ describe("dokploy_application reload/saveEnvironment/saveBuildType", () => {
     })
   })
 
-  it("saveEnvironment defaults createEnvFile to false and buildArgs/buildSecrets to empty string", async () => {
+  // What Dokploy has stored for the application before each env write.
+  const storedApp = {
+    applicationId: "a1",
+    name: "N",
+    appName: "n",
+    applicationStatus: "running",
+    environmentId: "env",
+    env: "OLD=1",
+    buildArgs: "NEXT_PUBLIC_URL=https://example.test",
+    buildSecrets: "NPM_TOKEN=t",
+    createEnvFile: true,
+  }
+
+  it("saveEnvironment replaces env and keeps the stored build args, build secrets and createEnvFile", async () => {
+    getMock.mockReturnValueOnce(IO.succeed(storedApp))
     await tool.execute({
       action: "saveEnvironment",
       applicationId: "a1",
       env: "FOO=1",
     })
+    expect(getMock).toHaveBeenCalledWith("application.one", { applicationId: "a1" })
     expect(postMock).toHaveBeenCalledWith("application.saveEnvironment", {
       applicationId: "a1",
-      createEnvFile: false,
       env: "FOO=1",
+      buildArgs: "NEXT_PUBLIC_URL=https://example.test",
+      buildSecrets: "NPM_TOKEN=t",
+      createEnvFile: true,
+    })
+  })
+
+  it("saveEnvironment without env keeps the stored env and changes only what is passed", async () => {
+    getMock.mockReturnValueOnce(IO.succeed(storedApp))
+    await tool.execute({
+      action: "saveEnvironment",
+      applicationId: "a1",
       buildArgs: "",
-      buildSecrets: "",
-    })
-  })
-
-  it("saveEnvironment without env omits env field", async () => {
-    await tool.execute({ action: "saveEnvironment", applicationId: "a1" })
-    const [, body] = postMock.mock.calls[0]
-    expect(body).not.toHaveProperty("env")
-    expect(body).toMatchObject({ applicationId: "a1", createEnvFile: false })
-  })
-
-  it("saveEnvironment passes createEnvFile when provided", async () => {
-    await tool.execute({
-      action: "saveEnvironment",
-      applicationId: "a1",
-      createEnvFile: true,
-      buildArgs: "ARG=1",
-      buildSecrets: "SEC=1",
+      createEnvFile: false,
     })
     expect(postMock).toHaveBeenCalledWith("application.saveEnvironment", {
       applicationId: "a1",
-      createEnvFile: true,
-      buildArgs: "ARG=1",
-      buildSecrets: "SEC=1",
+      env: "OLD=1",
+      buildArgs: "",
+      buildSecrets: "NPM_TOKEN=t",
+      createEnvFile: false,
+    })
+  })
+
+  it("saveEnvironment sends null and false for an application that has none stored", async () => {
+    getMock.mockReturnValueOnce(
+      IO.succeed({ ...storedApp, env: null, buildArgs: null, buildSecrets: null, createEnvFile: undefined }),
+    )
+    await tool.execute({ action: "saveEnvironment", applicationId: "a1", env: "FOO=1" })
+    expect(postMock).toHaveBeenCalledWith("application.saveEnvironment", {
+      applicationId: "a1",
+      env: "FOO=1",
+      buildArgs: null,
+      buildSecrets: null,
+      createEnvFile: false,
     })
   })
 })
@@ -279,14 +302,35 @@ describe("dokploy_application setEnvVars / getEnvKeys / getEnvValuesUnsafe", () 
       applicationId: "a1",
       env: "BAR=99\nNEW=value",
       createEnvFile: false,
-      buildArgs: "",
-      buildSecrets: "",
+      buildArgs: null,
+      buildSecrets: null,
     })
     expect(result).toContain("set 2 (BAR, NEW)")
     expect(result).toContain("unset 1 (FOO)")
     expect(result).toContain("2 vars total")
     expect(result).not.toContain("value")
     expect(result).not.toContain("99")
+  })
+
+  it("setEnvVars keeps the stored build args, build secrets and createEnvFile", async () => {
+    getMock.mockReturnValueOnce(
+      IO.succeed({
+        ...baseApp,
+        env: "FOO=1",
+        buildArgs: "NEXT_PUBLIC_URL=https://example.test",
+        buildSecrets: "NPM_TOKEN=t",
+        createEnvFile: true,
+      }),
+    )
+    await tool.execute({ action: "setEnvVars", applicationId: "a1", set: "BAR=2" })
+
+    expect(postMock).toHaveBeenCalledWith("application.saveEnvironment", {
+      applicationId: "a1",
+      env: "FOO=1\nBAR=2",
+      buildArgs: "NEXT_PUBLIC_URL=https://example.test",
+      buildSecrets: "NPM_TOKEN=t",
+      createEnvFile: true,
+    })
   })
 
   it("getEnvKeys returns sorted KEY names only (no values)", async () => {

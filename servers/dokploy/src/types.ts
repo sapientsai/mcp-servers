@@ -64,7 +64,10 @@ export type DokployApplication = {
   environmentId: string
   createdAt?: string
   autoDeploy?: boolean
-  env?: string
+  env?: string | null
+  buildArgs?: string | null
+  buildSecrets?: string | null
+  createEnvFile?: boolean
   domains?: ReadonlyArray<DokployDomain>
 }
 

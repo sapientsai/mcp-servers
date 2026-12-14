@@ -120,6 +120,26 @@ type ApplicationArgs = {
   offset?: number
 }
 
+/**
+ * Body for application.saveEnvironment. The endpoint replaces env, buildArgs,
+ * buildSecrets and createEnvFile together, so every field the caller did not
+ * pass is sent back as Dokploy has it stored. Defaulting them to "" wiped an
+ * application's build args on any env write.
+ */
+function envSaveBody(
+  app: DokployApplication,
+  args: ApplicationArgs,
+  env: string | undefined,
+): RequestBody<"application-saveEnvironment"> {
+  return {
+    applicationId: args.applicationId!,
+    env: env ?? app.env ?? null,
+    buildArgs: args.buildArgs ?? app.buildArgs ?? null,
+    buildSecrets: args.buildSecrets ?? app.buildSecrets ?? null,
+    createEnvFile: args.createEnvFile ?? app.createEnvFile ?? false,
+  }
+}
+
 export function buildApplicationProgram(
   client: Pick<DokployClient, "get" | "post">,
   args: ApplicationArgs,
@@ -215,30 +235,20 @@ export function buildApplicationProgram(
         } satisfies RequestBody<"application-reload">)
         .map(() => `Application ${args.applicationId} reloaded.`),
     )
-    .case("saveEnvironment", () => {
-      const body: Record<string, unknown> = {
-        applicationId: args.applicationId!,
-        createEnvFile: args.createEnvFile ?? false,
-        buildArgs: args.buildArgs ?? "",
-        buildSecrets: args.buildSecrets ?? "",
-      }
-      if (args.env !== undefined) body.env = args.env
-      return client
-        .post<unknown>("application.saveEnvironment", body)
-        .map(() => `Environment saved for application ${args.applicationId}.`)
-    })
+    .case("saveEnvironment", () =>
+      client
+        .get<DokployApplication>("application.one", { applicationId: args.applicationId! })
+        .flatMap((app) =>
+          client
+            .post<unknown>("application.saveEnvironment", envSaveBody(app, args, args.env))
+            .map(() => `Environment saved for application ${args.applicationId}.`),
+        ),
+    )
     .case("setEnvVars", () =>
       client.get<DokployApplication>("application.one", { applicationId: args.applicationId! }).flatMap((app) => {
         const merged = mergeEnv(app.env, args.set, args.unset)
-        const body: Record<string, unknown> = {
-          applicationId: args.applicationId!,
-          env: merged.blob,
-          createEnvFile: args.createEnvFile ?? false,
-          buildArgs: args.buildArgs ?? "",
-          buildSecrets: args.buildSecrets ?? "",
-        }
         return client
-          .post<unknown>("application.saveEnvironment", body)
+          .post<unknown>("application.saveEnvironment", envSaveBody(app, args, merged.blob))
           .map(() => formatEnvMutation("application", args.applicationId!, merged))
       }),
     )
@@ -326,7 +336,7 @@ export function registerApplicationTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_application",
     description:
-      "Manage applications. create: name+environmentId. get: applicationId (returns metadata + masked env summary — never values). update: applicationId+fields (supports sourceType, repository, owner, branch, customGitUrl, customGitBranch, githubId, dockerImage, networkIds, detachDokployNetwork, etc.). move: applicationId+targetEnvironmentId. deploy: applicationId, redeploy? (note: first deploy on new services may fail — retry immediately). start/stop/delete/markRunning/refreshToken/cleanQueues/killBuild/cancelDeployment: applicationId. reload: applicationId+appName. saveEnvironment: applicationId+env (KEY=VALUE pairs, full replace). setEnvVars: applicationId + set? (KEY=VALUE pairs to upsert) + unset? (KEY names to remove) — read-modify-write inside the server; result is a masked confirmation with changed key names only. getEnvKeys: applicationId — returns just the KEY names (no values). getEnvValuesUnsafe: applicationId — UNSAFE escape hatch that returns full KEY=VALUE pairs (use only when you need actual values; output goes to the tool transcript and any retained logs). saveBuildType: applicationId+buildType. traefikConfig: applicationId, traefikConfig? (omit to read). readMonitoring: appName. readLogs: applicationId, tail? (default 100), since? ('all' or duration like '1h'), search? (substring filter). search: any of q|name|appName|description|repository|owner|dockerImage|projectId|environmentId + limit/offset. deployNginxQuickstart: environmentId, serverId? — creates and deploys a \"Hello World\" nginx demo app on a generated traefik.me domain (Dokploy's onboarding smoke test). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
+      "Manage applications. create: name+environmentId. get: applicationId (returns metadata + masked env summary — never values). update: applicationId+fields (supports sourceType, repository, owner, branch, customGitUrl, customGitBranch, githubId, dockerImage, networkIds, detachDokployNetwork, etc.). move: applicationId+targetEnvironmentId. deploy: applicationId, redeploy? (note: first deploy on new services may fail — retry immediately). start/stop/delete/markRunning/refreshToken/cleanQueues/killBuild/cancelDeployment: applicationId. reload: applicationId+appName. saveEnvironment: applicationId+env (KEY=VALUE pairs, full replace). setEnvVars: applicationId + set? (KEY=VALUE pairs to upsert) + unset? (KEY names to remove) — read-modify-write inside the server; result is a masked confirmation with changed key names only. saveEnvironment and setEnvVars keep the stored buildArgs, buildSecrets and createEnvFile unless you pass them. getEnvKeys: applicationId — returns just the KEY names (no values). getEnvValuesUnsafe: applicationId — UNSAFE escape hatch that returns full KEY=VALUE pairs (use only when you need actual values; output goes to the tool transcript and any retained logs). saveBuildType: applicationId+buildType. traefikConfig: applicationId, traefikConfig? (omit to read). readMonitoring: appName. readLogs: applicationId, tail? (default 100), since? ('all' or duration like '1h'), search? (substring filter). search: any of q|name|appName|description|repository|owner|dockerImage|projectId|environmentId + limit/offset. deployNginxQuickstart: environmentId, serverId? — creates and deploys a \"Hello World\" nginx demo app on a generated traefik.me domain (Dokploy's onboarding smoke test). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       applicationId: z.string().optional(),
@@ -379,9 +389,24 @@ export function registerApplicationTools(server: ToolServer) {
         .array(z.string())
         .optional()
         .describe("setEnvVars: list of KEY names to remove. Unknown keys are silently skipped."),
-      buildArgs: z.string().optional(),
-      buildSecrets: z.string().optional(),
-      createEnvFile: z.boolean().optional(),
+      buildArgs: z
+        .string()
+        .optional()
+        .describe(
+          'saveEnvironment/setEnvVars: build-time args as KEY=VALUE pairs, one per line (full replace). Omit to keep the stored build args; pass "" to clear them.',
+        ),
+      buildSecrets: z
+        .string()
+        .optional()
+        .describe(
+          'saveEnvironment/setEnvVars: build secrets as KEY=VALUE pairs, one per line (full replace). Omit to keep the stored ones; pass "" to clear them.',
+        ),
+      createEnvFile: z
+        .boolean()
+        .optional()
+        .describe(
+          "saveEnvironment/setEnvVars: write the env to a .env file at build time. Omit to keep the stored setting.",
+        ),
       buildType: z
         .enum(["dockerfile", "heroku_buildpacks", "paketo_buildpacks", "nixpacks", "static", "railpack"])
         .optional()
