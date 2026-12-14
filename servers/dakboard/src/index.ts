@@ -1,7 +1,7 @@
 import dotenv from "dotenv"
-import type { UserError } from "fastmcp"
-import { FastMCP } from "fastmcp"
 import { Either } from "functype/either"
+import type { TransportConfig, UserError } from "somamcp"
+import { createServer } from "somamcp/node"
 import { z } from "zod"
 
 import { ApiKey } from "./brands"
@@ -44,10 +44,10 @@ const setupDakboardClient = () => {
   console.error("[Setup] DAKboard client initialized")
 }
 
-// FastMCP signals a tool error by a thrown UserError, so the Left is rethrown as it is.
+// somamcp reports a thrown UserError as a tool error, so the Left is rethrown as it is.
 const unwrapResult = <T>(result: Either<UserError, T>): T => result.orThrow((e) => e)
 
-const server = new FastMCP({
+const server = createServer({
   name: "dakboard-mcp-server",
   version: VERSION,
   instructions: `A DAKboard MCP server for managing digital dashboard screens, blocks, devices, loops, and metrics.
@@ -271,6 +271,13 @@ server.addTool({
   execute: async (args) => unwrapResult(await deleteMetricDataPoints(args)),
 })
 
+/** Starts the server, or exits with the reason when it can't (a port in use, say). */
+const startOrExit = (transport: TransportConfig): Promise<void> =>
+  server.start(transport).catch((error: unknown) => {
+    console.error("[Error] Failed to start server:", error)
+    process.exit(1)
+  })
+
 // Initialize and start
 const startServer = async (): Promise<void> => {
   setupDakboardClient()
@@ -281,14 +288,14 @@ const startServer = async (): Promise<void> => {
 
   if (useHttp) {
     console.error(`[Setup] Starting HTTP server on ${host}:${port}`)
-    await server.start({
+    await startOrExit({
       transportType: "httpStream",
       httpStream: { port, host, endpoint: "/mcp" },
     })
     console.error(`[Setup] HTTP server ready at http://${host}:${port}/mcp`)
   } else {
     console.error("[Setup] Starting in stdio mode")
-    await server.start({ transportType: "stdio" })
+    await startOrExit({ transportType: "stdio" })
   }
 }
 

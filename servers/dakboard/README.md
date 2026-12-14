@@ -146,7 +146,7 @@ The server will be available at `http://127.0.0.1:3000/mcp`.
 
 Built with:
 
-- [FastMCP](https://github.com/jlowin/fastmcp) - MCP server framework
+- [somamcp](https://github.com/sapientsai/SomaMCP) - MCP server framework
 - [Zod](https://zod.dev/) - Schema validation for tool parameters
 - [functype](https://functype.org/) - Functional programming (Either for errors, Branded types for IDs)
 - [ts-builds](https://github.com/jordanburke/ts-builds) - Standardized TypeScript build toolchain
