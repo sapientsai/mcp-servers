@@ -1,5 +1,5 @@
-import { UserError } from "fastmcp"
 import type { Either } from "functype/either"
+import { UserError } from "somamcp"
 
 import { ScreenId } from "../brands"
 import type { UpdateScreenParams } from "../types"

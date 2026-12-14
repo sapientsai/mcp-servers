@@ -1,5 +1,5 @@
-import { UserError } from "fastmcp"
 import type { Either } from "functype/either"
+import { UserError } from "somamcp"
 
 import { LoopId } from "../brands"
 import { formatLoopDetail, formatLoopList } from "../utils/formatters"
