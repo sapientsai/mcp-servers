@@ -1,9 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { defineConfig, mergeConfig } from "vitest/config"
+import baseConfig from "ts-builds/vitest"
 
-export default defineConfig({
-  test: {
-    environment: 'node',
-    globals: true,
-    setupFiles: ['./src/__tests__/setup.ts'],
-  },
-})
+export default mergeConfig(baseConfig, defineConfig({}))

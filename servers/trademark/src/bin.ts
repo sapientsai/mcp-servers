@@ -2,9 +2,10 @@
 
 import server from "./index.js"
 
-// Start the server with stdio transport for MCP clients
-server.start({
-  transportType: "stdio",
+// The stdio transport, for MCP clients that start the server themselves.
+server.start({ transportType: "stdio" }).catch((error: unknown) => {
+  console.error("[trademark-mcp-server] failed to start:", error)
+  process.exit(1)
 })
 
 process.on("SIGINT", () => {

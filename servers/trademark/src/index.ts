@@ -1,9 +1,13 @@
-import { FastMCP } from "fastmcp"
+import { createServer } from "somamcp/node"
 import { z } from "zod"
 
-const server = new FastMCP({
+declare const __VERSION__: string
+const VERSION = (typeof __VERSION__ !== "undefined" ? __VERSION__ : "0.0.0-dev") as `${number}.${number}.${number}`
+
+// somamcp serves GET /health on the HTTP transport by default.
+const server = createServer({
   name: "trademark-mcp-server",
-  version: "1.0.0",
+  version: VERSION,
   instructions: `
 This MCP server provides tools for searching and retrieving USPTO trademark information using the TSDR API.
 
@@ -20,17 +24,6 @@ Rate limits: 60 requests per minute for general API calls, 4 requests per minute
 IMPORTANT: An API key is required to access the USPTO TSDR API (since October 2020).
 Set the USPTO_API_KEY environment variable with your API key from https://developer.uspto.gov/
 `,
-  health: {
-    enabled: true,
-    message: JSON.stringify({
-      status: "healthy",
-      timestamp: new Date().toISOString(),
-      version: "1.0.0",
-      service: "trademark-mcp-server",
-    }),
-    path: "/health",
-    status: 200,
-  },
 })
 
 // Base TSDR API URL
@@ -42,7 +35,7 @@ const API_KEY = process.env.USPTO_API_KEY
 // Helper function to get headers with API key
 function getHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
-    "User-Agent": "trademark-mcp-server/1.0.0",
+    "User-Agent": `trademark-mcp-server/${VERSION}`,
   }
 
   if (API_KEY) {
