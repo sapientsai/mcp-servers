@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MCP (Model Context Protocol) server for the DAKboard API — manage digital dashboard screens, blocks, devices, loops, and custom metrics. Built with FastMCP + Zod + functype for functional programming patterns.
+MCP (Model Context Protocol) server for the DAKboard API — manage digital dashboard screens, blocks, devices, loops, and custom metrics. Built with somamcp + Zod + functype for functional programming patterns.
 
 ## Development Commands
 
@@ -31,7 +31,7 @@ pnpm test -- src/tools/__tests__/screen-tools.test.ts
 
 ### Stack
 
-- **FastMCP**: MCP server framework with Zod schema validation
+- **somamcp**: MCP server framework (`createServer` from `somamcp/node`) with Zod schema validation. Tool errors are a thrown `UserError` from `somamcp`
 - **functype**: Functional programming (Either for errors, Brand for type-safe IDs, Option for nullables, Try for exception wrapping)
 - **ts-builds + tsdown**: Build toolchain with dual entry points (index.js + bin.js)
 
@@ -39,7 +39,7 @@ pnpm test -- src/tools/__tests__/screen-tools.test.ts
 
 ```
 src/
-  index.ts                    # FastMCP server setup + 17 tool registrations
+  index.ts                    # somamcp server setup + 18 tool registrations
   bin.ts                      # CLI entry point (stdio transport)
   types.ts                    # Domain types + API response types
   brands.ts                   # Branded types: ScreenId, BlockId, LoopId, DeviceId, MetricName, ApiKey
@@ -86,7 +86,7 @@ DAKboard uses a **non-linear, per-block scaling** to convert API coordinates (x,
 
 ## Key Files
 
-- `src/index.ts` — FastMCP server with all 17 tool registrations
+- `src/index.ts` — somamcp server with all 18 tool registrations
 - `src/bin.ts` — CLI entry point
 - `src/client/dakboard-client.ts` — Functional API client
 - `src/brands.ts` — Branded type constructors

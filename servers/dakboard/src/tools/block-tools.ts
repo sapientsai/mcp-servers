@@ -1,7 +1,7 @@
-import { UserError } from "fastmcp"
 import { Map, Option } from "functype"
 import type { Either } from "functype/either"
 import { Try } from "functype/try"
+import { UserError } from "somamcp"
 
 import { BlockId, ScreenId } from "../brands"
 import type { UpdateBlockParams } from "../types"

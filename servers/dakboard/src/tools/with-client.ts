@@ -1,6 +1,6 @@
-import { UserError } from "fastmcp"
 import type { Either } from "functype/either"
 import { Left } from "functype/either"
+import { UserError } from "somamcp"
 
 import type { DakboardClient } from "../client/dakboard-client"
 import { getDakboardClient } from "../client/dakboard-client"
