@@ -3,7 +3,7 @@
 // files are sized like FDA's real ones; on 2.2.0 the Orange Book load took ~10 s here and over
 // 30 s of CPU on Cloudflare, because a functype List was built for every field of every row.
 import { strToU8, zipSync } from "fflate"
-import { Miniflare } from "miniflare"
+import { convertV4MiniflareOptions, Miniflare } from "miniflare"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { bundleWorker } from "./bundle.js"
@@ -100,13 +100,16 @@ const describeBudget = (devMs: number): string =>
   `budget ${budget(devMs).toFixed(0)} ms: ${devMs} ms on the dev machine × ${slowdown.toFixed(2)} for this one`
 
 beforeAll(async () => {
-  mf = new Miniflare({
-    compatibilityDate: "2026-07-01",
-    compatibilityFlags: [],
-    modules: true,
-    outboundService: (request) => upstream(request.url),
-    script: await bundleWorker(),
-  })
+  // Miniflare 5 takes Wrangler-shaped options; the flat ones below go through its own converter.
+  mf = new Miniflare(
+    convertV4MiniflareOptions({
+      compatibilityDate: "2026-07-01",
+      compatibilityFlags: [],
+      modules: true,
+      outboundService: (request) => upstream(request.url),
+      script: await bundleWorker(),
+    }),
+  )
   await mf.ready
   await calibrateOnce()
   await calibrateOnce()

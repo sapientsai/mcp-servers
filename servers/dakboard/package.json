@@ -67,14 +67,14 @@
   },
   "homepage": "https://github.com/sapientsai/mcp-servers/tree/main/servers/dakboard#readme",
   "dependencies": {
-    "dotenv": "^17.4.2",
-    "functype": "^2.5.1",
-    "somamcp": "^2.11.2",
+    "dotenv": "^18.0.10",
+    "functype": "^2.6.0",
+    "somamcp": "^2.15.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
     "ts-builds": "^5.0.0",
-    "tsdown": "^0.22.0"
+    "tsdown": "^0.23.10"
   }
 }

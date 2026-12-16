@@ -43,10 +43,10 @@
     "version": "node scripts/sync-server-json.mjs && git add server.json"
   },
   "devDependencies": {
-    "@hey-api/openapi-ts": "^0.94.5",
+    "@hey-api/openapi-ts": "^0.99.0",
     "@types/node": "^24.19.4",
     "ts-builds": "^5.0.0",
-    "tsdown": "^0.22.14"
+    "tsdown": "^0.23.10"
   },
   "bin": {
     "patents-mcp-server": "./dist/index.js"
@@ -68,11 +68,11 @@
   ],
   "prettier": "ts-builds/prettier",
   "dependencies": {
-    "@google-cloud/bigquery": "^8.3.1",
-    "fast-xml-parser": "^5.11.1",
-    "functype": "^2.5.1",
-    "functype-os": "^2.5.1",
-    "somamcp": "^2.11.2",
+    "@google-cloud/bigquery": "^9.7.2",
+    "fast-xml-parser": "^5.12.1",
+    "functype": "^2.6.0",
+    "functype-os": "^2.6.0",
+    "somamcp": "^2.15.0",
     "zod": "^4.6.7"
   }
 }

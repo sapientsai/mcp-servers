@@ -1231,7 +1231,7 @@ export const zParamRangeFilters = z.string().register(z.globalRegistry, {
 
 export const zRangeFilters = zParamRangeFilters
 
-export const zParamFormat = z.enum(["json", "csv"])
+export const zParamFormat = z.enum(["json", "csv"]).default("json")
 
 export const zFormat = zParamFormat
 
@@ -1511,62 +1511,56 @@ export const zPatentTrialDecisionDataBag = zPatentTrialDocumentDataBag
 
 export const zPatentTrialDecisionDataBag2 = zPatentTrialDecisionDataBag
 
-export const zGetApiV1PatentApplicationsSearchData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying which fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value.",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
+export const zGetApiV1PatentApplicationsSearchQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying which fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value.",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
     })
     .optional(),
 })
@@ -1576,73 +1570,66 @@ export const zGetApiV1PatentApplicationsSearchData = z.object({
  */
 export const zGetApiV1PatentApplicationsSearchResponse = zPatentDataResponse
 
-export const zPostApiV1PatentApplicationsSearchData = z.object({
-  body: zPatentSearchRequest.optional(),
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+/**
+ * Patent data search request json payload. Fields in the request is optional
+ */
+export const zPostApiV1PatentApplicationsSearchBody = zPatentSearchRequest
 
 /**
  * OK
  */
 export const zPostApiV1PatentApplicationsSearchResponse = zPatentDataResponse
 
-export const zGetApiV1PatentApplicationsSearchDownloadData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Page number to begin with",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
-      format: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Download Format",
-        })
-        .optional(),
+export const zGetApiV1PatentApplicationsSearchDownloadQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Page number to begin with",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
+    })
+    .optional(),
+  format: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Download Format",
     })
     .optional(),
 })
@@ -1652,26 +1639,21 @@ export const zGetApiV1PatentApplicationsSearchDownloadData = z.object({
  */
 export const zGetApiV1PatentApplicationsSearchDownloadResponse = zPatentDataResponse
 
-export const zPostApiV1PatentApplicationsSearchDownloadData = z.object({
-  body: zPatentDownloadRequest.optional(),
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+/**
+ * Patent data search request json payload. Fields in the request is optional
+ */
+export const zPostApiV1PatentApplicationsSearchDownloadBody = zPatentDownloadRequest
 
 /**
  * OK
  */
 export const zPostApiV1PatentApplicationsSearchDownloadResponse = zPatentDataResponse
 
-export const zGetApiV1PatentApplicationsByApplicationNumberTextData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    applicationNumberText: z.string().register(z.globalRegistry, {
-      description:
-        "Patent application number. <b>Note</b>:Application number having special character e.g PCT/BR00/000001 must be encoded with UTF-8 character encoding standard",
-    }),
+export const zGetApiV1PatentApplicationsByApplicationNumberTextPath = z.object({
+  applicationNumberText: z.string().register(z.globalRegistry, {
+    description:
+      "Patent application number. <b>Note</b>:Application number having special character e.g PCT/BR00/000001 must be encoded with UTF-8 character encoding standard",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -1679,14 +1661,10 @@ export const zGetApiV1PatentApplicationsByApplicationNumberTextData = z.object({
  */
 export const zGetApiV1PatentApplicationsByApplicationNumberTextResponse = zPatentDataResponse
 
-export const zGetApiV1PatentApplicationsByApplicationNumberTextMetaDataData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    applicationNumberText: z.string().register(z.globalRegistry, {
-      description: "Patent application number",
-    }),
+export const zGetApiV1PatentApplicationsByApplicationNumberTextMetaDataPath = z.object({
+  applicationNumberText: z.string().register(z.globalRegistry, {
+    description: "Patent application number",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -1714,14 +1692,10 @@ export const zGetApiV1PatentApplicationsByApplicationNumberTextMetaDataResponse 
     description: "Application meta data section",
   })
 
-export const zGetApiV1PatentApplicationsByApplicationNumberTextAdjustmentData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    applicationNumberText: z.string().register(z.globalRegistry, {
-      description: "Patent application number",
-    }),
+export const zGetApiV1PatentApplicationsByApplicationNumberTextAdjustmentPath = z.object({
+  applicationNumberText: z.string().register(z.globalRegistry, {
+    description: "Patent application number",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -1748,14 +1722,10 @@ export const zGetApiV1PatentApplicationsByApplicationNumberTextAdjustmentRespons
     description: "OK",
   })
 
-export const zGetApiV1PatentApplicationsByApplicationNumberTextAssignmentData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    applicationNumberText: z.string().register(z.globalRegistry, {
-      description: "Patent application number",
-    }),
+export const zGetApiV1PatentApplicationsByApplicationNumberTextAssignmentPath = z.object({
+  applicationNumberText: z.string().register(z.globalRegistry, {
+    description: "Patent application number",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -1782,14 +1752,10 @@ export const zGetApiV1PatentApplicationsByApplicationNumberTextAssignmentRespons
     description: "OK",
   })
 
-export const zGetApiV1PatentApplicationsByApplicationNumberTextAttorneyData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    applicationNumberText: z.string().register(z.globalRegistry, {
-      description: "Patent application number",
-    }),
+export const zGetApiV1PatentApplicationsByApplicationNumberTextAttorneyPath = z.object({
+  applicationNumberText: z.string().register(z.globalRegistry, {
+    description: "Patent application number",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -1816,14 +1782,10 @@ export const zGetApiV1PatentApplicationsByApplicationNumberTextAttorneyResponse 
     description: "OK",
   })
 
-export const zGetApiV1PatentApplicationsByApplicationNumberTextContinuityData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    applicationNumberText: z.string().register(z.globalRegistry, {
-      description: "Patent application number",
-    }),
+export const zGetApiV1PatentApplicationsByApplicationNumberTextContinuityPath = z.object({
+  applicationNumberText: z.string().register(z.globalRegistry, {
+    description: "Patent application number",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -1852,14 +1814,10 @@ export const zGetApiV1PatentApplicationsByApplicationNumberTextContinuityRespons
     description: "OK",
   })
 
-export const zGetApiV1PatentApplicationsByApplicationNumberTextForeignPriorityData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    applicationNumberText: z.string().register(z.globalRegistry, {
-      description: "Patent application number",
-    }),
+export const zGetApiV1PatentApplicationsByApplicationNumberTextForeignPriorityPath = z.object({
+  applicationNumberText: z.string().register(z.globalRegistry, {
+    description: "Patent application number",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -1886,14 +1844,10 @@ export const zGetApiV1PatentApplicationsByApplicationNumberTextForeignPriorityRe
     description: "OK",
   })
 
-export const zGetApiV1PatentApplicationsByApplicationNumberTextTransactionsData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    applicationNumberText: z.string().register(z.globalRegistry, {
-      description: "Patent application number",
-    }),
+export const zGetApiV1PatentApplicationsByApplicationNumberTextTransactionsPath = z.object({
+  applicationNumberText: z.string().register(z.globalRegistry, {
+    description: "Patent application number",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -1920,33 +1874,29 @@ export const zGetApiV1PatentApplicationsByApplicationNumberTextTransactionsRespo
     description: "OK",
   })
 
-export const zGetApiV1PatentApplicationsByApplicationNumberTextDocumentsData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    applicationNumberText: z.string().register(z.globalRegistry, {
-      description: "application number",
-    }),
+export const zGetApiV1PatentApplicationsByApplicationNumberTextDocumentsPath = z.object({
+  applicationNumberText: z.string().register(z.globalRegistry, {
+    description: "application number",
   }),
-  query: z
-    .object({
-      documentCodes: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "single or multiple comma separated document codes",
-        })
-        .optional(),
-      officialDateFrom: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Search by document official date from",
-        })
-        .optional(),
-      officialDateTo: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Search by document official date to",
-        })
-        .optional(),
+})
+
+export const zGetApiV1PatentApplicationsByApplicationNumberTextDocumentsQuery = z.object({
+  documentCodes: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "single or multiple comma separated document codes",
+    })
+    .optional(),
+  officialDateFrom: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Search by document official date from",
+    })
+    .optional(),
+  officialDateTo: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Search by document official date to",
     })
     .optional(),
 })
@@ -1956,14 +1906,10 @@ export const zGetApiV1PatentApplicationsByApplicationNumberTextDocumentsData = z
  */
 export const zGetApiV1PatentApplicationsByApplicationNumberTextDocumentsResponse = zDocumentBag
 
-export const zGetApiV1PatentApplicationsByApplicationNumberTextAssociatedDocumentsData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    applicationNumberText: z.string().register(z.globalRegistry, {
-      description: "application number",
-    }),
+export const zGetApiV1PatentApplicationsByApplicationNumberTextAssociatedDocumentsPath = z.object({
+  applicationNumberText: z.string().register(z.globalRegistry, {
+    description: "application number",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -1992,32 +1938,26 @@ export const zGetApiV1PatentApplicationsByApplicationNumberTextAssociatedDocumen
     description: "OK",
   })
 
-export const zGetApiV1PatentStatusCodesData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
+export const zGetApiV1PatentStatusCodesQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
     })
     .optional(),
 })
@@ -2027,73 +1967,66 @@ export const zGetApiV1PatentStatusCodesData = z.object({
  */
 export const zGetApiV1PatentStatusCodesResponse = zStatusCodeSearchResponse
 
-export const zPostApiV1PatentStatusCodesData = z.object({
-  body: zStatusCodeSearchRequest.optional(),
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+/**
+ * Patent status code search request json payload. All fields in the request are optional
+ */
+export const zPostApiV1PatentStatusCodesBody = zStatusCodeSearchRequest
 
 /**
  * OK
  */
 export const zPostApiV1PatentStatusCodesResponse = zStatusCodeSearchResponse
 
-export const zGetApiV1DatasetsProductsSearchData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
+export const zGetApiV1DatasetsProductsSearchQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
     })
     .optional(),
 })
@@ -2103,52 +2036,48 @@ export const zGetApiV1DatasetsProductsSearchData = z.object({
  */
 export const zGetApiV1DatasetsProductsSearchResponse = zBdssResponseBag
 
-export const zGetApiV1DatasetsProductsByProductIdentifierData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    productIdentifier: z.string().register(z.globalRegistry, {
-      description: "productIdentifier represents product Short name",
-    }),
+export const zGetApiV1DatasetsProductsByProductIdentifierPath = z.object({
+  productIdentifier: z.string().register(z.globalRegistry, {
+    description: "productIdentifier represents product Short name",
   }),
-  query: z
-    .object({
-      fileDataFromDate: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "fileDataFromDate",
-        })
-        .optional(),
-      fileDataToDate: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "fileDataToDate",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .register(z.globalRegistry, {
-          description: "Number of product file records to skip",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .register(z.globalRegistry, {
-          description: "Number of product file records to collect",
-        })
-        .optional(),
-      includeFiles: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            "value true if product files should be included or false if they should be omitted from the response",
-        })
-        .optional(),
-      latest: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "value is true if only the latest product file should be returned for this specific product",
-        })
-        .optional(),
+})
+
+export const zGetApiV1DatasetsProductsByProductIdentifierQuery = z.object({
+  fileDataFromDate: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "fileDataFromDate",
+    })
+    .optional(),
+  fileDataToDate: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "fileDataToDate",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .register(z.globalRegistry, {
+      description: "Number of product file records to skip",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .register(z.globalRegistry, {
+      description: "Number of product file records to collect",
+    })
+    .optional(),
+  includeFiles: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        "value true if product files should be included or false if they should be omitted from the response",
+    })
+    .optional(),
+  latest: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "value is true if only the latest product file should be returned for this specific product",
     })
     .optional(),
 })
@@ -2158,71 +2087,61 @@ export const zGetApiV1DatasetsProductsByProductIdentifierData = z.object({
  */
 export const zGetApiV1DatasetsProductsByProductIdentifierResponse = zBdssResponseProductBag
 
-export const zGetApiV1DatasetsProductsFilesByProductIdentifierByFileNameData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    productIdentifier: z.string(),
-    fileName: z.string(),
-  }),
-  query: z.never().optional(),
+export const zGetApiV1DatasetsProductsFilesByProductIdentifierByFileNamePath = z.object({
+  productIdentifier: z.string(),
+  fileName: z.string(),
 })
 
-export const zGetApiV1PetitionDecisionsSearchData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
+export const zGetApiV1PetitionDecisionsSearchQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
     })
     .optional(),
 })
@@ -2232,73 +2151,66 @@ export const zGetApiV1PetitionDecisionsSearchData = z.object({
  */
 export const zGetApiV1PetitionDecisionsSearchResponse = zPetitionDecisionResponseBag
 
-export const zPostApiV1PetitionDecisionsSearchData = z.object({
-  body: zPetitionDecisionSearchRequest.optional(),
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+/**
+ * Petition Decision data search request json payload. Fields in the request is optional
+ */
+export const zPostApiV1PetitionDecisionsSearchBody = zPetitionDecisionSearchRequest
 
 /**
  * OK
  */
 export const zPostApiV1PetitionDecisionsSearchResponse = zPetitionDecisionResponseBag
 
-export const zGetApiV1PetitionDecisionsSearchDownloadData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
-      format: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Download Format",
-        })
-        .optional(),
+export const zGetApiV1PetitionDecisionsSearchDownloadQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
+    })
+    .optional(),
+  format: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Download Format",
     })
     .optional(),
 })
@@ -2308,33 +2220,28 @@ export const zGetApiV1PetitionDecisionsSearchDownloadData = z.object({
  */
 export const zGetApiV1PetitionDecisionsSearchDownloadResponse = zPetitionDecisionResponseBag
 
-export const zPostApiV1PetitionDecisionsSearchDownloadData = z.object({
-  body: zPetitionDecisionDownloadRequest.optional(),
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+/**
+ * Petition decision data search request json payload. Fields in the request is optional
+ */
+export const zPostApiV1PetitionDecisionsSearchDownloadBody = zPetitionDecisionDownloadRequest
 
 /**
  * OK
  */
 export const zPostApiV1PetitionDecisionsSearchDownloadResponse = zPetitionDecisionResponseBag
 
-export const zGetApiV1PetitionDecisionsByPetitionDecisionRecordIdentifierData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    petitionDecisionRecordIdentifier: z.string().register(z.globalRegistry, {
-      description: "Petition Decision number",
-    }),
+export const zGetApiV1PetitionDecisionsByPetitionDecisionRecordIdentifierPath = z.object({
+  petitionDecisionRecordIdentifier: z.string().register(z.globalRegistry, {
+    description: "Petition Decision number",
   }),
-  query: z
-    .object({
-      includeDocuments: z
-        .boolean()
-        .register(z.globalRegistry, {
-          description:
-            "This is a true or false...yes to include petition decision documents in the response and no to omit the petition decision documents from the response",
-        })
-        .optional(),
+})
+
+export const zGetApiV1PetitionDecisionsByPetitionDecisionRecordIdentifierQuery = z.object({
+  includeDocuments: z
+    .boolean()
+    .register(z.globalRegistry, {
+      description:
+        "This is a true or false...yes to include petition decision documents in the response and no to omit the petition decision documents from the response",
     })
     .optional(),
 })
@@ -2345,62 +2252,56 @@ export const zGetApiV1PetitionDecisionsByPetitionDecisionRecordIdentifierData = 
 export const zGetApiV1PetitionDecisionsByPetitionDecisionRecordIdentifierResponse =
   zPetitionDecisionIdentifierResponseBag
 
-export const zGetApiV1PatentTrialsProceedingsSearchData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying which fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value.",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
+export const zGetApiV1PatentTrialsProceedingsSearchQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying which fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value.",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
     })
     .optional(),
 })
@@ -2410,79 +2311,69 @@ export const zGetApiV1PatentTrialsProceedingsSearchData = z.object({
  */
 export const zGetApiV1PatentTrialsProceedingsSearchResponse = zProceedingDataResponse
 
-export const zPostApiV1PatentTrialsProceedingsSearchData = z.object({
-  body: zSearchRequest,
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+export const zPostApiV1PatentTrialsProceedingsSearchBody = zSearchRequest
 
 /**
  * OK
  */
 export const zPostApiV1PatentTrialsProceedingsSearchResponse = zProceedingDataResponse
 
-export const zGetApiV1PatentTrialsProceedingsSearchDownloadData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying which fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value.",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
-      format: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Download Format",
-        })
-        .optional(),
+export const zGetApiV1PatentTrialsProceedingsSearchDownloadQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying which fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value.",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
+    })
+    .optional(),
+  format: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Download Format",
     })
     .optional(),
 })
@@ -2492,25 +2383,20 @@ export const zGetApiV1PatentTrialsProceedingsSearchDownloadData = z.object({
  */
 export const zGetApiV1PatentTrialsProceedingsSearchDownloadResponse = zProceedingDataResponse
 
-export const zPostApiV1PatentTrialsProceedingsSearchDownloadData = z.object({
-  body: zDownloadRequest,
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+/**
+ * Proceeding download request. Same structure as PatentDownloadRequest.
+ */
+export const zPostApiV1PatentTrialsProceedingsSearchDownloadBody = zDownloadRequest
 
 /**
  * OK
  */
 export const zPostApiV1PatentTrialsProceedingsSearchDownloadResponse = zProceedingDataResponse
 
-export const zGetApiV1PatentTrialsProceedingsByTrialNumberData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    trialNumber: z.string().register(z.globalRegistry, {
-      description: "trialNumber number.",
-    }),
+export const zGetApiV1PatentTrialsProceedingsByTrialNumberPath = z.object({
+  trialNumber: z.string().register(z.globalRegistry, {
+    description: "trialNumber number.",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -2518,62 +2404,56 @@ export const zGetApiV1PatentTrialsProceedingsByTrialNumberData = z.object({
  */
 export const zGetApiV1PatentTrialsProceedingsByTrialNumberResponse = zProceedingDataResponse
 
-export const zGetApiV1PatentTrialsDecisionsSearchData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying which fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value.",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
+export const zGetApiV1PatentTrialsDecisionsSearchQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying which fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value.",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
     })
     .optional(),
 })
@@ -2583,79 +2463,69 @@ export const zGetApiV1PatentTrialsDecisionsSearchData = z.object({
  */
 export const zGetApiV1PatentTrialsDecisionsSearchResponse = zDecisionDataResponse
 
-export const zPostApiV1PatentTrialsDecisionsSearchData = z.object({
-  body: zPatentSearchRequest,
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+export const zPostApiV1PatentTrialsDecisionsSearchBody = zPatentSearchRequest
 
 /**
  * OK
  */
 export const zPostApiV1PatentTrialsDecisionsSearchResponse = zDecisionDataResponse
 
-export const zGetApiV1PatentTrialsDecisionsSearchDownloadData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying which fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value.",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
-      format: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Download Format",
-        })
-        .optional(),
+export const zGetApiV1PatentTrialsDecisionsSearchDownloadQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying which fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value.",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
+    })
+    .optional(),
+  format: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Download Format",
     })
     .optional(),
 })
@@ -2665,23 +2535,18 @@ export const zGetApiV1PatentTrialsDecisionsSearchDownloadData = z.object({
  */
 export const zGetApiV1PatentTrialsDecisionsSearchDownloadResponse = zDecisionDataResponse
 
-export const zPostApiV1PatentTrialsDecisionsSearchDownloadData = z.object({
-  body: zDownloadRequest,
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+/**
+ * Download request. Same structure as PatentDownloadRequest.
+ */
+export const zPostApiV1PatentTrialsDecisionsSearchDownloadBody = zDownloadRequest
 
 /**
  * OK
  */
 export const zPostApiV1PatentTrialsDecisionsSearchDownloadResponse = zDecisionDataResponse
 
-export const zGetApiV1PatentTrialsDecisionsByDocumentIdentifierData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    documentIdentifier: z.string(),
-  }),
-  query: z.never().optional(),
+export const zGetApiV1PatentTrialsDecisionsByDocumentIdentifierPath = z.object({
+  documentIdentifier: z.string(),
 })
 
 /**
@@ -2689,12 +2554,8 @@ export const zGetApiV1PatentTrialsDecisionsByDocumentIdentifierData = z.object({
  */
 export const zGetApiV1PatentTrialsDecisionsByDocumentIdentifierResponse = zDecisionDataResponse
 
-export const zGetApiV1PatentTrialsByTrialNumberDecisionsData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    trialNumber: z.string(),
-  }),
-  query: z.never().optional(),
+export const zGetApiV1PatentTrialsByTrialNumberDecisionsPath = z.object({
+  trialNumber: z.string(),
 })
 
 /**
@@ -2702,62 +2563,56 @@ export const zGetApiV1PatentTrialsByTrialNumberDecisionsData = z.object({
  */
 export const zGetApiV1PatentTrialsByTrialNumberDecisionsResponse = zDecisionDataResponse
 
-export const zGetApiV1PatentTrialsDocumentsSearchData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying which fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value.",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
+export const zGetApiV1PatentTrialsDocumentsSearchQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying which fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value.",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
     })
     .optional(),
 })
@@ -2767,79 +2622,69 @@ export const zGetApiV1PatentTrialsDocumentsSearchData = z.object({
  */
 export const zGetApiV1PatentTrialsDocumentsSearchResponse = zDocumentDataResponse
 
-export const zPostApiV1PatentTrialsDocumentsSearchData = z.object({
-  body: zSearchRequest,
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+export const zPostApiV1PatentTrialsDocumentsSearchBody = zSearchRequest
 
 /**
  * OK
  */
 export const zPostApiV1PatentTrialsDocumentsSearchResponse = zDocumentDataResponse
 
-export const zGetApiV1PatentTrialsDocumentsSearchDownloadData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying which fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value.",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
-      format: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Download Format",
-        })
-        .optional(),
+export const zGetApiV1PatentTrialsDocumentsSearchDownloadQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying which fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value.",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
+    })
+    .optional(),
+  format: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Download Format",
     })
     .optional(),
 })
@@ -2849,25 +2694,20 @@ export const zGetApiV1PatentTrialsDocumentsSearchDownloadData = z.object({
  */
 export const zGetApiV1PatentTrialsDocumentsSearchDownloadResponse = zDocumentDataResponse
 
-export const zPostApiV1PatentTrialsDocumentsSearchDownloadData = z.object({
-  body: zDownloadRequest,
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+/**
+ * Document download request. Same structure as PatentDownloadRequest.
+ */
+export const zPostApiV1PatentTrialsDocumentsSearchDownloadBody = zDownloadRequest
 
 /**
  * OK
  */
 export const zPostApiV1PatentTrialsDocumentsSearchDownloadResponse = zDocumentDataResponse
 
-export const zGetApiV1PatentTrialsDocumentsByDocumentIdentifierData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    documentIdentifier: z.string().register(z.globalRegistry, {
-      description: "document Identifier.",
-    }),
+export const zGetApiV1PatentTrialsDocumentsByDocumentIdentifierPath = z.object({
+  documentIdentifier: z.string().register(z.globalRegistry, {
+    description: "document Identifier.",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -2875,14 +2715,10 @@ export const zGetApiV1PatentTrialsDocumentsByDocumentIdentifierData = z.object({
  */
 export const zGetApiV1PatentTrialsDocumentsByDocumentIdentifierResponse = zDocumentDataResponse
 
-export const zGetApiV1PatentTrialsByTrialNumberDocumentsData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    trialNumber: z.string().register(z.globalRegistry, {
-      description: "trialNumber number.",
-    }),
+export const zGetApiV1PatentTrialsByTrialNumberDocumentsPath = z.object({
+  trialNumber: z.string().register(z.globalRegistry, {
+    description: "trialNumber number.",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -2890,62 +2726,56 @@ export const zGetApiV1PatentTrialsByTrialNumberDocumentsData = z.object({
  */
 export const zGetApiV1PatentTrialsByTrialNumberDocumentsResponse = zDocumentDataResponse
 
-export const zGetApiV1PatentAppealsDecisionsSearchData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying which fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value.",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
+export const zGetApiV1PatentAppealsDecisionsSearchQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying which fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value.",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
     })
     .optional(),
 })
@@ -2955,73 +2785,63 @@ export const zGetApiV1PatentAppealsDecisionsSearchData = z.object({
  */
 export const zGetApiV1PatentAppealsDecisionsSearchResponse = zAppealDecisionDataResponse
 
-export const zPostApiV1PatentAppealsDecisionsSearchData = z.object({
-  body: zPatentSearchRequest,
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+export const zPostApiV1PatentAppealsDecisionsSearchBody = zPatentSearchRequest
 
 /**
  * Successful search
  */
 export const zPostApiV1PatentAppealsDecisionsSearchResponse = zAppealDecisionDataResponse
 
-export const zGetApiV1PatentAppealsDecisionsSearchDownloadData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying which fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value.",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
-      format: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Download Format",
-        })
-        .optional(),
+export const zGetApiV1PatentAppealsDecisionsSearchDownloadQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying which fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value.",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
+    })
+    .optional(),
+  format: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Download Format",
     })
     .optional(),
 })
@@ -3031,25 +2851,20 @@ export const zGetApiV1PatentAppealsDecisionsSearchDownloadData = z.object({
  */
 export const zGetApiV1PatentAppealsDecisionsSearchDownloadResponse = zAppealDecisionDataResponse
 
-export const zPostApiV1PatentAppealsDecisionsSearchDownloadData = z.object({
-  body: zDownloadRequest,
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+/**
+ * Download request. Same structure as PatentDownloadRequest.
+ */
+export const zPostApiV1PatentAppealsDecisionsSearchDownloadBody = zDownloadRequest
 
 /**
  * Successful search
  */
 export const zPostApiV1PatentAppealsDecisionsSearchDownloadResponse = zAppealDecisionDataResponse
 
-export const zGetApiV1PatentAppealsDecisionsByDocumentIdentifierData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    documentIdentifier: z.string().register(z.globalRegistry, {
-      description: "document Identifier.",
-    }),
+export const zGetApiV1PatentAppealsDecisionsByDocumentIdentifierPath = z.object({
+  documentIdentifier: z.string().register(z.globalRegistry, {
+    description: "document Identifier.",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -3057,12 +2872,8 @@ export const zGetApiV1PatentAppealsDecisionsByDocumentIdentifierData = z.object(
  */
 export const zGetApiV1PatentAppealsDecisionsByDocumentIdentifierResponse = zAppealDecisionDataResponse
 
-export const zGetApiV1PatentAppealsByAppealNumberDecisionsData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    appealNumber: z.string(),
-  }),
-  query: z.never().optional(),
+export const zGetApiV1PatentAppealsByAppealNumberDecisionsPath = z.object({
+  appealNumber: z.string(),
 })
 
 /**
@@ -3070,62 +2881,56 @@ export const zGetApiV1PatentAppealsByAppealNumberDecisionsData = z.object({
  */
 export const zGetApiV1PatentAppealsByAppealNumberDecisionsResponse = zAppealDecisionDataResponse
 
-export const zGetApiV1PatentInterferencesDecisionsSearchData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying which fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value.",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
+export const zGetApiV1PatentInterferencesDecisionsSearchQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying which fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value.",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
     })
     .optional(),
 })
@@ -3135,79 +2940,69 @@ export const zGetApiV1PatentInterferencesDecisionsSearchData = z.object({
  */
 export const zGetApiV1PatentInterferencesDecisionsSearchResponse = zInterferenceDecisionDataResponse
 
-export const zPostApiV1PatentInterferencesDecisionsSearchData = z.object({
-  body: zPatentSearchRequest,
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+export const zPostApiV1PatentInterferencesDecisionsSearchBody = zPatentSearchRequest
 
 /**
  * OK
  */
 export const zPostApiV1PatentInterferencesDecisionsSearchResponse = zInterferenceDecisionDataResponse
 
-export const zGetApiV1PatentInterferencesDecisionsSearchDownloadData = z.object({
-  body: z.never().optional(),
-  path: z.never().optional(),
-  query: z
-    .object({
-      q: z
-        .string()
-        .register(z.globalRegistry, {
-          description:
-            'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
-        })
-        .optional(),
-      sort: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Field to be sorted followed by sort order",
-        })
-        .optional(),
-      offset: z
-        .int()
-        .gte(0)
-        .register(z.globalRegistry, {
-          description: "Position in the dataset of a particular record",
-        })
-        .optional(),
-      limit: z
-        .int()
-        .gte(1)
-        .register(z.globalRegistry, {
-          description: "Limit the number of results returned",
-        })
-        .optional(),
-      facets: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
-        })
-        .optional(),
-      fields: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Limits the response by specifying which fields from dataset should be included.",
-        })
-        .optional(),
-      filters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter data by supplying filter parameter. Provide field name and its value.",
-        })
-        .optional(),
-      rangeFilters: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
-        })
-        .optional(),
-      format: z
-        .string()
-        .register(z.globalRegistry, {
-          description: "Download Format",
-        })
-        .optional(),
+export const zGetApiV1PatentInterferencesDecisionsSearchDownloadQuery = z.object({
+  q: z
+    .string()
+    .register(z.globalRegistry, {
+      description:
+        'A search query string which accepts boolean operators (AND, OR, NOT), wildcards (*), and exact phrases ("").',
+    })
+    .optional(),
+  sort: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Field to be sorted followed by sort order",
+    })
+    .optional(),
+  offset: z
+    .int()
+    .gte(0)
+    .register(z.globalRegistry, {
+      description: "Position in the dataset of a particular record",
+    })
+    .optional(),
+  limit: z
+    .int()
+    .gte(1)
+    .register(z.globalRegistry, {
+      description: "Limit the number of results returned",
+    })
+    .optional(),
+  facets: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "List of fields names to be faceted upon separated by comma (<b>,</b>)",
+    })
+    .optional(),
+  fields: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Limits the response by specifying which fields from dataset should be included.",
+    })
+    .optional(),
+  filters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter data by supplying filter parameter. Provide field name and its value.",
+    })
+    .optional(),
+  rangeFilters: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Filter the data by supplying range of values. Applicable for number and date type fields.",
+    })
+    .optional(),
+  format: z
+    .string()
+    .register(z.globalRegistry, {
+      description: "Download Format",
     })
     .optional(),
 })
@@ -3217,25 +3012,17 @@ export const zGetApiV1PatentInterferencesDecisionsSearchDownloadData = z.object(
  */
 export const zGetApiV1PatentInterferencesDecisionsSearchDownloadResponse = zInterferenceDecisionDataResponse
 
-export const zPostApiV1PatentInterferencesDecisionsSearchDownloadData = z.object({
-  body: zPatentDownloadRequest,
-  path: z.never().optional(),
-  query: z.never().optional(),
-})
+export const zPostApiV1PatentInterferencesDecisionsSearchDownloadBody = zPatentDownloadRequest
 
 /**
  * OK (file or JSON depending on format)
  */
 export const zPostApiV1PatentInterferencesDecisionsSearchDownloadResponse = zInterferenceDecisionDataResponse
 
-export const zGetApiV1PatentInterferencesByInterferenceNumberDecisionsData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    interferenceNumber: z.string().register(z.globalRegistry, {
-      description: "Interference number (e.g., 103751).",
-    }),
+export const zGetApiV1PatentInterferencesByInterferenceNumberDecisionsPath = z.object({
+  interferenceNumber: z.string().register(z.globalRegistry, {
+    description: "Interference number (e.g., 103751).",
   }),
-  query: z.never().optional(),
 })
 
 /**
@@ -3243,14 +3030,10 @@ export const zGetApiV1PatentInterferencesByInterferenceNumberDecisionsData = z.o
  */
 export const zGetApiV1PatentInterferencesByInterferenceNumberDecisionsResponse = zInterferenceDecisionDataResponse
 
-export const zGetApiV1PatentInterferencesDecisionsByDocumentIdentifierData = z.object({
-  body: z.never().optional(),
-  path: z.object({
-    documentIdentifier: z.string().register(z.globalRegistry, {
-      description: "Unique document identifier (opaque string).",
-    }),
+export const zGetApiV1PatentInterferencesDecisionsByDocumentIdentifierPath = z.object({
+  documentIdentifier: z.string().register(z.globalRegistry, {
+    description: "Unique document identifier (opaque string).",
   }),
-  query: z.never().optional(),
 })
 
 /**
