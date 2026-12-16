@@ -70,7 +70,7 @@
   ],
   "prettier": "ts-builds/prettier",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=24"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

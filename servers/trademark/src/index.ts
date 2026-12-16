@@ -92,8 +92,6 @@ The USPTO TSDR API is rejecting our API key. This could be due to:
 2. **Endpoint Restrictions**: Individual record endpoints may be temporarily disabled
 3. **Authentication Method**: The API might require a different authentication format
 
-**Your API Key**: ${API_KEY ? `${API_KEY.substring(0, 8)}...` : "Not set"}
-
 **Next Steps**:
 • Contact USPTO support: APIhelp@uspto.gov 
 • Include your API key and this error message
@@ -153,8 +151,6 @@ The USPTO TSDR API is rejecting our API key. This could be due to:
 1. **API Key Activation Delay**: New keys may need 24-48 hours to activate
 2. **Endpoint Restrictions**: Individual record endpoints may be temporarily disabled
 3. **Authentication Method**: The API might require a different authentication format
-
-**Your API Key**: ${API_KEY ? `${API_KEY.substring(0, 8)}...` : "Not set"}
 
 **Next Steps**:
 • Contact USPTO support: APIhelp@uspto.gov 
@@ -283,8 +279,6 @@ The USPTO TSDR API is rejecting our API key. This could be due to:
 1. **API Key Activation Delay**: New keys may need 24-48 hours to activate
 2. **Endpoint Restrictions**: Individual record endpoints may be temporarily disabled
 3. **Authentication Method**: The API might require a different authentication format
-
-**Your API Key**: ${API_KEY ? `${API_KEY.substring(0, 8)}...` : "Not set"}
 
 **Next Steps**:
 • Contact USPTO support: APIhelp@uspto.gov 

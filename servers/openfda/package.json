@@ -83,6 +83,6 @@
   ],
   "prettier": "ts-builds/prettier",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=24"
   }
 }

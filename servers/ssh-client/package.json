@@ -23,14 +23,13 @@
     "llm",
     "remote-shell",
     "somamcp",
-    "fastmcp",
     "functype",
     "typescript",
     "cli"
   ],
   "mcpName": "io.github.sapientsai/ssh-client-mcp-server",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=24"
   },
   "type": "module",
   "main": "./dist/index.js",

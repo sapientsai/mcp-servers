@@ -12,7 +12,7 @@
     "model-context-protocol",
     "claude",
     "ai-assistant",
-    "fastmcp",
+    "somamcp",
     "self-hosted",
     "paas"
   ],
@@ -46,6 +46,9 @@
     "README.md",
     "LICENSE"
   ],
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "validate": "pnpm check:versions && pnpm check:readme && ts-builds validate && pnpm smoke",
     "ci": "pnpm check:versions && pnpm check:readme && ts-builds ci && pnpm smoke",

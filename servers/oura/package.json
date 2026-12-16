@@ -72,6 +72,9 @@
     "lib",
     "dist"
   ],
+  "engines": {
+    "node": ">=24"
+  },
   "prettier": "ts-builds/prettier",
   "bugs": {
     "url": "https://github.com/sapientsai/mcp-servers/issues"

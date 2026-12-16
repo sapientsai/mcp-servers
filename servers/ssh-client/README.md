@@ -53,7 +53,7 @@ No global install required — `npx` fetches and runs the latest published versi
 - **OS-user fallback** — `--user` defaults to the current OS username when omitted.
 - **Fail-fast auth** — the SSH key is loaded and validated at server startup, not on the first `exec` call.
 - **Introspection out-of-the-box** — an `info` tool, auto-registered by somamcp, reports the server's name, version, runtime, and tool counts.
-- **Cross-platform** — runs on Linux, macOS, Windows (anywhere Node 22.12+ runs).
+- **Cross-platform** — runs on Linux, macOS, Windows (anywhere Node 24+ runs).
 
 ## Tools
 
