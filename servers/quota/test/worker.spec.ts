@@ -3,7 +3,7 @@
 import { fileURLToPath } from "node:url"
 
 import { build } from "esbuild"
-import { Miniflare } from "miniflare"
+import { convertV4MiniflareOptions, Miniflare } from "miniflare"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 const KEY = "test-quota-key"
@@ -33,28 +33,31 @@ const bundle = async (): Promise<string> => {
 }
 
 const workerWith = (script: string, bindings: Record<string, string>): Miniflare =>
-  new Miniflare({
-    modules: true,
-    script,
-    compatibilityDate: "2026-08-06",
-    compatibilityFlags: ["no_nodejs_compat"],
-    durableObjects: { LEDGER: { className: "QuotaLedger", useSQLite: true } },
-    bindings,
-    outboundService: (request) => {
-      if (new URL(request.url).pathname !== "/rate_limit") return new Response("not found", { status: 404 })
-      github.requests.push({
-        auth: request.headers.get("authorization") ?? "",
-        agent: request.headers.get("user-agent") ?? "",
-      })
-      if (github.failing) return new Response("Bad credentials", { status: 401 })
-      return Response.json({
-        resources: {
-          core: { limit: 5000, remaining: github.remaining, reset: RESET, used: 5000 - github.remaining },
-          graphql: { limit: 5000, remaining: 4990, reset: RESET, used: 10 },
-        },
-      })
-    },
-  })
+  // Miniflare 5 takes Wrangler-shaped options; the flat ones below go through its own converter.
+  new Miniflare(
+    convertV4MiniflareOptions({
+      modules: true,
+      script,
+      compatibilityDate: "2026-08-06",
+      compatibilityFlags: ["no_nodejs_compat"],
+      durableObjects: { LEDGER: { className: "QuotaLedger", useSQLite: true } },
+      bindings,
+      outboundService: (request) => {
+        if (new URL(request.url).pathname !== "/rate_limit") return new Response("not found", { status: 404 })
+        github.requests.push({
+          auth: request.headers.get("authorization") ?? "",
+          agent: request.headers.get("user-agent") ?? "",
+        })
+        if (github.failing) return new Response("Bad credentials", { status: 401 })
+        return Response.json({
+          resources: {
+            core: { limit: 5000, remaining: github.remaining, reset: RESET, used: 5000 - github.remaining },
+            graphql: { limit: 5000, remaining: 4990, reset: RESET, used: 10 },
+          },
+        })
+      },
+    }),
+  )
 
 let mf: Miniflare
 let unkeyed: Miniflare

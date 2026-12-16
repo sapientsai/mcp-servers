@@ -47,7 +47,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "scripts": {
     "validate": "ts-builds validate",
@@ -66,10 +66,10 @@
   },
   "prettier": "ts-builds/prettier",
   "dependencies": {
-    "functype": "^2.5.1",
-    "functype-os": "^2.5.1",
+    "functype": "^2.6.0",
+    "functype-os": "^2.6.0",
     "smol-toml": "^1.9.1",
-    "somamcp": "^2.11.2",
+    "somamcp": "^2.15.0",
     "ssh2": "^1.17.0",
     "zod": "^4.6.7"
   },
@@ -78,6 +78,6 @@
     "@types/node": "^24.19.4",
     "@types/ssh2": "^1.15.6",
     "ts-builds": "^5.0.0",
-    "tsdown": "^0.23.7"
+    "tsdown": "^0.23.10"
   }
 }

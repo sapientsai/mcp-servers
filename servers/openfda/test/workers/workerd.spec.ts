@@ -1,6 +1,6 @@
 // The Workers-safe entry inside workerd, Cloudflare's runtime, with no nodejs_compat: a Node
 // built-in or global anywhere on the path, dependencies included, fails here.
-import { Miniflare } from "miniflare"
+import { convertV4MiniflareOptions, Miniflare } from "miniflare"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import pkg from "../../package.json" with { type: "json" }
@@ -12,19 +12,22 @@ let mf: Miniflare
 
 beforeAll(async () => {
   script = await bundleWorker()
-  mf = new Miniflare({
-    compatibilityDate: "2026-07-01",
-    compatibilityFlags: [],
-    modules: true,
-    // Every fetch the Worker makes lands here instead of api.fda.gov.
-    outboundService: (request) => {
-      upstream.push(request.url)
-      return new Response(JSON.stringify({ meta: { results: { total: 0 } }, results: [] }), {
-        headers: { "content-type": "application/json" },
-      })
-    },
-    script,
-  })
+  // Miniflare 5 takes Wrangler-shaped options; the flat ones below go through its own converter.
+  mf = new Miniflare(
+    convertV4MiniflareOptions({
+      compatibilityDate: "2026-07-01",
+      compatibilityFlags: [],
+      modules: true,
+      // Every fetch the Worker makes lands here instead of api.fda.gov.
+      outboundService: (request) => {
+        upstream.push(request.url)
+        return new Response(JSON.stringify({ meta: { results: { total: 0 } }, results: [] }), {
+          headers: { "content-type": "application/json" },
+        })
+      },
+      script,
+    }),
+  )
   await mf.ready
 }, 120_000)
 

@@ -63,18 +63,18 @@
   },
   "homepage": "https://github.com/sapientsai/mcp-servers/tree/main/servers/trademark#readme",
   "dependencies": {
-    "somamcp": "^2.11.2",
+    "somamcp": "^2.15.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
     "ts-builds": "^5.0.0",
-    "tsdown": "^0.23.7",
-    "tsx": "^4.23.15"
+    "tsdown": "^0.23.10",
+    "tsx": "^4.23.16"
   },
   "mcpName": "io.github.sapientsai/trademark-mcp-server",
   "prettier": "ts-builds/prettier",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   }
 }

@@ -11,13 +11,13 @@ allowBuilds:
   ssh2: false
   cpu-features: false
 
-# @redocly/openapi-core (via openapi-typescript) pins js-yaml to exactly 4.3.0,
-# which is vulnerable to GHSA-5p4m-2wfm-xmqj. 4.3.1 is the patch release.
-# Drop this once openapi-typescript ships a Redocly that allows >= 4.3.1.
+# patents (dev only): @hey-api/openapi-ts pins these three exactly, at versions with open advisories.
+# cross-spawn: GHSA-w3gc-668g-rf8f, js-yaml: GHSA-2883-xcg3-v3hh, semver: GHSA-rfgr-cjwv-66j6.
+# Drop each one once @hey-api allows the fixed version.
 overrides:
-  js-yaml@4.3.0: 4.3.1
-  # rescuetime: eslint (dev only) caps minimatch below GHSA-g3hv-75wg-m249's fix.
-  "minimatch@>=7.0.0 <11.0.1": "^11.0.1"
+  "@hey-api/shared>cross-spawn": ^7.1.2
+  "@hey-api/shared>semver": ^7.8.6
+  "@hey-api/json-schema-ref-parser>js-yaml": ^4.3.2
 
 minimumReleaseAgeExclude:
   - "*functype*"
