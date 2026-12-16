@@ -34,7 +34,7 @@ export default defineConfig([
     outExtensions: () => ({ js: ".js" }),
     platform: "node",
     sourcemap: false,
-    target: "node22",
+    target: "node24",
     treeshake: true,
     banner: { js: "#!/usr/bin/env node" },
   },

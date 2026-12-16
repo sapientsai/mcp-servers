@@ -66,6 +66,9 @@
     "lib",
     "dist"
   ],
+  "engines": {
+    "node": ">=24"
+  },
   "prettier": "ts-builds/prettier",
   "dependencies": {
     "@google-cloud/bigquery": "^9.7.2",

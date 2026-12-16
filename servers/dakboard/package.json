@@ -21,6 +21,9 @@
     "README.md",
     "LICENSE"
   ],
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "validate": "ts-builds validate",
     "ci": "ts-builds ci",
@@ -52,7 +55,7 @@
     "ai-assistant",
     "digital-signage",
     "dashboard",
-    "fastmcp"
+    "somamcp"
   ],
   "mcpName": "io.github.sapientsai/dakboard-mcp-server",
   "author": "Jordan Burke <jordan.burke@gmail.com>",

@@ -121,7 +121,7 @@ pnpm test:coverage     # Coverage report
 
 ## Publishing
 
-This server lives in `servers/openfda` of the `sapientsai/mcp-servers` monorepo; the root CLAUDE.md has the repo-wide rules. The root CI runs every server's `pnpm run ci` on Node 22 and 24. Releases are per server, from the repo root: the tag `openfda-mcp-server@<version>` runs the root `publish.yml` (npm trusted publishing) for this package alone, after its `pnpm run ci`. Always type `pnpm run ci`: a bare `pnpm ci` is pnpm's own clean install. Never run `npm publish` locally.
+This server lives in `servers/openfda` of the `sapientsai/mcp-servers` monorepo; the root CLAUDE.md has the repo-wide rules. The root CI runs every server's `pnpm run ci` on the Node in `.nvmrc`. Releases are per server, from the repo root: the tag `openfda-mcp-server@<version>` runs the root `publish.yml` (npm trusted publishing) for this package alone, after its `pnpm run ci`. Always type `pnpm run ci`: a bare `pnpm ci` is pnpm's own clean install. Never run `npm publish` locally.
 
 ```bash
 pnpm release openfda patch|minor|major   # at the repo root
