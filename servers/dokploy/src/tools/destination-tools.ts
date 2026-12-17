@@ -8,12 +8,12 @@ import type { ApiError } from "../client/errors"
 import { formatApiError } from "../client/errors"
 import type { DokployDestination } from "../types"
 import { formatDestination, formatDestinationList } from "../utils/formatters"
-import { pickDefined } from "./tool-utils"
+import { pickDefined, saveWhole, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = ["list", "get", "create", "update", "remove", "test"] as const
 
-const PERSIST_FIELDS = [
+const WHOLE_FIELDS = [
   "name",
   "provider",
   "accessKey",
@@ -22,10 +22,9 @@ const PERSIST_FIELDS = [
   "endpoint",
   "secretAccessKey",
   "additionalFlags",
-  "serverId",
-  "encryptionEnabled",
-  "encryptionKey",
 ] as const
+
+const OPTIONAL_FIELDS = ["serverId", "encryptionEnabled", "encryptionKey"] as const
 
 type DestinationArgs = {
   action: (typeof ACTIONS)[number]
@@ -47,7 +46,7 @@ function persistBody(args: DestinationArgs): Record<string, unknown> {
   return {
     provider: args.provider ?? null,
     additionalFlags: args.additionalFlags ?? [],
-    ...pickDefined(args, PERSIST_FIELDS),
+    ...pickDefined(args, [...WHOLE_FIELDS, ...OPTIONAL_FIELDS]),
   }
 }
 
@@ -67,10 +66,24 @@ export function buildDestinationProgram(
         .post<DokployDestination>("destination.create", persistBody(args))
         .map((dest) => `# Destination Created\n\n${formatDestination(dest)}`),
     )
-    .case("update", () => {
-      const body = { destinationId: args.destinationId!, ...persistBody(args) }
-      return client.post<unknown>("destination.update", body).map(() => `Destination ${args.destinationId} updated.`)
-    })
+    .case("update", () =>
+      withArgs(args, ["destinationId"], () =>
+        saveWhole(
+          client,
+          args,
+          { path: "destination.one", params: { destinationId: args.destinationId! } },
+          WHOLE_FIELDS,
+          (body) =>
+            client
+              .post<unknown>("destination.update", {
+                destinationId: args.destinationId!,
+                ...body,
+                ...pickDefined(args, OPTIONAL_FIELDS),
+              })
+              .map(() => `Destination ${args.destinationId} updated.`),
+        ),
+      ),
+    )
     .case("remove", () =>
       client
         .post<unknown>("destination.remove", { destinationId: args.destinationId! })
@@ -88,7 +101,7 @@ export function registerDestinationTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_destination",
     description:
-      "Manage S3-compatible backup destinations. list. get: destinationId. create: name+accessKey+bucket+region+endpoint+secretAccessKey, provider?, additionalFlags? (rclone flags), encryptionEnabled?+encryptionKey? (encrypt backups; the key can't be changed once set, and backups can't be read without it, so store it somewhere safe). update: destinationId+fields. remove: destinationId. test: same fields as create (without persisting).",
+      "Manage S3-compatible backup destinations. list. get: destinationId. create: name+accessKey+bucket+region+endpoint+secretAccessKey, provider?, additionalFlags? (rclone flags), encryptionEnabled?+encryptionKey? (encrypt backups; the key can't be changed once set, and backups can't be read without it, so store it somewhere safe). update: destinationId + only the fields to change. remove: destinationId. test: same fields as create (without persisting).",
     parameters: z.object({
       action: z.enum(ACTIONS),
       destinationId: z.string().optional(),

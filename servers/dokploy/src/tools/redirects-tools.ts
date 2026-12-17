@@ -9,6 +9,7 @@ import { formatApiError } from "../client/errors"
 import type { RequestBody } from "../generated"
 import type { DokployRedirect } from "../types"
 import { formatRedirect } from "../utils/formatters"
+import { saveWhole, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = ["create", "update", "remove", "get"] as const
@@ -38,14 +39,18 @@ export function buildRedirectsProgram(
         .map((r) => `# Redirect Created\n\n${formatRedirect(r)}`),
     )
     .case("update", () =>
-      client
-        .post<unknown>("redirects.update", {
-          redirectId: args.redirectId!,
-          regex: args.regex!,
-          replacement: args.replacement!,
-          permanent: args.permanent ?? false,
-        } satisfies RequestBody<"redirects-update">)
-        .map(() => `Redirect ${args.redirectId} updated.`),
+      withArgs(args, ["redirectId"], () =>
+        saveWhole(
+          client,
+          args,
+          { path: "redirects.one", params: { redirectId: args.redirectId! } },
+          ["regex", "replacement", "permanent"],
+          (body) =>
+            client
+              .post<unknown>("redirects.update", { redirectId: args.redirectId!, ...body })
+              .map(() => `Redirect ${args.redirectId} updated.`),
+        ),
+      ),
     )
     .case("remove", () =>
       client
@@ -64,7 +69,7 @@ export function registerRedirectsTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_redirects",
     description:
-      "Manage URL redirect rules on an application (Traefik regex/replacement). create: regex+replacement+permanent+applicationId. update: redirectId+regex+replacement+permanent. remove: redirectId. get: redirectId. A redeploy of the application is required for changes to take effect.",
+      "Manage URL redirect rules on an application (Traefik regex/replacement). create: regex+replacement+permanent+applicationId. update: redirectId + any of regex, replacement, permanent. remove: redirectId. get: redirectId. A redeploy of the application is required for changes to take effect.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       redirectId: z.string().optional(),

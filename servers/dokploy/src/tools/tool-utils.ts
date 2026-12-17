@@ -12,6 +12,7 @@ import type { IO as IOType } from "functype"
 import { IO } from "functype"
 import { z } from "zod"
 
+import type { DokployClient } from "../client/dokploy-client"
 import type { ApiError } from "../client/errors"
 import { ValidationError } from "../client/errors"
 
@@ -29,6 +30,37 @@ export function withArgs<T extends { action: string }>(
   return absent.length > 0
     ? IO.fail<ApiError>(ValidationError(`${args.action} requires ${absent.join(", ")}`))
     : program()
+}
+
+/**
+ * Saves a record Dokploy replaces whole. Its schema requires every field in
+ * `fields`, so one the caller left out is read from the stored record and sent
+ * back. Without this a partial change is rejected, or resets what it left out.
+ *
+ * Writes nothing when Dokploy doesn't return a field: a guess would overwrite a
+ * value this server never saw.
+ */
+export function saveWhole<T extends object>(
+  client: Pick<DokployClient, "get">,
+  args: T,
+  stored: { path: string; params: Record<string, string> },
+  fields: ReadonlyArray<string>,
+  save: (body: Record<string, unknown>) => IOType<never, ApiError, string>,
+): IOType<never, ApiError, string> {
+  const passed = pickDefined(args as Record<string, unknown>, fields)
+  const left = fields.filter((field) => !(field in passed))
+  if (left.length === 0) return save(passed)
+  return client.get<Record<string, unknown> | null>(stored.path, stored.params).flatMap((record) => {
+    const kept = pickDefined(record ?? {}, left)
+    const unseen = left.filter((field) => !(field in kept))
+    return unseen.length > 0
+      ? IO.fail<ApiError>(
+          ValidationError(
+            `Dokploy did not return ${unseen.join(", ")}, so nothing was saved. Pass ${unseen.length > 1 ? "them" : "it"} explicitly.`,
+          ),
+        )
+      : save({ ...kept, ...passed })
+  })
 }
 
 /** Cuts a file or command output that would otherwise flood the model's context. */

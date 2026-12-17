@@ -8,7 +8,7 @@ import { formatApiError, ValidationError } from "../client/errors"
 import type { RequestBody } from "../generated"
 import type { DokployDomain } from "../types"
 import { formatDomain, formatDomainList } from "../utils/formatters"
-import { jsonSection, pickDefined } from "./tool-utils"
+import { jsonSection, pickDefined, saveWhole, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = [
@@ -78,13 +78,17 @@ export function buildDomainProgram(
         .map((domain) => `# Domain Details\n\n${formatDomain(domain)}`),
     )
     .case("update", () =>
-      client
-        .post<unknown>("domain.update", {
-          domainId: args.domainId!,
-          host: args.host!,
-          ...pickDefined(args, DOMAIN_UPDATE_OPTIONAL_FIELDS),
-        })
-        .map(() => `Domain ${args.domainId} updated.`),
+      withArgs(args, ["domainId"], () =>
+        saveWhole(client, args, { path: "domain.one", params: { domainId: args.domainId! } }, ["host"], (body) =>
+          client
+            .post<unknown>("domain.update", {
+              domainId: args.domainId!,
+              ...body,
+              ...pickDefined(args, DOMAIN_UPDATE_OPTIONAL_FIELDS),
+            })
+            .map(() => `Domain ${args.domainId} updated.`),
+        ),
+      ),
     )
     .case("delete", () =>
       client
@@ -133,7 +137,7 @@ export function registerDomainTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_domain",
     description:
-      "Manage domains. create: host+applicationId|composeId(+serviceName for compose). list: applicationId|composeId. get: domainId. update: domainId+host (+serviceName for compose domains; a domain can't move to another service). delete: domainId. toggleEnable: domainId — flips the enable flag blind; prefer update with enabled:true|false when you need a known end state. generate: appName. canGenerateTraefikMe: serverId?. validate: domain, serverId? (checks DNS against that server's IPs; omit for the Dokploy host). restriction: no params — the host patterns this API key's role is limited to, and whether HTTPS is required.",
+      "Manage domains. create: host+applicationId|composeId(+serviceName for compose). list: applicationId|composeId. get: domainId. update: domainId + only the fields to change (a domain can't move to another service). delete: domainId. toggleEnable: domainId — flips the enable flag blind; prefer update with enabled:true|false when you need a known end state. generate: appName. canGenerateTraefikMe: serverId?. validate: domain, serverId? (checks DNS against that server's IPs; omit for the Dokploy host). restriction: no params — the host patterns this API key's role is limited to, and whether HTTPS is required.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       domainId: z.string().optional(),

@@ -119,6 +119,15 @@ describe("Dokploy v0.31 additions: output", () => {
     expect(out).toContain("15 minutes")
   })
 
+  it("setupLog shows the status and log, without the Swarm join token Docker prints", async () => {
+    const log = "Initializing Docker Swarm\n    docker swarm join --token SWMTKN-1-abc123-def456 10.0.0.1:2377\ndone"
+    getMock.mockReturnValueOnce(IO.succeed({ status: "done", log }))
+    const out = await captureTool<Args>(registerServerTools).execute({ action: "setupLog", serverId: "s1" })
+    expect(out).toContain("(done)")
+    expect(out).toContain("[Swarm join token removed] 10.0.0.1:2377\ndone")
+    expect(out).not.toContain("SWMTKN")
+  })
+
   it.each([
     ["", "(empty file)"],
     ["a: 1", "a: 1"],

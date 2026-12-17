@@ -4,7 +4,8 @@ import { z } from "zod"
 
 import * as tools from "../src/tools"
 import type { ToolServer } from "../src/tools/types"
-import { contractProblems } from "./support/api-contract"
+import type { JsonSchema, Method } from "./support/api-contract"
+import { contractProblems, routerFields } from "./support/api-contract"
 
 const { getMock, postMock } = vi.hoisted(() => ({
   getMock: vi.fn(),
@@ -17,29 +18,25 @@ vi.mock("../src/client/dokploy-client", () => ({
 }))
 
 /**
- * Runs every action of every tool with every argument filled in, and checks each request against
- * Dokploy's spec. The per-tool specs only cover the fields they happen to send; this also catches
- * one that a list such as UPDATE_FIELDS forwards and Dokploy has since renamed, dropped or retyped.
+ * Runs every action of every tool with every argument filled in, then again leaving each argument
+ * out in turn, and checks each request against Dokploy's spec. The per-tool specs only cover the
+ * fields they happen to send; this also catches one that a list such as UPDATE_FIELDS forwards and
+ * Dokploy has since renamed, dropped or retyped, and a whole-record save that leaves a field out.
+ *
+ * Not covered: a path taken only when several arguments are missing together, and a string whose
+ * format or enum changed, because the strings here are stand-ins.
  */
 
-type Json = {
-  type?: string
-  enum?: unknown[]
-  const?: unknown
-  anyOf?: Json[]
-  oneOf?: Json[]
-  items?: Json
-  minimum?: number
-  properties?: Record<string, Json>
-}
+// Numbers whose allowed range depends on the action, so no single schema minimum fits.
+const SAMPLE_OVERRIDES: Record<string, unknown> = { timeoutMs: 60_000, bantime: 600 }
 
-/** A value the tool's own schema allows. Strings are placeholders, so their format is not checked. */
-function sample(schema: Json): unknown {
+/** A value the schema allows. Strings are stand-ins, so only their type means anything. */
+function sample(schema: JsonSchema): unknown {
   if (schema.const !== undefined) return schema.const
   if (schema.enum) return schema.enum[0]
   const option = schema.anyOf?.[0] ?? schema.oneOf?.[0]
   if (option) return sample(option)
-  switch (schema.type) {
+  switch ([schema.type].flat()[0]) {
     case "integer":
     case "number":
       return Math.max(schema.minimum ?? 1, 1)
@@ -48,14 +45,14 @@ function sample(schema: Json): unknown {
     case "array":
       return [sample(schema.items ?? {})]
     case "object":
-      return Object.fromEntries(Object.entries(schema.properties ?? {}).map(([key, value]) => [key, sample(value)]))
+      return sampleAll(schema.properties ?? {})
     default:
       return "x"
   }
 }
 
-// Numbers whose allowed range depends on the action, so no single schema minimum fits.
-const SAMPLE_OVERRIDES: Record<string, unknown> = { timeoutMs: 60_000, bantime: 600 }
+const sampleAll = (properties: Readonly<Record<string, JsonSchema>>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(properties).map(([key, schema]) => [key, SAMPLE_OVERRIDES[key] ?? sample(schema)]))
 
 type Tool = { name: string; parameters: z.ZodType; execute: (args: Record<string, unknown>) => Promise<unknown> }
 
@@ -64,46 +61,53 @@ Object.values(tools).forEach((register) =>
   register({ addTool: (tool: unknown) => registered.push(tool as Tool) } as unknown as ToolServer),
 )
 
-/** One argument set per value of each enum, because some pick the endpoint (dbType, backupType, cleanType). */
+const schemaOf = (tool: Tool): JsonSchema => z.toJSONSchema(tool.parameters) as JsonSchema
+
+const propertiesOf = (tool: Tool): Readonly<Record<string, JsonSchema>> => schemaOf(tool).properties ?? {}
+
+/**
+ * One set per value of each enum, because some pick the endpoint (dbType, backupType, cleanType),
+ * and for each of those one more set per optional argument, without it.
+ */
 function argumentSets(tool: Tool): Record<string, unknown>[] {
-  const properties = (z.toJSONSchema(tool.parameters) as Json).properties ?? {}
-  const all = sample({ type: "object", properties }) as Record<string, unknown>
-  const base = Object.fromEntries(Object.entries(all).map(([key, value]) => [key, SAMPLE_OVERRIDES[key] ?? value]))
-  return Object.entries(properties)
-    .flatMap(([key, schema]) =>
-      key === "action" ? [] : (schema.enum ?? []).map((value) => ({ ...base, [key]: value })),
-    )
-    .concat(base)
+  const { action: _action, ...properties } = propertiesOf(tool)
+  const base = sampleAll(properties)
+  const optional = Object.keys(properties).filter((key) => !schemaOf(tool).required?.includes(key))
+  const perEnum = Object.entries(properties).flatMap(([key, schema]) =>
+    (schema.enum ?? []).map((value) => ({ ...base, [key]: value })),
+  )
+  return [base, ...perEnum].flatMap((args) => [
+    args,
+    ...optional.map((left) => Object.fromEntries(Object.entries(args).filter(([key]) => key !== left))),
+  ])
 }
-
-const actionsOf = (tool: Tool): unknown[] => (z.toJSONSchema(tool.parameters) as Json).properties?.action?.enum ?? []
-
-const hasPlaceholder = (value: unknown): boolean => JSON.stringify(value)?.includes('"x"') ?? false
 
 beforeEach(() => {
   getMock.mockReset()
   postMock.mockReset()
-  getMock.mockImplementation(() => IO.succeed({ env: "", buildArgs: "", buildSecrets: "" }))
+  getMock.mockImplementation((path: string) => IO.succeed({ env: "", ...sampleAll(routerFields(path.split(".")[0])) }))
   postMock.mockImplementation(() => IO.succeed({}))
 })
 
+const cases = registered.flatMap((tool) =>
+  (propertiesOf(tool).action?.enum ?? []).map((action) => ({ name: tool.name, action, tool })),
+)
+
 describe("every request matches Dokploy's API spec", () => {
-  it.each(registered.flatMap((tool) => actionsOf(tool).map((action) => ({ name: tool.name, action, tool }))))(
-    "$name $action",
-    async ({ tool, action }) => {
-      for (const args of argumentSets(tool)) {
-        // A response the mock can't shape may fail to format; only the request matters here.
-        await tool.execute({ ...args, action }).catch(() => undefined)
-      }
-      const sent = [
-        ...getMock.mock.calls.map(([path, body]) => ["get", path, body] as const),
-        ...postMock.mock.calls.map(([path, body]) => ["post", path, body] as const),
-      ]
-      expect(sent.length).toBeGreaterThan(0)
-      const problems = sent.flatMap(([method, path, body]) =>
-        contractProblems(method, path as string, body as Record<string, unknown>, hasPlaceholder),
-      )
-      expect([...new Set(problems)]).toEqual([])
-    },
-  )
+  it.each(cases)("$name $action", async ({ tool, action }) => {
+    for (const args of argumentSets(tool)) {
+      // A response the mock can't shape may fail to format; only the request matters here.
+      await tool.execute({ ...args, action }).catch(() => undefined)
+    }
+    const callsOf = (method: Method, mock: typeof getMock) =>
+      mock.mock.calls.map(([path, body]) => ({ method, path: path as string, body: body as Record<string, unknown> }))
+    const sent = [...callsOf("get", getMock), ...callsOf("post", postMock)]
+    expect(sent.length).toBeGreaterThan(0)
+
+    const distinct = [...new Map(sent.map((request) => [JSON.stringify(request), request])).values()]
+    const problems = distinct.flatMap(({ method, path, body }) =>
+      contractProblems(method, path, body, { anyText: true }),
+    )
+    expect([...new Set(problems)]).toEqual([])
+  })
 })

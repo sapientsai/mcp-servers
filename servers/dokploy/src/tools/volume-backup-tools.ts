@@ -10,7 +10,7 @@ import type { RequestBody } from "../generated"
 import type { DokployVolumeBackup, VolumeBackupServiceType } from "../types"
 import { MOUNT_SERVICE_TYPES } from "../types"
 import { formatVolumeBackup, formatVolumeBackupList } from "../utils/formatters"
-import { pickDefined } from "./tool-utils"
+import { pickDefined, saveWhole, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = ["create", "update", "remove", "get", "list", "runManually"] as const
@@ -77,17 +77,22 @@ export function buildVolumeBackupProgram(
         .map((b) => `# Volume Backup Created\n\n${formatVolumeBackup(b)}`),
     )
     .case("update", () =>
-      client
-        .post<unknown>("volumeBackups.update", {
-          volumeBackupId: args.volumeBackupId!,
-          name: args.name!,
-          volumeName: args.volumeName!,
-          prefix: args.prefix!,
-          cronExpression: args.cronExpression!,
-          destinationId: args.destinationId!,
-          ...pickDefined(args, VOLUME_BACKUP_OPTIONAL_FIELDS),
-        })
-        .map(() => `Volume backup ${args.volumeBackupId} updated.`),
+      withArgs(args, ["volumeBackupId"], () =>
+        saveWhole(
+          client,
+          args,
+          { path: "volumeBackups.one", params: { volumeBackupId: args.volumeBackupId! } },
+          ["name", "volumeName", "prefix", "cronExpression", "destinationId"],
+          (body) =>
+            client
+              .post<unknown>("volumeBackups.update", {
+                volumeBackupId: args.volumeBackupId!,
+                ...body,
+                ...pickDefined(args, VOLUME_BACKUP_OPTIONAL_FIELDS),
+              })
+              .map(() => `Volume backup ${args.volumeBackupId} updated.`),
+        ),
+      ),
     )
     .case("remove", () =>
       client
@@ -123,7 +128,7 @@ export function registerVolumeBackupTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_volume_backup",
     description:
-      "Manage scheduled volume-level backups (rclone-based). Distinct from dokploy_backup, which does DB-native dumps. create: name+volumeName+prefix+cronExpression+destinationId (+serviceType and matching *Id, +turnOff to stop service during backup, +keepLatestCount, +enabled). update: volumeBackupId + all fields. remove/get: volumeBackupId. list: id (parent service id) + volumeBackupType (application|postgres|mysql|mariadb|mongo|redis|compose|libsql). runManually: volumeBackupId (trigger immediately).",
+      "Manage scheduled volume-level backups (rclone-based). Distinct from dokploy_backup, which does DB-native dumps. create: name+volumeName+prefix+cronExpression+destinationId (+serviceType and matching *Id, +turnOff to stop service during backup, +keepLatestCount, +enabled). update: volumeBackupId + only the fields to change. remove/get: volumeBackupId. list: id (parent service id) + volumeBackupType (application|postgres|mysql|mariadb|mongo|redis|compose|libsql). runManually: volumeBackupId (trigger immediately).",
     parameters: z.object({
       action: z.enum(ACTIONS),
       volumeBackupId: z.string().optional(),

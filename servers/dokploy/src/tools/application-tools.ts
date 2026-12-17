@@ -17,6 +17,7 @@ import {
   mergeEnv,
   pickDefined,
   resourceLimits,
+  saveWhole,
   unwrapSearch,
   withArgs,
   withSearchTotal,
@@ -66,6 +67,15 @@ const SEARCH_QUERY_FIELDS = [
   "environmentId",
   "limit",
   "offset",
+] as const
+
+const BUILD_FIELDS = [
+  "buildType",
+  "dockerfile",
+  "dockerContextPath",
+  "dockerBuildStage",
+  "herokuVersion",
+  "railpackVersion",
 ] as const
 
 const UPDATE_FIELDS = [
@@ -127,6 +137,9 @@ type ApplicationArgs = {
   dockerContextPath?: string
   dockerBuildStage?: string
   publishDirectory?: string
+  herokuVersion?: string
+  railpackVersion?: string
+  isStaticSpa?: boolean
   traefikConfig?: string
   tail?: number
   since?: string
@@ -297,16 +310,22 @@ export function buildApplicationProgram(
       }),
     )
     .case("saveBuildType", () =>
-      client
-        .post<unknown>("application.saveBuildType", {
-          applicationId: args.applicationId!,
-          buildType: args.buildType!,
-          dockerContextPath: args.dockerContextPath ?? ".",
-          dockerBuildStage: args.dockerBuildStage ?? "",
-          ...(args.dockerfile && { dockerfile: args.dockerfile }),
-          ...(args.publishDirectory && { publishDirectory: args.publishDirectory }),
-        })
-        .map(() => `Build type set to "${args.buildType}" for application ${args.applicationId}.`),
+      withArgs(args, ["applicationId"], () =>
+        saveWhole(
+          client,
+          args,
+          { path: "application.one", params: { applicationId: args.applicationId! } },
+          BUILD_FIELDS,
+          (body) =>
+            client
+              .post<unknown>("application.saveBuildType", {
+                applicationId: args.applicationId!,
+                ...body,
+                ...pickDefined(args, ["publishDirectory", "isStaticSpa"]),
+              })
+              .map(() => `Build settings saved for application ${args.applicationId} (${String(body.buildType)}).`),
+        ),
+      ),
     )
     .case("traefikConfig", () =>
       args.traefikConfig
@@ -403,7 +422,7 @@ export function registerApplicationTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_application",
     description:
-      "Manage applications. create: name+environmentId. get: applicationId (returns metadata + masked env summary — never values). update: applicationId+fields (supports sourceType, repository, owner, branch, customGitUrl, customGitBranch, githubId, dockerImage, networkIds, detachDokployNetwork, memoryLimit, cpuLimit, shmSize, logDriverSwarm, etc.). move: applicationId+targetEnvironmentId. deploy: applicationId, redeploy? (note: first deploy on new services may fail — retry immediately). start/stop/delete/markRunning/refreshToken/cleanQueues/killBuild/cancelDeployment: applicationId. reload: applicationId+appName. saveEnvironment: applicationId, env? (KEY=VALUE pairs, full replace; omit to keep the stored env). setEnvVars: applicationId + set? (KEY=VALUE pairs to upsert) + unset? (KEY names to remove) — read-modify-write inside the server; result is a masked confirmation with changed key names only. saveEnvironment and setEnvVars keep the stored buildArgs, buildSecrets and createEnvFile unless you pass them. getEnvKeys: applicationId — returns just the KEY names (no values). getEnvValuesUnsafe: applicationId — UNSAFE escape hatch that returns full KEY=VALUE pairs (use only when you need actual values; output goes to the tool transcript and any retained logs). saveBuildType: applicationId+buildType. traefikConfig: applicationId, traefikConfig? (omit to read). readMonitoring: appName. readLogs: applicationId, tail? (default 100), since? ('all' or duration like '1h'), search? (substring filter). search: any of q|name|appName|description|repository|owner|dockerImage|projectId|environmentId + limit/offset. deployNginxQuickstart: environmentId, serverId? — creates and deploys a \"Hello World\" nginx demo app on a generated traefik.me domain (Dokploy's onboarding smoke test). High availability (Swarm, v0.31.12+): highAvailabilityStatus (applicationId, workersOnly? — what is enabled, and which checks block enabling it), highAvailabilityReplicas (applicationId — where each replica runs), setHighAvailability (applicationId+enabled, workersOnly? defaults to false on every call), rebalanceHighAvailability (applicationId). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
+      "Manage applications. create: name+environmentId. get: applicationId (returns metadata + masked env summary — never values). update: applicationId+fields (supports sourceType, repository, owner, branch, customGitUrl, customGitBranch, githubId, dockerImage, networkIds, detachDokployNetwork, memoryLimit, cpuLimit, shmSize, logDriverSwarm, etc.). move: applicationId+targetEnvironmentId. deploy: applicationId, redeploy? (note: first deploy on new services may fail — retry immediately). start/stop/delete/markRunning/refreshToken/cleanQueues/killBuild/cancelDeployment: applicationId. reload: applicationId+appName. saveEnvironment: applicationId, env? (KEY=VALUE pairs, full replace; omit to keep the stored env). setEnvVars: applicationId + set? (KEY=VALUE pairs to upsert) + unset? (KEY names to remove) — read-modify-write inside the server; result is a masked confirmation with changed key names only. saveEnvironment and setEnvVars keep the stored buildArgs, buildSecrets and createEnvFile unless you pass them. getEnvKeys: applicationId — returns just the KEY names (no values). getEnvValuesUnsafe: applicationId — UNSAFE escape hatch that returns full KEY=VALUE pairs (use only when you need actual values; output goes to the tool transcript and any retained logs). saveBuildType: applicationId + any of buildType, dockerfile, dockerContextPath, dockerBuildStage, publishDirectory, herokuVersion, railpackVersion, isStaticSpa; the rest keep their stored values. traefikConfig: applicationId, traefikConfig? (omit to read). readMonitoring: appName. readLogs: applicationId, tail? (default 100), since? ('all' or duration like '1h'), search? (substring filter). search: any of q|name|appName|description|repository|owner|dockerImage|projectId|environmentId + limit/offset. deployNginxQuickstart: environmentId, serverId? — creates and deploys a \"Hello World\" nginx demo app on a generated traefik.me domain (Dokploy's onboarding smoke test). High availability (Swarm, v0.31.12+): highAvailabilityStatus (applicationId, workersOnly? — what is enabled, and which checks block enabling it), highAvailabilityReplicas (applicationId — where each replica runs), setHighAvailability (applicationId+enabled, workersOnly? defaults to false on every call), rebalanceHighAvailability (applicationId). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       applicationId: z.string().optional(),
@@ -486,6 +505,9 @@ export function registerApplicationTools(server: ToolServer) {
       dockerContextPath: z.string().optional(),
       dockerBuildStage: z.string().optional(),
       publishDirectory: z.string().optional(),
+      herokuVersion: z.string().optional().describe("heroku_buildpacks only"),
+      railpackVersion: z.string().optional().describe("railpack only"),
+      isStaticSpa: z.boolean().optional().describe("static only: serve index.html for unknown paths"),
       traefikConfig: z.string().optional().describe("New config content (omit to read current)"),
       tail: z
         .number()

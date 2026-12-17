@@ -10,7 +10,7 @@ import type { RequestBody } from "../generated"
 import type { DokploySchedule } from "../types"
 import { SCHEDULE_TYPES } from "../types"
 import { formatSchedule, formatScheduleList } from "../utils/formatters"
-import { pickDefined } from "./tool-utils"
+import { pickDefined, saveWhole, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = ["create", "update", "remove", "get", "list", "runManually"] as const
@@ -65,15 +65,22 @@ export function buildScheduleProgram(
         .map((s) => `# Schedule Created\n\n${formatSchedule(s)}`),
     )
     .case("update", () =>
-      client
-        .post<unknown>("schedule.update", {
-          scheduleId: args.scheduleId!,
-          name: args.name!,
-          cronExpression: args.cronExpression!,
-          command: args.command!,
-          ...pickDefined(args, SCHEDULE_OPTIONAL_FIELDS),
-        })
-        .map(() => `Schedule ${args.scheduleId} updated.`),
+      withArgs(args, ["scheduleId"], () =>
+        saveWhole(
+          client,
+          args,
+          { path: "schedule.one", params: { scheduleId: args.scheduleId! } },
+          ["name", "cronExpression", "command"],
+          (body) =>
+            client
+              .post<unknown>("schedule.update", {
+                scheduleId: args.scheduleId!,
+                ...body,
+                ...pickDefined(args, SCHEDULE_OPTIONAL_FIELDS),
+              })
+              .map(() => `Schedule ${args.scheduleId} updated.`),
+        ),
+      ),
     )
     .case("remove", () =>
       client
@@ -107,7 +114,7 @@ export function registerScheduleTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_schedule",
     description:
-      "Manage cron schedules that run commands against applications, compose services, or servers. create: name+cronExpression+command (+ scheduleType and matching applicationId/composeId/serverId; shellType=bash|sh; script for multi-line; timezone). update: scheduleId + all fields. remove/get: scheduleId. list: id (parent id — applicationId|composeId|serverId|'dokploy-server') + scheduleType. runManually: scheduleId. scheduleType: application|compose|server|dokploy-server.",
+      "Manage cron schedules that run commands against applications, compose services, or servers. create: name+cronExpression+command (+ scheduleType and matching applicationId/composeId/serverId; shellType=bash|sh; script for multi-line; timezone). update: scheduleId + only the fields to change. remove/get: scheduleId. list: id (parent id — applicationId|composeId|serverId|'dokploy-server') + scheduleType. runManually: scheduleId. scheduleType: application|compose|server|dokploy-server.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       scheduleId: z.string().optional(),

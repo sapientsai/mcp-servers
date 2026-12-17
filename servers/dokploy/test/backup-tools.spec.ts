@@ -45,6 +45,19 @@ beforeEach(() => {
   postMock.mockImplementation(() => IO.succeed(undefined))
 })
 
+const STORED = {
+  backupId: "b1",
+  schedule: "0 2 * * *",
+  prefix: "daily",
+  destinationId: "d1",
+  database: "db",
+  serviceName: null,
+  databaseType: "postgres",
+  enabled: true,
+  keepLatestCount: null,
+  metadata: { postgres: { databaseUser: "u" } },
+}
+
 describe("dokploy_backup CRUD", () => {
   it("create posts only defined fields", async () => {
     postMock.mockReturnValueOnce(
@@ -91,18 +104,18 @@ describe("dokploy_backup CRUD", () => {
     expect(getMock).toHaveBeenCalledWith("backup.one", { backupId: "b1" })
   })
 
-  it("update includes backupId plus only defined fields", async () => {
-    await tool.execute({
-      action: "update",
-      backupId: "b1",
-      schedule: "@hourly",
-      enabled: false,
-    })
-    expect(postMock).toHaveBeenCalledWith("backup.update", {
-      backupId: "b1",
-      schedule: "@hourly",
-      enabled: false,
-    })
+  it("update changes what was passed and sends the rest back as stored", async () => {
+    getMock.mockReturnValueOnce(IO.succeed(STORED))
+    await tool.execute({ action: "update", backupId: "b1", schedule: "@hourly", enabled: false })
+    expect(getMock).toHaveBeenCalledWith("backup.one", { backupId: "b1" })
+    expect(postMock).toHaveBeenCalledWith("backup.update", { ...STORED, schedule: "@hourly", enabled: false })
+  })
+
+  it("manualBackup names a missing backupType instead of posting to no endpoint", async () => {
+    await expect(tool.execute({ action: "manualBackup", backupId: "b1" })).rejects.toThrow(
+      "manualBackup requires backupType",
+    )
+    expect(postMock).not.toHaveBeenCalled()
   })
 
   it("remove posts backup.remove", async () => {
@@ -174,13 +187,12 @@ describe("dokploy_backup includeEncryptionKey", () => {
     expect(postMock).toHaveBeenCalledWith("backup.create", expect.objectContaining({ includeEncryptionKey: true }))
   })
 
-  it("forwards includeEncryptionKey on update", async () => {
-    await tool.execute({ action: "update", backupId: "b1", includeEncryptionKey: false })
-    expect(postMock).toHaveBeenCalledWith("backup.update", { backupId: "b1", includeEncryptionKey: false })
-  })
-
-  it("omits includeEncryptionKey when not supplied", async () => {
-    await tool.execute({ action: "update", backupId: "b1", enabled: true })
-    expect(postMock).toHaveBeenCalledWith("backup.update", { backupId: "b1", enabled: true })
-  })
+  it.each([{ includeEncryptionKey: false }, {}])(
+    "update sends includeEncryptionKey only when passed: %j",
+    async (args) => {
+      getMock.mockReturnValueOnce(IO.succeed(STORED))
+      await tool.execute({ action: "update", backupId: "b1", ...args })
+      expect(postMock).toHaveBeenCalledWith("backup.update", { ...STORED, ...args })
+    },
+  )
 })

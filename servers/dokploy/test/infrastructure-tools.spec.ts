@@ -64,7 +64,7 @@ describe("dokploy_infrastructure ports", () => {
     })
   })
 
-  it("createPort omits protocol/publishMode when absent", async () => {
+  it("createPort defaults to tcp and ingress, as the Dokploy UI does, because the API requires both", async () => {
     postMock.mockReturnValueOnce(IO.succeed({ portId: "p1", publishedPort: 80, targetPort: 8080 }))
     await tool.execute({
       action: "createPort",
@@ -76,6 +76,8 @@ describe("dokploy_infrastructure ports", () => {
       applicationId: "a1",
       publishedPort: 80,
       targetPort: 8080,
+      protocol: "tcp",
+      publishMode: "ingress",
     })
   })
 

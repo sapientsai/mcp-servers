@@ -38,7 +38,7 @@ type DbArgs = {
   env?: string
   set?: string
   unset?: string[]
-  externalPort?: number
+  externalPort?: number | null
   externalGRPCPort?: number
   externalAdminPort?: number
   sqldNode?: "primary" | "replica"
@@ -175,7 +175,7 @@ describe("dokploy_database dispatch across DB types", () => {
     })
   })
 
-  it.each(DB_TYPES)("saveEnvironment (%s) includes env only when provided", async (dbType) => {
+  it.each(DB_TYPES)("saveEnvironment (%s) sends env, and refuses a call without it", async (dbType) => {
     await tool.execute({
       action: "saveEnvironment",
       dbType,
@@ -187,10 +187,21 @@ describe("dokploy_database dispatch across DB types", () => {
       env: "FOO=1",
     })
 
-    await tool.execute({ action: "saveEnvironment", dbType, databaseId: "db1" })
-    expect(postMock).toHaveBeenLastCalledWith(`${dbType}.saveEnvironment`, {
-      [DB_ID_FIELDS[dbType]]: "db1",
+    await expect(tool.execute({ action: "saveEnvironment", dbType, databaseId: "db1" })).rejects.toThrow(
+      "saveEnvironment requires env",
+    )
+    expect(postMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("saveExternalPort closes the port with null", async () => {
+    const out = await tool.execute({
+      action: "saveExternalPort",
+      dbType: "postgres",
+      databaseId: "db1",
+      externalPort: null,
     })
+    expect(postMock).toHaveBeenCalledWith("postgres.saveExternalPort", { postgresId: "db1", externalPort: null })
+    expect(out).toContain("closed")
   })
 
   it.each(STANDARD_DB_TYPES)("saveExternalPort (%s) sends externalPort", async (dbType) => {
@@ -232,6 +243,9 @@ describe("dokploy_database libsql specifics", () => {
       databaseUser: "user",
       databasePassword: "pw",
       sqldNode: "primary",
+      description: null,
+      sqldPrimaryUrl: null,
+      serverId: null,
     })
   })
 

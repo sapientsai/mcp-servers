@@ -201,7 +201,7 @@ export function registerSandboxTools(server: ToolServer) {
       cpu: z.number().min(0.1).max(64).optional().describe("Cores, default 1"),
       memoryMb: z.number().int().min(64).optional().describe("Default 512"),
       pidsLimit: z.number().int().min(16).optional(),
-      timeoutMs: z.number().int().min(1000).optional(),
+      timeoutMs: z.number().int().min(1000).optional().describe("create/setTimeout: at least 10000"),
       maxLifetimeMs: z.number().int().min(60_000).optional(),
       networkMode: z.enum(["isolated", "internet"]).optional(),
       envVars: z.string().optional().describe("create: KEY=VALUE per line"),

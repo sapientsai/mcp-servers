@@ -53,6 +53,7 @@ type AppArgs = {
   dockerContextPath?: string
   dockerBuildStage?: string
   publishDirectory?: string
+  isStaticSpa?: boolean
   traefikConfig?: string
   tail?: number
   since?: string
@@ -413,37 +414,34 @@ describe("dokploy_application setEnvVars / getEnvKeys / getEnvValuesUnsafe", () 
     expect(result).toContain("UNSAFE")
   })
 
-  it("saveBuildType defaults dockerContextPath='.' and dockerBuildStage=''", async () => {
-    await tool.execute({
-      action: "saveBuildType",
-      applicationId: "a1",
-      buildType: "dockerfile",
-    })
+  const storedBuild = {
+    buildType: "nixpacks",
+    dockerfile: "Dockerfile",
+    dockerContextPath: "./app",
+    dockerBuildStage: null,
+    herokuVersion: "24",
+    railpackVersion: "0.15.4",
+  }
+
+  it("saveBuildType keeps the stored value of everything that was not passed", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ ...baseApp, ...storedBuild }))
+    await tool.execute({ action: "saveBuildType", applicationId: "a1", buildType: "dockerfile" })
+    expect(getMock).toHaveBeenCalledWith("application.one", { applicationId: "a1" })
     expect(postMock).toHaveBeenCalledWith("application.saveBuildType", {
       applicationId: "a1",
+      ...storedBuild,
       buildType: "dockerfile",
-      dockerContextPath: ".",
-      dockerBuildStage: "",
     })
   })
 
-  it("saveBuildType includes dockerfile / publishDirectory when set", async () => {
-    await tool.execute({
-      action: "saveBuildType",
-      applicationId: "a1",
-      buildType: "nixpacks",
-      dockerfile: "Dockerfile.prod",
-      publishDirectory: "dist",
-      dockerContextPath: "./app",
-      dockerBuildStage: "build",
-    })
+  it("saveBuildType sends publishDirectory and isStaticSpa only when passed", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ ...baseApp, ...storedBuild, publishDirectory: "old" }))
+    const passed = { buildType: "static", publishDirectory: "dist", isStaticSpa: true }
+    await tool.execute({ action: "saveBuildType", applicationId: "a1", ...passed })
     expect(postMock).toHaveBeenCalledWith("application.saveBuildType", {
       applicationId: "a1",
-      buildType: "nixpacks",
-      dockerContextPath: "./app",
-      dockerBuildStage: "build",
-      dockerfile: "Dockerfile.prod",
-      publishDirectory: "dist",
+      ...storedBuild,
+      ...passed,
     })
   })
 })
