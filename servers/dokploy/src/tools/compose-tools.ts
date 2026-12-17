@@ -1,3 +1,4 @@
+import type { Wire } from "functype"
 import { IO, Match } from "functype"
 import { z } from "zod"
 
@@ -8,7 +9,25 @@ import { formatApiError, ValidationError } from "../client/errors"
 import type { RequestBody } from "../generated"
 import type { DokployCompose } from "../types"
 import { formatCompose, formatComposeList } from "../utils/formatters"
-import { formatEnvMutation, listEnvKeys, mergeEnv, pickDefined, unwrapSearch, withSearchTotal } from "./tool-utils"
+import type { GitSource, GitSourceArgs } from "./git-source"
+import {
+  describeSource,
+  GIT_SOURCE_PARAMS,
+  GIT_SOURCES,
+  SOURCE_REQUIRED,
+  sourceFields,
+  withProviderId,
+} from "./git-source"
+import {
+  capText,
+  formatEnvMutation,
+  listEnvKeys,
+  mergeEnv,
+  pickDefined,
+  unwrapSearch,
+  withArgs,
+  withSearchTotal,
+} from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = [
@@ -33,6 +52,13 @@ const ACTIONS = [
   "getEnvValuesUnsafe",
   "readLogs",
   "search",
+  "setSource",
+  "disconnectSource",
+  "clearDeployments",
+  "templates",
+  "deployTemplate",
+  "convertedCompose",
+  "previewIsolated",
 ] as const
 
 const SEARCH_QUERY_FIELDS = [
@@ -64,9 +90,10 @@ const UPDATE_FIELDS = [
   "appName",
   "createEnvFile",
   "serviceNetworks",
+  "isolatedDeployment",
 ] as const
 
-type ComposeArgs = {
+type ComposeArgs = GitSourceArgs & {
   action: (typeof ACTIONS)[number]
   composeId?: string
   name?: string
@@ -79,17 +106,16 @@ type ComposeArgs = {
   set?: string
   unset?: ReadonlyArray<string>
   command?: string
-  sourceType?: "github" | "git" | "raw"
-  customGitUrl?: string
+  sourceType?: GitSource | "raw"
   customGitBranch?: string
-  customGitSSHKeyId?: string
-  repository?: string
-  branch?: string
-  owner?: string
   composePath?: string
   autoDeploy?: boolean
   appName?: string
   createEnvFile?: boolean
+  isolatedDeployment?: boolean
+  templateId?: string
+  tag?: string
+  suffix?: string
   serviceNetworks?: ReadonlyArray<{
     serviceName: string
     networkIds: ReadonlyArray<string>
@@ -309,14 +335,141 @@ export function buildComposeProgram(
           return withSearchTotal(formatComposeList(items), items, total)
         }),
     )
+    .case("setSource", () => setSource(client, args))
+    .case("disconnectSource", () =>
+      withArgs(args, ["composeId"], () =>
+        client
+          .post<unknown>("compose.disconnectGitProvider", {
+            composeId: args.composeId!,
+          } satisfies RequestBody<"compose-disconnectGitProvider">)
+          .map(() => `Compose ${args.composeId} no longer builds from a git provider.`),
+      ),
+    )
+    .case("clearDeployments", () =>
+      withArgs(args, ["composeId"], () =>
+        client
+          .post<unknown>("compose.clearDeployments", {
+            composeId: args.composeId!,
+          } satisfies RequestBody<"compose-clearDeployments">)
+          .map(() => `Old deployments of compose ${args.composeId} cleared.`),
+      ),
+    )
+    .case("templates", () =>
+      client
+        .get<ReadonlyArray<ComposeTemplate> | null>("compose.templates")
+        .map((all) => formatTemplates(all ?? [], args)),
+    )
+    .case("deployTemplate", () =>
+      withArgs(args, ["templateId", "environmentId"], () =>
+        client
+          .post<DeployedTemplate>("compose.deployTemplate", {
+            id: args.templateId!,
+            environmentId: args.environmentId!,
+            ...(args.serverId && { serverId: args.serverId }),
+          } satisfies RequestBody<"compose-deployTemplate">)
+          .map((compose) => formatDeployedTemplate(args.templateId!, compose)),
+      ),
+    )
+    .case("convertedCompose", () =>
+      withArgs(args, ["composeId"], () =>
+        client
+          .get<string>("compose.getConvertedCompose", { composeId: args.composeId! })
+          .map((yaml) => `# Compose file as deployed (${args.composeId})\n\n\`\`\`yaml\n${capText(yaml)}\n\`\`\``),
+      ),
+    )
+    .case("previewIsolated", () =>
+      withArgs(args, ["composeId"], () =>
+        client
+          .post<string>("compose.isolatedDeployment", {
+            composeId: args.composeId!,
+            ...(args.suffix && { suffix: args.suffix }),
+          } satisfies RequestBody<"compose-isolatedDeployment">)
+          .map(
+            (yaml) =>
+              `# Isolated compose file, not saved (${args.composeId})\n\n\`\`\`yaml\n${capText(yaml)}\n\`\`\`\n\nTo deploy it this way, update with isolatedDeployment: true.`,
+          ),
+      ),
+    )
     .exhaustive()
+}
+
+/** Points a compose service at a git provider. compose.update takes a partial body. */
+function setSource(client: Pick<DokployClient, "post">, input: ComposeArgs): IO<never, ApiError, string> {
+  const args = withProviderId(input)
+  const source = args.sourceType
+  if (source === undefined || source === "raw")
+    return IO.fail<ApiError>(
+      ValidationError("setSource requires sourceType github, gitlab, bitbucket, gitea or git. For raw, use update."),
+    )
+  return withArgs(args, ["composeId", ...SOURCE_REQUIRED[source]], () =>
+    client
+      .post<unknown>("compose.update", {
+        composeId: args.composeId!,
+        ...sourceFields(source, args, "compose"),
+        ...(args.composePath !== undefined && { composePath: args.composePath }),
+      } as RequestBody<"compose-update">)
+      .map(
+        () =>
+          `Compose ${args.composeId} now builds from ${source} ${describeSource(source, args)}. Deploy it to build the new source.`,
+      ),
+  )
+}
+
+type ComposeTemplate = {
+  id: string
+  name?: string
+  description?: string
+  version?: string
+  tags?: ReadonlyArray<string>
+}
+
+/** The catalogue holds hundreds of templates, so this filters and lists one line each. */
+function formatTemplates(all: ReadonlyArray<ComposeTemplate>, args: ComposeArgs): string {
+  const q = args.q?.toLowerCase()
+  const tag = args.tag?.toLowerCase()
+  const matches = all.filter(
+    (t) =>
+      (!tag || (t.tags ?? []).some((x) => x.toLowerCase() === tag)) &&
+      (!q || [t.id, t.name, t.description, ...(t.tags ?? [])].some((x) => x?.toLowerCase().includes(q))),
+  )
+  if (matches.length === 0) return all.length === 0 ? "Dokploy returned no templates." : "No templates match."
+  const limit = args.limit ?? 50
+  const lines = matches
+    .slice(0, limit)
+    .map(
+      (t) =>
+        `- **${t.id}**${t.name && t.name !== t.id ? ` (${t.name})` : ""}${t.version ? ` v${t.version}` : ""}: ${t.description ?? ""}${t.tags?.length ? ` [${t.tags.join(", ")}]` : ""}`,
+    )
+  const more =
+    matches.length > limit ? `\n\n(showing ${limit} of ${matches.length}; narrow with q or tag, or raise limit)` : ""
+  return `# Compose templates (${matches.length} of ${all.length})\n\n${lines.join("\n")}${more}`
+}
+
+type DeployedTemplate = Wire<{
+  composeId?: string
+  name?: string
+  appName?: string
+  skippedDomains?: ReadonlyArray<string>
+} | null>
+
+/** Names what was made. The record also holds the generated env, which stays out of the transcript. */
+function formatDeployedTemplate(templateId: string, compose: DeployedTemplate): string {
+  const skipped = compose?.skippedDomains ?? []
+  return [
+    `Compose service created from template ${templateId}. It is not deployed yet: run deploy with its composeId.`,
+    "",
+    `- composeId: ${compose?.composeId ?? "(not returned)"}`,
+    `- appName: ${compose?.appName ?? "(not returned)"}`,
+    "- env: generated by the template; read it with getEnvKeys",
+    ...(skipped.length ? [`- domains your role may not create, so skipped: ${skipped.join(", ")}`] : []),
+  ].join("\n")
 }
 
 export function registerComposeTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_compose",
     description:
-      "Manage Docker Compose services. create: name+environmentId. get: composeId (metadata + masked env summary — never values). update: composeId+fields (supports sourceType, composeFile for raw/inline, git source fields, autoDeploy, createEnvFile, serviceNetworks). delete/start/stop/getDefaultCommand: composeId. deploy: composeId, redeploy?, freshVolumes? (DESTRUCTIVE: runs `docker compose down --volumes` first, deleting the service's volume data; docker-compose type only, ignored for stack) (note: first deploy on new services may fail — retry immediately). move: composeId+targetEnvironmentId. loadServices: composeId (must deploy first). loadMounts: composeId+serviceName. saveEnvironment: composeId, env? (full replace; omit to keep the stored env), createEnvFile? (also write a .env file next to the compose file). setEnvVars: composeId + set?/unset? (merge inside the server, masked confirmation only). getEnvKeys: composeId — KEY names only. getEnvValuesUnsafe: composeId — UNSAFE escape hatch that returns full KEY=VALUE pairs (output goes to the tool transcript). cancelDeployment/cleanQueues/killBuild/refreshToken: composeId. readLogs: composeId+containerId, tail?, since?, search?. search (as action): q|name|appName|description|projectId|environmentId + limit/offset. Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
+      "Manage Docker Compose services. create: name+environmentId. get: composeId (metadata + masked env summary — never values). update: composeId+fields (supports sourceType, composeFile for raw/inline, git source fields, autoDeploy, createEnvFile, serviceNetworks). delete/start/stop/getDefaultCommand: composeId. deploy: composeId, redeploy?, freshVolumes? (DESTRUCTIVE: runs `docker compose down --volumes` first, deleting the service's volume data; docker-compose type only, ignored for stack) (note: first deploy on new services may fail — retry immediately). move: composeId+targetEnvironmentId. loadServices: composeId (must deploy first). loadMounts: composeId+serviceName. saveEnvironment: composeId, env? (full replace; omit to keep the stored env), createEnvFile? (also write a .env file next to the compose file). setEnvVars: composeId + set?/unset? (merge inside the server, masked confirmation only). getEnvKeys: composeId — KEY names only. getEnvValuesUnsafe: composeId — UNSAFE escape hatch that returns full KEY=VALUE pairs (output goes to the tool transcript). cancelDeployment/cleanQueues/killBuild/refreshToken: composeId. readLogs: composeId+containerId, tail?, since?, search?. search (as action): q|name|appName|description|projectId|environmentId + limit/offset. setSource: composeId+sourceType, then for github|gitlab|bitbucket|gitea owner+repository+branch+providerId (gitlab also gitlabProjectId+gitlabPathNamespace; find all of these with dokploy_git_provider), for git customGitUrl+branch (customGitSSHKeyId? for a private repo); composePath?, watchPaths?, enableSubmodules?, triggerType? (github). Takes effect on the next deploy. disconnectSource: composeId. clearDeployments: composeId — deletes old deployment records and their logs. templates: q?, tag?, limit? (default 50) — Dokploy's ready-made services. deployTemplate: templateId+environmentId, serverId? — creates the service with generated env, mounts and domains; then deploy it. convertedCompose: composeId — the compose file with Dokploy's domain labels, as deploy runs it (may contain inline secrets). previewIsolated: composeId, suffix? — clones the source and returns the file with suffixed names, without saving. Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       composeId: z.string().optional(),
@@ -356,17 +509,25 @@ export function registerComposeTools(server: ToolServer) {
       unset: z.array(z.string()).optional().describe("setEnvVars: list of KEY names to remove."),
       command: z.string().optional(),
       sourceType: z
-        .enum(["github", "git", "raw"])
+        .enum([...GIT_SOURCES, "raw"])
         .optional()
         .describe(
-          "Source type. github → set repository+owner+branch (+composePath). git → set customGitUrl+customGitBranch (+customGitSSHKeyId for private). raw → set composeFile (inline YAML). The API also supports gitlab/bitbucket/gitea sources, but those need provider-specific fields not yet exposed by this tool.",
+          "setSource: github | gitlab | bitbucket | gitea | git. update: raw with composeFile (inline YAML); setSource maps the git providers' fields for you.",
         ),
       customGitUrl: z.string().optional().describe("Custom git repository URL"),
       customGitBranch: z.string().optional().describe("Custom git branch"),
-      customGitSSHKeyId: z.string().optional().describe("SSH key ID for private git repos"),
-      repository: z.string().optional().describe("GitHub repository (owner/repo format)"),
-      branch: z.string().optional().describe("GitHub branch"),
-      owner: z.string().optional().describe("GitHub owner/organization"),
+      repository: z.string().optional().describe("Repository name"),
+      branch: z.string().optional().describe("Branch name"),
+      owner: z.string().optional().describe("Repository owner: user, org, group or workspace"),
+      githubId: z.string().optional().describe("GitHub provider ID (same as providerId for github)"),
+      ...GIT_SOURCE_PARAMS,
+      isolatedDeployment: z
+        .boolean()
+        .optional()
+        .describe("update: deploy on a network of its own, with suffixed names (preview with previewIsolated)"),
+      templateId: z.string().optional().describe("deployTemplate: template id from templates, e.g. plausible"),
+      tag: z.string().optional().describe("templates: only templates with this tag"),
+      suffix: z.string().optional().describe("previewIsolated: suffix for names (default: the appName)"),
       composePath: z.string().optional().describe("Path to compose file in repo"),
       autoDeploy: z.boolean().optional().describe("Enable auto-deploy on git push"),
       appName: z.string().optional().describe("Internal app name"),

@@ -21,7 +21,18 @@ const ACTIONS = [
   "getMetrics",
   "getServices",
   "setupLog",
+  "swarmNodes",
+  "swarmNodeInfo",
+  "swarmServices",
+  "swarmContainerStats",
 ] as const
+
+/** Read-only Swarm views. serverId picks a remote server; without it they read Dokploy's own host. */
+const SWARM_VIEWS = {
+  swarmNodes: { path: "swarm.getNodes", title: "Swarm nodes" },
+  swarmServices: { path: "swarm.getNodeApps", title: "Swarm services" },
+  swarmContainerStats: { path: "swarm.getContainerStats", title: "Container stats" },
+} as const
 
 // enableDockerCleanup is optional in the API, but Dokploy reads a missing one as true and schedules
 // the cleanup job, so leaving it out would turn cleanup on.
@@ -50,6 +61,24 @@ type ServerArgs = {
   url?: string
   token?: string
   dataPoints?: string
+  nodeId?: string
+}
+
+/** Node details can carry a join token in some Docker versions, so it is cut here too. */
+const swarmSection = (title: string, value: unknown): string =>
+  capText(
+    withoutJoinTokens(
+      jsonSection(title, value, `Dokploy returned no ${title.toLowerCase()}. Is Swarm set up on this server?`),
+    ),
+  )
+
+function swarmView(
+  client: Pick<DokployClient, "get">,
+  view: keyof typeof SWARM_VIEWS,
+  serverId: string | undefined,
+): IO<never, ApiError, string> {
+  const { path, title } = SWARM_VIEWS[view]
+  return client.get<unknown>(path, serverId ? { serverId } : undefined).map((value) => swarmSection(title, value))
 }
 
 /** Setup runs `docker swarm init`, which prints a token that lets any machine join the Swarm. */
@@ -122,6 +151,19 @@ export function buildServerProgram(
           ),
       ),
     )
+    .case("swarmNodes", () => swarmView(client, "swarmNodes", args.serverId))
+    .case("swarmServices", () => swarmView(client, "swarmServices", args.serverId))
+    .case("swarmContainerStats", () => swarmView(client, "swarmContainerStats", args.serverId))
+    .case("swarmNodeInfo", () =>
+      withArgs(args, ["nodeId"], () =>
+        client
+          .get<unknown>("swarm.getNodeInfo", {
+            nodeId: args.nodeId!,
+            ...(args.serverId && { serverId: args.serverId }),
+          })
+          .map((value) => swarmSection(`Swarm node ${args.nodeId}`, value)),
+      ),
+    )
     .exhaustive()
 }
 
@@ -129,7 +171,7 @@ export function registerServerTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_server",
     description:
-      "Manage servers. list/count/publicIp: no params. get: serverId. create: name+ipAddress+port+username+sshKeyId+serverType. update: serverId + only the fields to change. remove: serverId. getMetrics: url+token. getServices: serverId — the applications, compose services and databases deployed on that server, with their projects (check before removing a server). setupLog: serverId — status and output of that server's last setup run, with Swarm join tokens removed.",
+      "Manage servers. list/count/publicIp: no params. get: serverId. create: name+ipAddress+port+username+sshKeyId+serverType. update: serverId + only the fields to change. remove: serverId. getMetrics: url+token. getServices: serverId — the applications, compose services and databases deployed on that server, with their projects (check before removing a server). setupLog: serverId — status and output of that server's last setup run, with Swarm join tokens removed. Swarm, read-only, serverId? (Dokploy's own host if left out): swarmNodes (each node's id, role, state and availability), swarmNodeInfo (nodeId — docker node inspect), swarmServices (the services the Swarm runs, with replicas), swarmContainerStats (CPU, memory and network per container).",
     parameters: z.object({
       action: z.enum(ACTIONS),
       serverId: z.string().optional(),
@@ -147,6 +189,7 @@ export function registerServerTools(server: ToolServer) {
       url: z.string().optional(),
       token: z.string().optional(),
       dataPoints: z.string().optional(),
+      nodeId: z.string().optional().describe("swarmNodeInfo: from swarmNodes"),
     }),
     execute: async (args) => {
       const either = await buildServerProgram(getDokployClient(), args).run()

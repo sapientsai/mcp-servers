@@ -135,6 +135,16 @@ export function formatApplication(app: DokployApplication): string {
     app.customGitUrl && `  Custom Git URL: ${app.customGitUrl}`,
     app.customGitBranch && `  Custom Git Branch: ${app.customGitBranch}`,
     app.githubId && `  GitHub ID: ${app.githubId}`,
+    ...(
+      [
+        ["GitLab", app.gitlabOwner, app.gitlabRepository, app.gitlabBranch],
+        ["Bitbucket", app.bitbucketOwner, app.bitbucketRepository, app.bitbucketBranch],
+        ["Gitea", app.giteaOwner, app.giteaRepository, app.giteaBranch],
+      ] as const
+    ).map(
+      ([label, owner, repo, branch]) =>
+        repo && `  ${label} Repository: ${owner ? `${owner}/` : ""}${repo}${branch ? ` @ ${branch}` : ""}`,
+    ),
     app.dockerImage && `  Docker Image: ${app.dockerImage}`,
     app.dockerfile && `  Dockerfile: ${app.dockerfile}`,
   ]
@@ -148,7 +158,24 @@ export function formatApplication(app: DokployApplication): string {
   Source: ${orElse(app.sourceType, "N/A")}
 ${gitSource ? `${gitSource}\n` : ""}  Auto Deploy: ${app.autoDeploy ?? "N/A"}
   Created: ${formatDate(app.createdAt)}
-  Env: ${formatEnvSummary(app.env)}`
+  Env: ${formatEnvSummary(app.env)}${formatAppExtras(app)}`
+}
+
+/** Port mappings, basic auth users (never passwords) and rollbacks, when the record carries them. */
+function formatAppExtras(app: DokployApplication): string {
+  const ports = (app.ports ?? []).map(
+    (p) =>
+      `${p.publishedPort}->${p.targetPort}/${p.protocol ?? "tcp"}${p.publishMode ? ` ${p.publishMode}` : ""} (ID: ${p.portId})`,
+  )
+  const users = (app.security ?? []).map((s) => `${s.username} (ID: ${s.securityId})`)
+  return [
+    ports.length > 0 && `  Ports: ${ports.join(", ")}`,
+    users.length > 0 && `  Basic Auth: ${users.join(", ")}`,
+    app.rollbackActive && "  Rollbacks: on",
+  ]
+    .filter(Boolean)
+    .map((line) => `\n${line}`)
+    .join("")
 }
 
 /**
@@ -171,7 +198,7 @@ export function formatDeployment(dep: DokployDeployment): string {
   return `- ${statusIcon(dep.status)} **${orElse(dep.title, "Deployment")}** (ID: ${dep.deploymentId})
   Status: ${dep.status}
   Description: ${orElse(dep.description, "None")}
-  Created: ${formatDate(dep.createdAt)}`
+  Created: ${formatDate(dep.createdAt)}${dep.rollbackId ? `\n  Rollback ID: ${dep.rollbackId}` : ""}`
 }
 
 export function formatDeploymentList(deployments: ReadonlyArray<DokployDeployment>): string {
