@@ -101,6 +101,7 @@ const CASES = [
       username: "root",
       sshKeyId: "k1",
       serverType: "deploy",
+      enableDockerCleanup: false,
     },
     change: { name: "edge-2" },
   },

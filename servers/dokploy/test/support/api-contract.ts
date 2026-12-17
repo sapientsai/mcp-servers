@@ -22,6 +22,7 @@ export type JsonSchema = {
   readonly properties?: Readonly<Record<string, JsonSchema>>
   readonly required?: readonly string[]
   readonly additionalProperties?: unknown
+  readonly default?: unknown
 }
 type Operation = {
   readonly parameters?: ReadonlyArray<{
@@ -96,14 +97,18 @@ const accepts = (method: Method, schema: JsonSchema, value: unknown): boolean =>
  */
 const mustSendNull = (schema: JsonSchema): boolean => matches(schema, null)
 
-export type ContractOptions = { readonly anyText?: boolean }
+export type ContractOptions = {
+  readonly anyText?: boolean
+  /** The tool was given every argument, so any required field it leaves out is its own doing. */
+  readonly complete?: boolean
+}
 
 /** What is wrong with a request, or an empty list. */
 export function contractProblems(
   method: Method,
   path: string,
   sent: Record<string, unknown> = {},
-  { anyText = false }: ContractOptions = {},
+  { anyText = false, complete = false }: ContractOptions = {},
 ): string[] {
   const operation = spec.paths[`/${path}`]?.[method]
   if (operation === undefined) return [`${method.toUpperCase()} ${path} is not in Dokploy's spec`]
@@ -118,7 +123,11 @@ export function contractProblems(
         : [`${path}: "${name}" does not accept ${JSON.stringify(value)} (${JSON.stringify(schema)})`]
     })
   const unsent = required
-    .filter((name) => sent[name] === undefined && mustSendNull(properties[name]))
-    .map((name) => `${path}: Dokploy requires "${name}", even as null`)
-  return [...wrong, ...unsent]
+    .filter((name) => sent[name] === undefined && (complete || mustSendNull(properties[name])))
+    .map((name) => `${path}: Dokploy requires "${name}"${mustSendNull(properties[name]) ? ", even as null" : ""}`)
+  // On an update, a default Dokploy fills in overwrites the stored value.
+  const reset = Object.entries(path.endsWith(".update") ? properties : {})
+    .filter(([name, schema]) => sent[name] === undefined && schema.default !== undefined && !required.includes(name))
+    .map(([name, schema]) => `${path}: leaving out "${name}" resets it to ${JSON.stringify(schema.default)}`)
+  return [...wrong, ...unsent, ...reset]
 }

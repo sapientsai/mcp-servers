@@ -51,7 +51,8 @@ export function saveWhole<T extends object>(
   const left = fields.filter((field) => !(field in passed))
   if (left.length === 0) return save(passed)
   return client.get<Record<string, unknown> | null>(stored.path, stored.params).flatMap((record) => {
-    const kept = pickDefined(record ?? {}, left)
+    if (record == null) return IO.fail<ApiError>(ValidationError(`${stored.path} found nothing, so nothing was saved.`))
+    const kept = pickDefined(record, left)
     const unseen = left.filter((field) => !(field in kept))
     return unseen.length > 0
       ? IO.fail<ApiError>(

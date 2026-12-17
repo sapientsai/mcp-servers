@@ -105,7 +105,7 @@ src/
 
 4. **Tool naming**: `dokploy_{category}` with `action` param (e.g., `dokploy_application` action=`deploy`, `dokploy_database` action=`start`)
 
-5. **Saves that replace the whole record**: many of Dokploy's `update` and `save*` endpoints require every field, so a partial body is rejected or resets what it leaves out. `saveWhole` in `tool-utils.ts` reads the stored record and fills in what the caller didn't pass. Check the endpoint's `required` list in `openapi.json` before adding one.
+5. **Saves that replace the whole record**: many of Dokploy's `update` and `save*` endpoints require every field, so a partial body is rejected or resets what it leaves out. A few also fill a missing optional field with a default, such as `enableDockerCleanup` on `server.update`. `saveWhole` in `tool-utils.ts` reads the stored record and fills in what the caller didn't pass. Check the endpoint's `required` list and `default`s in `openapi.json` before adding one.
 
 ### Build System: ts-builds + tsdown
 
@@ -134,7 +134,7 @@ src/
 - `src/utils/formatters.ts` - Markdown formatters for API responses
 - `test/*.spec.ts` - One spec per tool module, plus client, types, and formatters
 - `test/support/tool-harness.ts` - `captureTool` — drives a register fn with a fake server, and checks every request it sends against `openapi.json`
-- `test/api-contract.spec.ts` - Runs every action of every tool against `openapi.json`, with every argument and then with each optional one left out. Dokploy drops unknown fields silently and rejects wrong types, and most bodies are untyped, so this is what catches both. It can't see a changed string format or enum, or a path taken only when several arguments are missing together
+- `test/api-contract.spec.ts` - Runs every action of every tool against `openapi.json`, with every argument and then with each optional one left out. Dokploy drops unknown fields silently and rejects wrong types, and most bodies are untyped, so this is what catches both. It also flags an `update` that leaves out a field Dokploy then resets to a default. It can't see a changed string format or enum, or a path taken only when several arguments are missing together
 - `scripts/check-readme.ts` - Fails `validate` when README action lists drift from ACTIONS
 - `openapi.json` / `scratch.json` - Fetched API spec dumps; Prettier-ignored to keep diffs readable
 - `tsdown.config.ts` - Custom build config (dual entry, version injection)
@@ -143,7 +143,7 @@ src/
 ## Tracking a Dokploy release
 
 1. Refresh `openapi.json` with `pnpm openapi:update` against an instance on the new version. Without one, run Dokploy's own `settings.getOpenApiDocument` handler from a checkout of the tag; `openapi.json` for v0.31.12 was made that way.
-2. Run the tests. The contract checks name each field or endpoint Dokploy dropped, renamed or retyped, and each nullable field it now requires.
+2. Run the tests. The contract checks name each field or endpoint Dokploy dropped, renamed or retyped, and each field it now requires or fills in with a default.
 3. Diff the endpoints for additions. Read the route in Dokploy's source before adding an action: what an API key may call, and whether the response can carry secrets.
 4. Update the README's "Tracks Dokploy" line and "Tracking Dokploy releases" section.
 

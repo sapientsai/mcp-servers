@@ -7,7 +7,7 @@ import type { ApiError } from "../client/errors"
 import { formatApiError, ValidationError } from "../client/errors"
 import type { DokployServer } from "../types"
 import { formatServer, formatServerList } from "../utils/formatters"
-import { capText, jsonSection, saveWhole, withArgs } from "./tool-utils"
+import { capText, jsonSection, pickDefined, saveWhole, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = [
@@ -23,6 +23,19 @@ const ACTIONS = [
   "setupLog",
 ] as const
 
+// enableDockerCleanup is optional in the API, but Dokploy reads a missing one as true and schedules
+// the cleanup job, so leaving it out would turn cleanup on.
+const WHOLE_FIELDS = [
+  "name",
+  "description",
+  "ipAddress",
+  "port",
+  "username",
+  "sshKeyId",
+  "serverType",
+  "enableDockerCleanup",
+] as const
+
 type ServerArgs = {
   action: (typeof ACTIONS)[number]
   serverId?: string
@@ -32,6 +45,7 @@ type ServerArgs = {
   username?: string
   sshKeyId?: string
   serverType?: "deploy" | "build"
+  enableDockerCleanup?: boolean
   description?: string
   url?: string
   token?: string
@@ -63,21 +77,17 @@ export function buildServerProgram(
             sshKeyId: args.sshKeyId!,
             serverType: args.serverType!,
             description: args.description ?? null,
+            ...pickDefined(args, ["enableDockerCleanup"]),
           })
           .map((srv) => `# Server Created\n\n${formatServer(srv)}`),
       ),
     )
     .case("update", () =>
       withArgs(args, ["serverId"], () =>
-        saveWhole(
-          client,
-          args,
-          { path: "server.one", params: { serverId: args.serverId! } },
-          ["name", "description", "ipAddress", "port", "username", "sshKeyId", "serverType"],
-          (body) =>
-            client
-              .post<unknown>("server.update", { serverId: args.serverId!, ...body })
-              .map(() => `Server ${args.serverId} updated.`),
+        saveWhole(client, args, { path: "server.one", params: { serverId: args.serverId! } }, WHOLE_FIELDS, (body) =>
+          client
+            .post<unknown>("server.update", { serverId: args.serverId!, ...body })
+            .map(() => `Server ${args.serverId} updated.`),
         ),
       ),
     )
@@ -130,6 +140,10 @@ export function registerServerTools(server: ToolServer) {
       sshKeyId: z.string().optional(),
       serverType: z.enum(["deploy", "build"]).optional().describe("deploy | build"),
       description: z.string().optional(),
+      enableDockerCleanup: z
+        .boolean()
+        .optional()
+        .describe("create/update: prune unused Docker data on a schedule. On by default for a new server"),
       url: z.string().optional(),
       token: z.string().optional(),
       dataPoints: z.string().optional(),

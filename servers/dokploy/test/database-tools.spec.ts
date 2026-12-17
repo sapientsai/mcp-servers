@@ -106,7 +106,15 @@ describe("dokploy_database dispatch across DB types", () => {
     expect(getMock).toHaveBeenCalledWith(`${dbType}.one`, { [DB_ID_FIELDS[dbType]]: "db1" })
   })
 
-  it.each(DB_TYPES)("update (%s) posts only defined fields plus id", async (dbType) => {
+  it("update (libsql) keeps the stored image and namespaces, which Dokploy resets when they are missing", async () => {
+    const stored = { dockerImage: "ghcr.io/tursodatabase/libsql-server:v0.23.0", enableNamespaces: true }
+    getMock.mockReturnValueOnce(IO.succeed({ libsqlId: "db1", name: "old", ...stored }))
+    await tool.execute({ action: "update", dbType: "libsql", databaseId: "db1", name: "new-name" })
+    expect(getMock).toHaveBeenCalledWith("libsql.one", { libsqlId: "db1" })
+    expect(postMock).toHaveBeenCalledWith("libsql.update", { libsqlId: "db1", name: "new-name", ...stored })
+  })
+
+  it.each(DB_TYPES.filter((t) => t !== "libsql"))("update (%s) posts only defined fields plus id", async (dbType) => {
     await tool.execute({
       action: "update",
       dbType,

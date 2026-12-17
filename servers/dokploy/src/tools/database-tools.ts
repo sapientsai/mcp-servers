@@ -18,6 +18,7 @@ import {
   mergeEnv,
   pickDefined,
   resourceLimits,
+  saveWhole,
   unwrapSearch,
   withSearchTotal,
 } from "./tool-utils"
@@ -162,14 +163,21 @@ export function buildDatabaseProgram(
       // Dokploy drops an unknown field without an error, so say so here instead.
       if (dbType === "libsql" && args.shmSize !== undefined)
         return IO.fail<ApiError>(ValidationError("libsql has no shmSize setting"))
-      const body = {
-        ...dbBody(dbType, args.databaseId!),
-        ...pickDefined(args, UPDATE_FIELDS),
-        ...resourceLimits(args),
-      }
-      return client
-        .post<unknown>(`${dbType}.update`, body as RequestBody<"postgres-update">)
-        .map(() => `Database ${args.databaseId} (${dbType}) updated.`)
+      const id = dbBody(dbType, args.databaseId!) as Record<string, string>
+      const save = (kept: Record<string, unknown>) =>
+        client
+          .post<unknown>(`${dbType}.update`, {
+            ...id,
+            ...kept,
+            ...pickDefined(args, UPDATE_FIELDS),
+            ...resourceLimits(args),
+          } as RequestBody<"postgres-update">)
+          .map(() => `Database ${args.databaseId} (${dbType}) updated.`)
+      // For libsql alone, Dokploy fills these two in when they are missing, which would swap the
+      // database's image for the default one and turn namespaces off.
+      return dbType === "libsql"
+        ? saveWhole(client, args, { path: "libsql.one", params: id }, ["dockerImage", "enableNamespaces"], save)
+        : save({})
     })
     .case("move", () =>
       client
@@ -349,7 +357,7 @@ export function registerDatabaseTools(server: ToolServer) {
       externalAdminPort: z.number().nullable().optional().describe("libsql only"),
       sqldNode: z.enum(["primary", "replica"]).optional().describe("libsql sqld role"),
       sqldPrimaryUrl: z.string().optional().describe("libsql replica primary URL"),
-      enableNamespaces: z.boolean().optional().describe("libsql multi-tenant namespaces"),
+      enableNamespaces: z.boolean().optional().describe("create/update: libsql multi-tenant namespaces"),
       q: z.string().optional().describe("search: freeform query"),
       projectId: z.string().optional().describe("search: filter to a project"),
       limit: z.number().int().min(1).max(100).optional().describe("search: max results (default 20)"),
