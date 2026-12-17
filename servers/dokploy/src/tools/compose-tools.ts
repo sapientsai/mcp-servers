@@ -4,7 +4,7 @@ import { z } from "zod"
 import type { DokployClient } from "../client/dokploy-client"
 import { getDokployClient } from "../client/dokploy-client"
 import type { ApiError } from "../client/errors"
-import { formatApiError } from "../client/errors"
+import { formatApiError, ValidationError } from "../client/errors"
 import type { RequestBody } from "../generated"
 import type { DokployCompose } from "../types"
 import { formatCompose, formatComposeList } from "../utils/formatters"
@@ -111,6 +111,29 @@ type ComposeArgs = {
   projectId?: string
   limit?: number
   offset?: number
+}
+
+/**
+ * The env a saveEnvironment writes. compose.saveEnvironment replaces env and
+ * requires it, so when the caller did not pass one the stored env is read and
+ * sent back. Sending null there cleared the service's whole environment.
+ *
+ * Fails when compose.one did not return env: null would clear a value this
+ * server never saw.
+ */
+function envToSave(client: Pick<DokployClient, "get" | "post">, args: ComposeArgs): IO<never, ApiError, string | null> {
+  if (args.env !== undefined) return IO.succeed(args.env)
+  return client
+    .get<DokployCompose>("compose.one", { composeId: args.composeId! })
+    .flatMap((compose) =>
+      compose.env === undefined
+        ? IO.fail<ApiError>(
+            ValidationError(
+              `Dokploy did not return env for compose ${args.composeId}, so it cannot be kept. Pass env explicitly ("" for none).`,
+            ),
+          )
+        : IO.succeed(compose.env),
+    )
 }
 
 export function buildComposeProgram(
@@ -228,12 +251,14 @@ export function buildComposeProgram(
         .map(() => `Compose ${args.composeId}: refreshToken completed.`),
     )
     .case("saveEnvironment", () =>
-      client
-        .post<unknown>("compose.saveEnvironment", {
-          composeId: args.composeId!,
-          env: args.env ?? null,
-          ...(args.createEnvFile !== undefined && { createEnvFile: args.createEnvFile }),
-        })
+      envToSave(client, args)
+        .flatMap((env) =>
+          client.post<unknown>("compose.saveEnvironment", {
+            composeId: args.composeId!,
+            env,
+            ...(args.createEnvFile !== undefined && { createEnvFile: args.createEnvFile }),
+          } satisfies RequestBody<"compose-saveEnvironment">),
+        )
         .map(() => `Environment saved for compose ${args.composeId}.`),
     )
     .case("setEnvVars", () =>
@@ -290,7 +315,7 @@ export function registerComposeTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_compose",
     description:
-      "Manage Docker Compose services. create: name+environmentId. get: composeId (metadata + masked env summary — never values). update: composeId+fields (supports sourceType, composeFile for raw/inline, git source fields, autoDeploy, createEnvFile, serviceNetworks). delete/start/stop/getDefaultCommand: composeId. deploy: composeId, redeploy?, freshVolumes? (DESTRUCTIVE: runs `docker compose down --volumes` first, deleting the service's volume data; docker-compose type only, ignored for stack) (note: first deploy on new services may fail — retry immediately). move: composeId+targetEnvironmentId. loadServices: composeId (must deploy first). loadMounts: composeId+serviceName. saveEnvironment: composeId+env (full replace), createEnvFile? (also write a .env file next to the compose file). setEnvVars: composeId + set?/unset? (merge inside the server, masked confirmation only). getEnvKeys: composeId — KEY names only. getEnvValuesUnsafe: composeId — UNSAFE escape hatch that returns full KEY=VALUE pairs (output goes to the tool transcript). cancelDeployment/cleanQueues/killBuild/refreshToken: composeId. readLogs: composeId+containerId, tail?, since?, search?. search (as action): q|name|appName|description|projectId|environmentId + limit/offset. Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
+      "Manage Docker Compose services. create: name+environmentId. get: composeId (metadata + masked env summary — never values). update: composeId+fields (supports sourceType, composeFile for raw/inline, git source fields, autoDeploy, createEnvFile, serviceNetworks). delete/start/stop/getDefaultCommand: composeId. deploy: composeId, redeploy?, freshVolumes? (DESTRUCTIVE: runs `docker compose down --volumes` first, deleting the service's volume data; docker-compose type only, ignored for stack) (note: first deploy on new services may fail — retry immediately). move: composeId+targetEnvironmentId. loadServices: composeId (must deploy first). loadMounts: composeId+serviceName. saveEnvironment: composeId, env? (full replace; omit to keep the stored env), createEnvFile? (also write a .env file next to the compose file). setEnvVars: composeId + set?/unset? (merge inside the server, masked confirmation only). getEnvKeys: composeId — KEY names only. getEnvValuesUnsafe: composeId — UNSAFE escape hatch that returns full KEY=VALUE pairs (output goes to the tool transcript). cancelDeployment/cleanQueues/killBuild/refreshToken: composeId. readLogs: composeId+containerId, tail?, since?, search?. search (as action): q|name|appName|description|projectId|environmentId + limit/offset. Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       composeId: z.string().optional(),
@@ -323,7 +348,7 @@ export function registerComposeTools(server: ToolServer) {
         .string()
         .optional()
         .describe(
-          "Environment variables as KEY=VALUE pairs, one per line. Example: 'DB_HOST=localhost\\nDB_PORT=5432'. Used by saveEnvironment (full replace).",
+          "Environment variables as KEY=VALUE pairs, one per line. Example: 'DB_HOST=localhost\\nDB_PORT=5432'. Used by saveEnvironment (full replace). Omit to keep the stored env; pass \"\" to clear it.",
         ),
       set: z.string().optional().describe("setEnvVars: KEY=VALUE pairs to upsert, one per line."),
       unset: z.array(z.string()).optional().describe("setEnvVars: list of KEY names to remove."),

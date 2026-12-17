@@ -281,12 +281,31 @@ describe("dokploy_compose saveEnvironment / setEnvVars / getEnvKeys / getEnvValu
     environmentId: "env",
   }
 
-  it("saveEnvironment posts compose.saveEnvironment with env (null when omitted)", async () => {
-    await tool.execute({ action: "saveEnvironment", composeId: "c1", env: "FOO=1" })
-    expect(postMock).toHaveBeenLastCalledWith("compose.saveEnvironment", { composeId: "c1", env: "FOO=1" })
+  it.each(["FOO=1", ""])("saveEnvironment replaces env with %j without reading the service", async (env) => {
+    await tool.execute({ action: "saveEnvironment", composeId: "c1", env })
+    expect(getMock).not.toHaveBeenCalled()
+    expect(postMock).toHaveBeenCalledWith("compose.saveEnvironment", { composeId: "c1", env })
+  })
 
-    await tool.execute({ action: "saveEnvironment", composeId: "c1" })
-    expect(postMock).toHaveBeenLastCalledWith("compose.saveEnvironment", { composeId: "c1", env: null })
+  it.each(["OLD=1", null])("saveEnvironment without env sends back the stored env (%j)", async (env) => {
+    getMock.mockReturnValueOnce(IO.succeed({ ...baseCompose, env }))
+    await tool.execute({ action: "saveEnvironment", composeId: "c1", createEnvFile: true })
+    expect(getMock).toHaveBeenCalledWith("compose.one", { composeId: "c1" })
+    expect(postMock).toHaveBeenCalledWith("compose.saveEnvironment", { composeId: "c1", env, createEnvFile: true })
+  })
+
+  it("saveEnvironment without env writes nothing when Dokploy does not return the stored env", async () => {
+    getMock.mockReturnValueOnce(IO.succeed(baseCompose))
+    await expect(tool.execute({ action: "saveEnvironment", composeId: "c1", createEnvFile: true })).rejects.toThrow(
+      /did not return env/,
+    )
+    expect(postMock).not.toHaveBeenCalled()
+  })
+
+  it("saveEnvironment without env writes nothing when reading the service fails", async () => {
+    getMock.mockReturnValueOnce(IO.fail(HttpErrors.httpStatusError("compose.one", "GET", 500, "Internal", "boom")))
+    await expect(tool.execute({ action: "saveEnvironment", composeId: "c1", createEnvFile: true })).rejects.toThrow()
+    expect(postMock).not.toHaveBeenCalled()
   })
 
   it("setEnvVars reads current env, merges, posts saveEnvironment, returns masked confirmation", async () => {

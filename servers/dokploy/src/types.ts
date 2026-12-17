@@ -90,7 +90,7 @@ export type DokployCompose = {
   environmentId: string
   createdAt?: string
   autoDeploy?: boolean
-  env?: string
+  env?: string | null
 }
 
 export type DokployDeployment = {
