@@ -270,6 +270,7 @@ export type DokployDestination = {
   endpoint: string
   accessKey?: string
   serverId?: string
+  encryptionEnabled?: boolean
   createdAt?: string
 }
 

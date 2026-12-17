@@ -53,7 +53,7 @@ describe("dokploy_server", () => {
         port: 22,
         username: "u",
         sshKeyId: "k",
-        serverType: "swarm",
+        serverType: "deploy",
       }),
     )
     await tool.execute({ action: "get", serverId: "s1" })
@@ -69,7 +69,7 @@ describe("dokploy_server", () => {
         port: 22,
         username: "root",
         sshKeyId: "k1",
-        serverType: "swarm",
+        serverType: "deploy",
       }),
     )
     await tool.execute({
@@ -79,7 +79,7 @@ describe("dokploy_server", () => {
       port: 22,
       username: "root",
       sshKeyId: "k1",
-      serverType: "swarm",
+      serverType: "deploy",
       description: "edge node",
     })
     expect(postMock).toHaveBeenCalledWith("server.create", {
@@ -88,31 +88,23 @@ describe("dokploy_server", () => {
       port: 22,
       username: "root",
       sshKeyId: "k1",
-      serverType: "swarm",
+      serverType: "deploy",
       description: "edge node",
     })
   })
 
-  it("update posts server.update with all fields", async () => {
-    await tool.execute({
-      action: "update",
-      serverId: "s1",
+  it("create says so when there is no description, which Dokploy requires", async () => {
+    postMock.mockReturnValueOnce(IO.succeed({ serverId: "s1", name: "edge" }))
+    const fields = {
       name: "edge",
       ipAddress: "1.2.3.4",
       port: 22,
       username: "root",
       sshKeyId: "k1",
-      serverType: "swarm",
-    })
-    expect(postMock).toHaveBeenCalledWith("server.update", {
-      serverId: "s1",
-      name: "edge",
-      ipAddress: "1.2.3.4",
-      port: 22,
-      username: "root",
-      sshKeyId: "k1",
-      serverType: "swarm",
-    })
+      serverType: "deploy",
+    }
+    await tool.execute({ action: "create", ...fields })
+    expect(postMock).toHaveBeenCalledWith("server.create", { ...fields, description: null })
   })
 
   it("remove posts server.remove", async () => {

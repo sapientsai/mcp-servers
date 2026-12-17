@@ -52,8 +52,8 @@ export function buildInfrastructureProgram(
           applicationId: args.applicationId!,
           publishedPort: args.publishedPort!,
           targetPort: args.targetPort!,
-          ...(args.protocol && { protocol: args.protocol }),
-          ...(args.publishMode && { publishMode: args.publishMode }),
+          protocol: args.protocol ?? "tcp",
+          publishMode: args.publishMode ?? "ingress",
         })
         .map((port) => `Port mapping created: ${port.publishedPort} -> ${port.targetPort} (ID: ${port.portId})`),
     )
@@ -122,7 +122,7 @@ export function registerInfrastructureTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_infrastructure",
     description:
-      "Manage ports, auth, certs. createPort: applicationId+publishedPort+targetPort. deletePort: portId. createAuth: applicationId+username+password. deleteAuth: securityId. listCerts: all. getCert: certificateId. createCert: name+certificateData+privateKey. removeCert: certificateId.",
+      "Manage ports, auth, certs. createPort: applicationId+publishedPort+targetPort, protocol? (tcp by default, or udp), publishMode? (ingress by default, or host). deletePort: portId. createAuth: applicationId+username+password. deleteAuth: securityId. listCerts: all. getCert: certificateId. createCert: name+certificateData+privateKey. removeCert: certificateId.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       applicationId: z.string().optional(),

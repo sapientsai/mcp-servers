@@ -303,6 +303,7 @@ export function formatDestination(destination: DokployDestination): string {
   Region: ${destination.region}
   Endpoint: ${destination.endpoint}
   Server: ${orElse(destination.serverId, "default")}
+  Backup Encryption: ${destination.encryptionEnabled ? "on" : "off"}
   Created: ${formatDate(destination.createdAt)}`
 }
 

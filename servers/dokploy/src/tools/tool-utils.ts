@@ -8,6 +8,91 @@
  * same." Nullish handling lives in `parseEnvLines` itself.
  */
 
+import type { IO as IOType } from "functype"
+import { IO } from "functype"
+import { z } from "zod"
+
+import type { DokployClient } from "../client/dokploy-client"
+import type { ApiError } from "../client/errors"
+import { ValidationError } from "../client/errors"
+
+/**
+ * Runs `program` once every named arg is present, and otherwise fails naming
+ * the missing ones. One tool serves many actions, so its schema marks every arg
+ * optional and can't say which an action needs.
+ */
+export function withArgs<T extends { action: string }>(
+  args: T,
+  keys: ReadonlyArray<keyof T & string>,
+  program: () => IOType<never, ApiError, string>,
+): IOType<never, ApiError, string> {
+  const absent = keys.filter((key) => args[key] === undefined || args[key] === "")
+  return absent.length > 0
+    ? IO.fail<ApiError>(ValidationError(`${args.action} requires ${absent.join(", ")}`))
+    : program()
+}
+
+/**
+ * Saves a record Dokploy replaces whole. Its schema requires every field in
+ * `fields`, so one the caller left out is read from the stored record and sent
+ * back. Without this a partial change is rejected, or resets what it left out.
+ *
+ * Writes nothing when Dokploy doesn't return a field: a guess would overwrite a
+ * value this server never saw.
+ */
+export function saveWhole<T extends object>(
+  client: Pick<DokployClient, "get">,
+  args: T,
+  stored: { path: string; params: Record<string, string> },
+  fields: ReadonlyArray<string>,
+  save: (body: Record<string, unknown>) => IOType<never, ApiError, string>,
+): IOType<never, ApiError, string> {
+  const passed = pickDefined(args as Record<string, unknown>, fields)
+  const left = fields.filter((field) => !(field in passed))
+  if (left.length === 0) return save(passed)
+  return client.get<Record<string, unknown> | null>(stored.path, stored.params).flatMap((record) => {
+    if (record == null) return IO.fail<ApiError>(ValidationError(`${stored.path} found nothing, so nothing was saved.`))
+    const kept = pickDefined(record, left)
+    const unseen = left.filter((field) => !(field in kept))
+    return unseen.length > 0
+      ? IO.fail<ApiError>(
+          ValidationError(
+            `Dokploy did not return ${unseen.join(", ")}, so nothing was saved. Pass ${unseen.length > 1 ? "them" : "it"} explicitly.`,
+          ),
+        )
+      : save({ ...kept, ...passed })
+  })
+}
+
+/** Cuts a file or command output that would otherwise flood the model's context. */
+export function capText(text: string, max = 100_000): string {
+  return text.length <= max
+    ? text
+    : `${text.slice(0, max)}\n\n[truncated: ${text.length} chars, showing the first ${max}]`
+}
+
+/** Swarm log driver, spelled as Docker spells it. `null` goes back to the daemon's default. */
+export const LOG_DRIVER_SCHEMA = z
+  .object({ Name: z.string(), Options: z.record(z.string(), z.string()).optional() })
+  .nullable()
+
+export type LogDriver = z.infer<typeof LOG_DRIVER_SCHEMA>
+
+export type ResourceLimits = { memoryLimit?: number; cpuLimit?: number; shmSize?: number | null }
+
+/**
+ * Dokploy stores these limits as text and rejects a JSON number with a 400.
+ * The tools take numbers, which are harder to get wrong, and convert here.
+ */
+export function resourceLimits(args: ResourceLimits): Record<string, string | null> {
+  return Object.fromEntries(
+    (["memoryLimit", "cpuLimit", "shmSize"] as const).flatMap((key) => {
+      const value = args[key]
+      return value === undefined ? [] : [[key, value === null ? null : String(value)]]
+    }),
+  )
+}
+
 /**
  * Returns a new object containing only the properties of `source` whose keys
  * appear in `keys` AND whose values are not `undefined`. Defined falsy values

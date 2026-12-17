@@ -1,3 +1,4 @@
+import type { Wire } from "functype"
 import { IO, Match } from "functype"
 import { z } from "zod"
 
@@ -9,7 +10,18 @@ import type { RequestBody } from "../generated"
 import type { DatabaseType, DokployDatabase } from "../types"
 import { DB_ID_FIELDS, DB_TYPES } from "../types"
 import { formatDatabase, formatDatabaseList } from "../utils/formatters"
-import { formatEnvMutation, listEnvKeys, mergeEnv, pickDefined, unwrapSearch, withSearchTotal } from "./tool-utils"
+import type { LogDriver, ResourceLimits } from "./tool-utils"
+import {
+  formatEnvMutation,
+  listEnvKeys,
+  LOG_DRIVER_SCHEMA,
+  mergeEnv,
+  pickDefined,
+  resourceLimits,
+  saveWhole,
+  unwrapSearch,
+  withSearchTotal,
+} from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = [
@@ -43,13 +55,10 @@ const SEARCH_QUERY_FIELDS = [
   "offset",
 ] as const
 
-const CREATE_FIELDS = [
+const SHARED_CREATE_FIELDS = [
   "name",
   "environmentId",
-  "databaseName",
-  "databaseUser",
   "databasePassword",
-  "databaseRootPassword",
   "dockerImage",
   "description",
   "serverId",
@@ -69,7 +78,20 @@ const LIBSQL_CREATE_FIELDS = [
   "serverId",
 ] as const
 
-const UPDATE_FIELDS = ["name", "description", "dockerImage", "command", "memoryLimit", "cpuLimit"] as const
+// Dokploy drops a field the engine doesn't have without an error, so each engine lists its own.
+const CREATE_FIELDS = {
+  postgres: [...SHARED_CREATE_FIELDS, "databaseName", "databaseUser"],
+  mysql: [...SHARED_CREATE_FIELDS, "databaseName", "databaseUser", "databaseRootPassword"],
+  mariadb: [...SHARED_CREATE_FIELDS, "databaseName", "databaseUser", "databaseRootPassword"],
+  mongo: [...SHARED_CREATE_FIELDS, "databaseUser"],
+  redis: SHARED_CREATE_FIELDS,
+  libsql: LIBSQL_CREATE_FIELDS,
+} as const satisfies Record<DatabaseType, ReadonlyArray<string>>
+
+const UPDATE_FIELDS = ["name", "description", "dockerImage", "command", "logDriverSwarm"] as const
+
+/** `null` closes the port. */
+type PortSetting = Wire<number | null>
 
 type DatabaseArgs = {
   action: (typeof ACTIONS)[number]
@@ -87,15 +109,17 @@ type DatabaseArgs = {
   command?: string
   memoryLimit?: number
   cpuLimit?: number
+  shmSize?: ResourceLimits["shmSize"]
+  logDriverSwarm?: LogDriver
   targetEnvironmentId?: string
   appName?: string
   applicationStatus?: "idle" | "running" | "done" | "error"
   env?: string
   set?: string
   unset?: ReadonlyArray<string>
-  externalPort?: number
-  externalGRPCPort?: number
-  externalAdminPort?: number
+  externalPort?: PortSetting
+  externalGRPCPort?: PortSetting
+  externalAdminPort?: PortSetting
   sqldNode?: "primary" | "replica"
   sqldPrimaryUrl?: string
   enableNamespaces?: boolean
@@ -116,11 +140,16 @@ export function buildDatabaseProgram(
   const { dbType } = args
   return Match(args.action)
     .case("create", () => {
-      const fields = dbType === "libsql" ? LIBSQL_CREATE_FIELDS : CREATE_FIELDS
-      const body =
-        dbType === "libsql"
-          ? { enableNamespaces: args.enableNamespaces ?? false, ...pickDefined(args, fields) }
-          : pickDefined(args, fields)
+      const body = {
+        // Dokploy requires these four for libsql, so "not set" has to be said.
+        ...(dbType === "libsql" && {
+          enableNamespaces: args.enableNamespaces ?? false,
+          description: null,
+          sqldPrimaryUrl: null,
+          serverId: null,
+        }),
+        ...pickDefined(args, CREATE_FIELDS[dbType]),
+      }
       return client
         .post<DokployDatabase>(`${dbType}.create`, body)
         .map((db) => `# Database Created\n\n${formatDatabase(db, dbType)}`)
@@ -131,10 +160,24 @@ export function buildDatabaseProgram(
         .map((db) => `# Database Details\n\n${formatDatabase(db, dbType)}`),
     )
     .case("update", () => {
-      const body = { ...dbBody(dbType, args.databaseId!), ...pickDefined(args, UPDATE_FIELDS) }
-      return client
-        .post<unknown>(`${dbType}.update`, body as RequestBody<"postgres-update">)
-        .map(() => `Database ${args.databaseId} (${dbType}) updated.`)
+      // Dokploy drops an unknown field without an error, so say so here instead.
+      if (dbType === "libsql" && args.shmSize !== undefined)
+        return IO.fail<ApiError>(ValidationError("libsql has no shmSize setting"))
+      const id = dbBody(dbType, args.databaseId!) as Record<string, string>
+      const save = (kept: Record<string, unknown>) =>
+        client
+          .post<unknown>(`${dbType}.update`, {
+            ...id,
+            ...kept,
+            ...pickDefined(args, UPDATE_FIELDS),
+            ...resourceLimits(args),
+          } as RequestBody<"postgres-update">)
+          .map(() => `Database ${args.databaseId} (${dbType}) updated.`)
+      // For libsql alone, Dokploy fills these two in when they are missing, which would swap the
+      // database's image for the default one and turn namespaces off.
+      return dbType === "libsql"
+        ? saveWhole(client, args, { path: "libsql.one", params: id }, ["dockerImage", "enableNamespaces"], save)
+        : save({})
     })
     .case("move", () =>
       client
@@ -186,10 +229,11 @@ export function buildDatabaseProgram(
         .map(() => `Database ${args.databaseId} status changed to ${args.applicationStatus}.`),
     )
     .case("saveEnvironment", () => {
-      const body: Record<string, unknown> = dbBody(dbType, args.databaseId!)
-      if (args.env !== undefined) body.env = args.env
+      // Not withArgs: an empty string is how a caller clears the env.
+      if (args.env === undefined)
+        return IO.fail<ApiError>(ValidationError('saveEnvironment requires env ("" clears it)'))
       return client
-        .post<unknown>(`${dbType}.saveEnvironment`, body)
+        .post<unknown>(`${dbType}.saveEnvironment`, { ...dbBody(dbType, args.databaseId!), env: args.env })
         .map(() => `Environment saved for database ${args.databaseId}.`)
     })
     .case("setEnvVars", () =>
@@ -234,12 +278,16 @@ export function buildDatabaseProgram(
           .post<unknown>("libsql.saveExternalPorts", body)
           .map(() => `External ports updated for libsql database ${args.databaseId}.`)
       }
+      const { externalPort } = args
+      if (externalPort === undefined)
+        return IO.fail<ApiError>(ValidationError("saveExternalPort requires externalPort (null closes it)"))
       return client
-        .post<unknown>(`${dbType}.saveExternalPort`, {
-          ...dbBody(dbType, args.databaseId!),
-          externalPort: args.externalPort!,
-        })
-        .map(() => `External port set to ${args.externalPort} for database ${args.databaseId}.`)
+        .post<unknown>(`${dbType}.saveExternalPort`, { ...dbBody(dbType, args.databaseId!), externalPort })
+        .map(() =>
+          externalPort === null
+            ? `External port closed for database ${args.databaseId}.`
+            : `External port set to ${externalPort} for database ${args.databaseId}.`,
+        )
     })
     .case("search", () => {
       // The Dokploy API exposes `search` for postgres/mysql/mariadb/mongo/redis only —
@@ -268,7 +316,7 @@ export function registerDatabaseTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_database",
     description:
-      "Manage databases (postgres/mysql/mariadb/mongo/redis/libsql). create: dbType+name+environmentId+databasePassword. Per-engine extras — postgres/mysql/mariadb: REQUIRE databaseName+databaseUser; mysql/mariadb also accept databaseRootPassword. mongo: REQUIRES databaseUser (databaseName not used). redis: only databasePassword (no databaseName/User). libsql: REQUIRES appName+dockerImage+sqldNode (primary|replica); accepts sqldPrimaryUrl+enableNamespaces. get: dbType+databaseId (returns metadata + masked env summary — never values). update: dbType+databaseId+fields. move: dbType+databaseId+targetEnvironmentId. start/stop/deploy/rebuild/remove: dbType+databaseId. reload: dbType+databaseId+appName. changeStatus: dbType+databaseId+applicationStatus (idle|running|done|error). saveEnvironment: dbType+databaseId+env (full replace). setEnvVars: dbType+databaseId + set?/unset? (merge inside the server, masked confirmation only). getEnvKeys: dbType+databaseId — KEY names only. getEnvValuesUnsafe: dbType+databaseId — UNSAFE escape hatch that returns full KEY=VALUE pairs. saveExternalPort: dbType+databaseId+externalPort (libsql also accepts externalGRPCPort/externalAdminPort). search: dbType + q|name|appName|description|projectId|environmentId + limit/offset — searches within the given dbType (not supported for libsql). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
+      "Manage databases (postgres/mysql/mariadb/mongo/redis/libsql). create: dbType+name+environmentId+databasePassword. Per-engine extras — postgres/mysql/mariadb: REQUIRE databaseName+databaseUser; mysql/mariadb also accept databaseRootPassword. mongo: REQUIRES databaseUser (databaseName not used). redis: only databasePassword (no databaseName/User). libsql: REQUIRES appName+dockerImage+sqldNode (primary|replica); accepts sqldPrimaryUrl+enableNamespaces. get: dbType+databaseId (returns metadata + masked env summary — never values). update: dbType+databaseId+fields. move: dbType+databaseId+targetEnvironmentId. start/stop/deploy/rebuild/remove: dbType+databaseId. reload: dbType+databaseId+appName. changeStatus: dbType+databaseId+applicationStatus (idle|running|done|error). saveEnvironment: dbType+databaseId+env (full replace). setEnvVars: dbType+databaseId + set?/unset? (merge inside the server, masked confirmation only). getEnvKeys: dbType+databaseId — KEY names only. getEnvValuesUnsafe: dbType+databaseId — UNSAFE escape hatch that returns full KEY=VALUE pairs. saveExternalPort: dbType+databaseId+externalPort, null to close it (libsql also accepts externalGRPCPort/externalAdminPort). search: dbType + q|name|appName|description|projectId|environmentId + limit/offset — searches within the given dbType (not supported for libsql). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       dbType: z.enum(DB_TYPES).describe("postgres, mysql, mariadb, mongo, redis, or libsql"),
@@ -283,8 +331,18 @@ export function registerDatabaseTools(server: ToolServer) {
       description: z.string().optional(),
       serverId: z.string().optional(),
       command: z.string().optional(),
-      memoryLimit: z.number().optional(),
-      cpuLimit: z.number().optional(),
+      memoryLimit: z.number().int().optional().describe("Bytes, e.g. 1073741824 for 1 GB"),
+      cpuLimit: z.number().int().optional().describe("Nano-CPUs, e.g. 2000000000 for 2 CPUs"),
+      shmSize: z
+        .number()
+        .int()
+        .positive()
+        .nullable()
+        .optional()
+        .describe("update: /dev/shm in bytes; null clears it. Not for libsql"),
+      logDriverSwarm: LOG_DRIVER_SCHEMA.optional().describe(
+        "update: Docker log driver, e.g. {Name:'json-file',Options:{'max-size':'10m'}}; null clears it",
+      ),
       targetEnvironmentId: z.string().optional(),
       appName: z.string().optional(),
       applicationStatus: z.enum(["idle", "running", "done", "error"]).optional(),
@@ -294,12 +352,12 @@ export function registerDatabaseTools(server: ToolServer) {
         .describe("Environment variables as KEY=VALUE pairs, one per line. Used by saveEnvironment (full replace)."),
       set: z.string().optional().describe("setEnvVars: KEY=VALUE pairs to upsert, one per line."),
       unset: z.array(z.string()).optional().describe("setEnvVars: list of KEY names to remove."),
-      externalPort: z.number().optional(),
-      externalGRPCPort: z.number().optional().describe("libsql only"),
-      externalAdminPort: z.number().optional().describe("libsql only"),
+      externalPort: z.number().nullable().optional().describe("saveExternalPort: null closes it"),
+      externalGRPCPort: z.number().nullable().optional().describe("libsql only"),
+      externalAdminPort: z.number().nullable().optional().describe("libsql only"),
       sqldNode: z.enum(["primary", "replica"]).optional().describe("libsql sqld role"),
       sqldPrimaryUrl: z.string().optional().describe("libsql replica primary URL"),
-      enableNamespaces: z.boolean().optional().describe("libsql multi-tenant namespaces"),
+      enableNamespaces: z.boolean().optional().describe("create/update: libsql multi-tenant namespaces"),
       q: z.string().optional().describe("search: freeform query"),
       projectId: z.string().optional().describe("search: filter to a project"),
       limit: z.number().int().min(1).max(100).optional().describe("search: max results (default 20)"),

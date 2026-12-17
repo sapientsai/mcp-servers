@@ -27,10 +27,13 @@ import {
   registerProjectTools,
   registerRedirectsTools,
   registerRegistryTools,
+  registerSandboxTools,
   registerScheduleTools,
+  registerServerSecurityTools,
   registerServerTools,
   registerSettingsTools,
   registerSshKeyTools,
+  registerTelemetryProviderTools,
   registerVaultProviderTools,
   registerVolumeBackupTools,
 } from "./tools"
@@ -109,6 +112,9 @@ Available capabilities:
 - DNS Providers: Cloudflare, Route53, Porkbun, Infomaniak and OVH credentials plus DNS zone and record management
 - Vault Providers: external secret managers (HashiCorp, Infisical, AWS Secrets Manager, AWS Parameter Store, Doppler, Azure, Scaleway, Phase); secret names only, never values
 - Servers: add, configure, monitor remote servers; list the services deployed on each
+- Server Security: fail2ban, SSH settings and authorized keys, exposed ports, pending updates, sessions on remote servers
+- Telemetry Providers: ship logs and metrics to Loki, Datadog, Better Stack, Prometheus and others
+- Sandboxes: short-lived containers for running code, with file access and limits
 - Deployments: list, queue, read logs, kill process, remove
 - Backups: schedule, trigger manual backups, list backup files
 - Volume Backups: schedule volume-level backups (rclone-based); complements DB-native backups
@@ -138,6 +144,9 @@ registerVaultProviderTools(server)
 registerDomainTools(server)
 registerRedirectsTools(server)
 registerServerTools(server)
+registerServerSecurityTools(server)
+registerTelemetryProviderTools(server)
+registerSandboxTools(server)
 registerSettingsTools(server)
 registerDatabaseTools(server)
 registerBackupTools(server)

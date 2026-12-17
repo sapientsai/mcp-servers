@@ -7,10 +7,34 @@ import type { ApiError } from "../client/errors"
 import { formatApiError, ValidationError } from "../client/errors"
 import type { DokployServer } from "../types"
 import { formatServer, formatServerList } from "../utils/formatters"
-import { jsonSection } from "./tool-utils"
+import { capText, jsonSection, pickDefined, saveWhole, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
-const ACTIONS = ["list", "get", "create", "update", "remove", "count", "publicIp", "getMetrics", "getServices"] as const
+const ACTIONS = [
+  "list",
+  "get",
+  "create",
+  "update",
+  "remove",
+  "count",
+  "publicIp",
+  "getMetrics",
+  "getServices",
+  "setupLog",
+] as const
+
+// enableDockerCleanup is optional in the API, but Dokploy reads a missing one as true and schedules
+// the cleanup job, so leaving it out would turn cleanup on.
+const WHOLE_FIELDS = [
+  "name",
+  "description",
+  "ipAddress",
+  "port",
+  "username",
+  "sshKeyId",
+  "serverType",
+  "enableDockerCleanup",
+] as const
 
 type ServerArgs = {
   action: (typeof ACTIONS)[number]
@@ -21,11 +45,15 @@ type ServerArgs = {
   username?: string
   sshKeyId?: string
   serverType?: "deploy" | "build"
+  enableDockerCleanup?: boolean
   description?: string
   url?: string
   token?: string
   dataPoints?: string
 }
+
+/** Setup runs `docker swarm init`, which prints a token that lets any machine join the Swarm. */
+const withoutJoinTokens = (log: string): string => log.replace(/SWMTKN-\S+/g, "[Swarm join token removed]")
 
 export function buildServerProgram(
   client: Pick<DokployClient, "get" | "post">,
@@ -39,31 +67,29 @@ export function buildServerProgram(
         .map((srv) => `# Server Details\n\n${formatServer(srv)}`),
     )
     .case("create", () =>
-      client
-        .post<DokployServer>("server.create", {
-          name: args.name!,
-          ipAddress: args.ipAddress!,
-          port: args.port!,
-          username: args.username!,
-          sshKeyId: args.sshKeyId!,
-          serverType: args.serverType!,
-          ...(args.description && { description: args.description }),
-        })
-        .map((srv) => `# Server Created\n\n${formatServer(srv)}`),
+      withArgs(args, ["name", "ipAddress", "port", "username", "sshKeyId", "serverType"], () =>
+        client
+          .post<DokployServer>("server.create", {
+            name: args.name!,
+            ipAddress: args.ipAddress!,
+            port: args.port!,
+            username: args.username!,
+            sshKeyId: args.sshKeyId!,
+            serverType: args.serverType!,
+            description: args.description ?? null,
+            ...pickDefined(args, ["enableDockerCleanup"]),
+          })
+          .map((srv) => `# Server Created\n\n${formatServer(srv)}`),
+      ),
     )
     .case("update", () =>
-      client
-        .post<unknown>("server.update", {
-          serverId: args.serverId!,
-          name: args.name!,
-          ipAddress: args.ipAddress!,
-          port: args.port!,
-          username: args.username!,
-          sshKeyId: args.sshKeyId!,
-          serverType: args.serverType!,
-          ...(args.description && { description: args.description }),
-        })
-        .map(() => `Server ${args.serverId} updated.`),
+      withArgs(args, ["serverId"], () =>
+        saveWhole(client, args, { path: "server.one", params: { serverId: args.serverId! } }, WHOLE_FIELDS, (body) =>
+          client
+            .post<unknown>("server.update", { serverId: args.serverId!, ...body })
+            .map(() => `Server ${args.serverId} updated.`),
+        ),
+      ),
     )
     .case("remove", () =>
       client.post<unknown>("server.remove", { serverId: args.serverId! }).map(() => `Server ${args.serverId} removed.`),
@@ -85,6 +111,17 @@ export function buildServerProgram(
         .get<unknown>("server.getServices", { serverId: args.serverId })
         .map((services) => jsonSection(`Services on server ${args.serverId}`, services, "No services on this server."))
     })
+    .case("setupLog", () =>
+      withArgs(args, ["serverId"], () =>
+        client
+          .get<{ status?: string; log?: string } | null>("server.setupLog", { serverId: args.serverId! })
+          .map((setup) =>
+            setup == null
+              ? "No setup has run on this server."
+              : `# Setup log — server ${args.serverId} (${setup.status ?? "unknown"})\n\n${withoutJoinTokens(capText(setup.log ?? "")) || "(empty log)"}`,
+          ),
+      ),
+    )
     .exhaustive()
 }
 
@@ -92,7 +129,7 @@ export function registerServerTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_server",
     description:
-      "Manage servers. list/count/publicIp: no params. get: serverId. create: name+ipAddress+port+username+sshKeyId+serverType. update: serverId+fields. remove: serverId. getMetrics: url+token. getServices: serverId — the applications, compose services and databases deployed on that server, with their projects (check before removing a server).",
+      "Manage servers. list/count/publicIp: no params. get: serverId. create: name+ipAddress+port+username+sshKeyId+serverType. update: serverId + only the fields to change. remove: serverId. getMetrics: url+token. getServices: serverId — the applications, compose services and databases deployed on that server, with their projects (check before removing a server). setupLog: serverId — status and output of that server's last setup run, with Swarm join tokens removed.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       serverId: z.string().optional(),
@@ -103,6 +140,10 @@ export function registerServerTools(server: ToolServer) {
       sshKeyId: z.string().optional(),
       serverType: z.enum(["deploy", "build"]).optional().describe("deploy | build"),
       description: z.string().optional(),
+      enableDockerCleanup: z
+        .boolean()
+        .optional()
+        .describe("create/update: prune unused Docker data on a schedule. On by default for a new server"),
       url: z.string().optional(),
       token: z.string().optional(),
       dataPoints: z.string().optional(),

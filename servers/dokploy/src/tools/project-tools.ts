@@ -9,9 +9,12 @@ import { formatApiError } from "../client/errors"
 import type { RequestBody } from "../generated"
 import type { DokployProject } from "../types"
 import { formatProject, formatProjectList } from "../utils/formatters"
+import { jsonSection, pickDefined, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
-const ACTIONS = ["list", "get", "create", "update", "remove", "duplicate"] as const
+const ACTIONS = ["list", "get", "create", "update", "remove", "duplicate", "reassign"] as const
+
+const SERVICE_TYPES = ["application", "postgres", "mysql", "mariadb", "mongo", "redis", "compose", "libsql"] as const
 
 type ProjectArgs = {
   action: (typeof ACTIONS)[number]
@@ -20,6 +23,10 @@ type ProjectArgs = {
   description?: string
   sourceEnvironmentId?: string
   duplicateInSameProject?: boolean
+  userId?: string
+  projectIds?: ReadonlyArray<string>
+  environmentIds?: ReadonlyArray<string>
+  services?: ReadonlyArray<{ id: string; type: (typeof SERVICE_TYPES)[number] }>
 }
 
 export function buildProjectProgram(
@@ -61,6 +68,18 @@ export function buildProjectProgram(
       if (args.duplicateInSameProject !== undefined) body.duplicateInSameProject = args.duplicateInSameProject
       return client.post<unknown>("project.duplicate", body).map(() => `Environment duplicated as "${args.name}".`)
     })
+    .case("reassign", () =>
+      withArgs(args, ["userId"], () =>
+        client
+          .post<unknown>("project.reassign", {
+            projectIds: [],
+            environmentIds: [],
+            services: [],
+            ...pickDefined(args, ["userId", "projectIds", "environmentIds", "services"]),
+          })
+          .map((result) => jsonSection(`Reassigned to user ${args.userId}`, result, "Nothing was reassigned.")),
+      ),
+    )
     .exhaustive()
 }
 
@@ -68,7 +87,7 @@ export function registerProjectTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_project",
     description:
-      "Manage projects. list: all (includes nested environments with applications, composes, databases). get: projectId (same nested detail). create: name. update: projectId+fields. remove: projectId. duplicate: sourceEnvironmentId+name.",
+      "Manage projects. list: all (includes nested environments with applications, composes, databases). get: projectId (same nested detail). create: name. update: projectId+fields. remove: projectId. duplicate: sourceEnvironmentId+name. reassign: userId + any of projectIds, environmentIds, services ([{id, type}]) — hands them to another member (admin only).",
     parameters: z.object({
       action: z.enum(ACTIONS),
       projectId: z.string().optional(),
@@ -76,6 +95,10 @@ export function registerProjectTools(server: ToolServer) {
       description: z.string().optional(),
       sourceEnvironmentId: z.string().optional(),
       duplicateInSameProject: z.boolean().optional(),
+      userId: z.string().optional(),
+      projectIds: z.array(z.string()).optional(),
+      environmentIds: z.array(z.string()).optional(),
+      services: z.array(z.object({ id: z.string(), type: z.enum(SERVICE_TYPES) })).optional(),
     }),
     execute: async (args) => {
       const either = await buildProjectProgram(getDokployClient(), args).run()

@@ -6,35 +6,41 @@ A comprehensive [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
 
 ## Why This Server?
 
-> **Tracks Dokploy v0.31.2** (644 API paths). The official `@dokploy/mcp` is still at 0.30.7, built for Dokploy v0.30.x. The comparison below was measured on 2026-11-14.
+> **Tracks Dokploy v0.31.12** (700 API paths). The official `@dokploy/mcp` is still at 0.30.7, built for Dokploy v0.30.x. The comparison below was measured on 2026-12-17.
 
 The [official Dokploy MCP](https://github.com/Dokploy/mcp) generates one tool per API endpoint. Its latest release, `@dokploy/mcp@0.30.7` (published 2026-09-18), exposes 604 tools, one per path in Dokploy's v0.30.x OpenAPI spec. Every one of those schemas loads into the model's context before you ask your first question.
 
-This server hand-curates the same API into **27 tools** (one per category, each taking an `action` enum), covering the deploy-and-operate surface most self-hosters use daily.
+This server hand-curates the same API into **30 tools** (one per category, each taking an `action` enum), covering the deploy-and-operate surface most self-hosters use daily.
 
 ### Context cost
 
-|                                    | Official `@dokploy/mcp@0.30.7` | This server `1.11.x` |
+|                                    | Official `@dokploy/mcp@0.30.7` | This server `1.13.x` |
 | ---------------------------------- | ------------------------------ | -------------------- |
-| Tools exposed                      | 604                            | 28 (27 + `info`)     |
-| `tools/list` schema payload        | 319,143 bytes                  | 51,091 bytes         |
-| Approximate tokens loaded up front | **~80k**                       | **~13k**             |
-| Median tool schema                 | 387 bytes                      | 1,233 bytes          |
+| Tools exposed                      | 604                            | 31 (30 + `info`)     |
+| `tools/list` schema payload        | 319,143 bytes                  | 63,709 bytes         |
+| Approximate tokens loaded up front | **~80k**                       | **~16k**             |
+| Median tool schema                 | 387 bytes                      | 1,572 bytes          |
 
-Measured 2026-11-14 against `@dokploy/mcp@0.30.7` (the latest published) and `dokploy-mcp-server@1.11.0`. Each server was started over stdio, sent `tools/list`, and its serialized tool array counted in bytes (divided by 4 for a rough token estimate).
+The official server was measured on 2026-11-14 at `@dokploy/mcp@0.30.7` (still the latest published), and this one on 2026-12-17. Each server was started over stdio, sent `tools/list`, and its serialized tool array counted in bytes (divided by 4 for a rough token estimate).
 
-On a 200k-token context window, the official server spends about 40% of it before you ask anything; this server spends about 6%. The larger median schema here is deliberate: descriptions carry the workflow knowledge that prevents failed calls, such as which service id pairs with which `databaseType`.
+On a 200k-token context window, the official server spends about 40% of it before you ask anything; this server spends about 8%. The larger median schema here is deliberate: descriptions carry the workflow knowledge that prevents failed calls, such as which service id pairs with which `databaseType`.
 
 ### Tracking Dokploy releases
 
-This server updates its tool inputs with each Dokploy release. Against Dokploy v0.31.2, `@dokploy/mcp@0.30.7`:
+This server updates its tools with each Dokploy release. Against Dokploy v0.31.12, `@dokploy/mcp@0.30.7`:
 
-- **has no tools for the 41 endpoints v0.31 added** — server security (fail2ban, SSH settings, exposed ports, pending updates, sessions), telemetry providers, project export/import, and a handful of backup, server, settings, user and audit-log endpoints
-- **still offers `ai-get`**, whose `ai.get` endpoint v0.31.2 removed
-- **still offers inputs v0.31.2 dropped**, such as `appName` on `schedule-create` and `serviceType` on `mounts-update`. Dokploy discards unknown fields without an error, so those values are lost silently
-- **cannot filter the audit log on the new `download` action**
+- **has no tools for the 98 endpoints added since v0.30.7**, such as server security, telemetry providers, sandboxes and high availability
+- **still offers `ai-get` and `stripe-startFreeTrial`**, whose endpoints Dokploy has removed
+- **still offers inputs Dokploy dropped**, such as `appName` on `schedule-create` and `serviceType` on `mounts-update`. Dokploy discards unknown fields without an error, so those values are lost silently
 
-Neither server has tools for those 41 new endpoints yet. Within its 27 categories, this server's inputs match v0.31.2.
+The test suite runs every action against Dokploy's own API spec, with every argument and with each optional one left out. An endpoint or field that Dokploy renames, drops or retypes fails the build once the spec is refreshed. A change to a string's format or allowed values doesn't.
+
+Of those 98 endpoints, this server covers the 50 for running servers and services. It leaves out:
+
+- **Project export and import.** The bundle holds the project's secrets and can be megabytes, and both it and its passphrase would pass through the model's context. Use the Dokploy UI.
+- **The one-command server connect flow.** It returns a login token that the Dokploy UI turns into a command. Add a server with `dokploy_server` `create` instead.
+- **Dokploy Cloud servers**, which are bought and billed, and endpoints for the signed-in browser user: account deletion, ownership transfer, sign-in requirements, identity checks, analytics and onboarding.
+- **The audit log export**, which is `dokploy_audit_log` `list` with a higher row limit, and settings inside categories this server doesn't cover, such as forward auth.
 
 ### Feature Comparison
 
@@ -42,8 +48,8 @@ Tool counts for the official server are per category, taken from its live `tools
 
 | Category            | Official MCP                  | This Server                   |
 | ------------------- | ----------------------------- | ----------------------------- |
-| Projects            | 11 tools                      | 1 tool (6 actions)            |
-| Applications        | 32 tools                      | 1 tool (24 actions)           |
+| Projects            | 11 tools                      | 1 tool (7 actions)            |
+| Applications        | 32 tools                      | 1 tool (28 actions)           |
 | Compose             | 31 tools                      | 1 tool (21 actions)           |
 | Deployments         | 9 tools                       | 1 tool (5 actions)            |
 | Docker              | 21 tools (incl. disk usage)   | 1 tool (17 actions)           |
@@ -53,27 +59,30 @@ Tool counts for the official server are per category, taken from its live `tools
 | Overview            | 3 tools                       | 1 tool (3 actions)            |
 | DNS Providers       | 11 tools                      | 1 tool (11 actions)           |
 | Vault Providers     | 7 tools                       | 1 tool (7 actions)            |
-| Domains             | 10 tools                      | 1 tool (9 actions)            |
+| Domains             | 10 tools                      | 1 tool (10 actions)           |
 | Redirects           | 4 tools                       | 1 tool (4 actions)            |
-| Servers             | 19 tools                      | 1 tool (9 actions)            |
-| Settings            | 52 tools                      | 1 tool (5 actions)            |
+| Servers             | 19 tools                      | 1 tool (10 actions)           |
+| Server Security     | None                          | 1 tool (12 actions)           |
+| Telemetry Providers | None                          | 1 tool (10 actions)           |
+| Sandbox             | None                          | 1 tool (11 actions)           |
+| Settings            | 52 tools                      | 1 tool (11 actions)           |
 | Databases           | 94 tools (6 engines)          | 1 tool (17 actions, all 6 DB) |
-| Backups             | 12 tools                      | 1 tool (6 actions)            |
+| Backups             | 12 tools                      | 1 tool (8 actions)            |
 | Volume Backups      | 6 tools                       | 1 tool (6 actions)            |
 | Preview Deployments | 4 tools                       | 1 tool (4 actions)            |
 | Schedules           | 6 tools                       | 1 tool (6 actions)            |
 | Audit Log           | 1 tool                        | 1 tool (1 action)             |
 | Environments        | 7 tools                       | 1 tool (6 actions)            |
 | Infrastructure      | 13 tools (ports, certs, auth) | 1 tool (8 actions)            |
-| Mounts              | 6 tools                       | 1 tool (6 actions)            |
+| Mounts              | 6 tools                       | 1 tool (7 actions)            |
 | SSH Keys            | 7 tools                       | 1 tool (6 actions)            |
 | Registries          | 7 tools                       | 1 tool (7 actions)            |
 | Destinations        | 6 tools                       | 1 tool (6 actions)            |
-| **Total**           | **399 tools**                 | **27 tools**                  |
+| **Total**           | **399 tools**                 | **30 tools**                  |
 
 Key advantages:
 
-- **Minimal token usage** - 399 endpoints' worth of surface in 27 tools, for about a sixth of the context
+- **Minimal token usage** - 399 endpoints' worth of surface, plus what v0.31 added, in 30 tools, for about a fifth of the context
 - **Unified database tool** - One tool handles all 6 database types (postgres, mysql, mariadb, mongo, redis, libsql) via `dbType` + `action` params
 - **Curated descriptions** - Each tool documents which parameters pair with which action, so calls succeed on the first try
 - **Action-based design** - Each tool has an `action` enum parameter; other params are optional based on action
@@ -158,21 +167,21 @@ No image is published any more. The images already on `ghcr.io/sapientsai/dokplo
 | `PORT`            | No       | `3000`    | HTTP port (httpStream mode only)         |
 | `HOST`            | No       | `0.0.0.0` | HTTP host (httpStream mode only)         |
 
-## Tools (27)
+## Tools (30)
 
 Each tool uses an `action` enum to select the operation. Parameters are optional and used based on the chosen action.
 
-### `dokploy_project` (6 actions)
+### `dokploy_project` (7 actions)
 
-Actions: `list | get | create | update | remove | duplicate`
+Actions: `list | get | create | update | remove | duplicate | reassign`
 
-Manage projects. `list` and `get` return nested environments with their applications, composes, and databases (with names, IDs, and status), so you can discover service IDs without extra calls. `create` requires `name`. `update` requires `projectId` + fields. `remove` requires `projectId`. `duplicate` requires `sourceEnvironmentId` + `name`.
+Manage projects. `list` and `get` return nested environments with their applications, composes, and databases (with names, IDs, and status), so you can discover service IDs without extra calls. `create` requires `name`. `update` requires `projectId` + fields. `remove` requires `projectId`. `duplicate` requires `sourceEnvironmentId` + `name`. `reassign` (admin only) hands projects, environments and services to another member: `userId` plus any of `projectIds`, `environmentIds` and `services` (`[{ id, type }]`).
 
 **Reading the status label.** Dokploy's status enum is `idle | running | done | error`, rendered as `[IDLE]`, `[RUNNING]`, `[DONE]`, `[ERROR]`. It describes the **deployment**, not live container state — `[DONE]` means the last deploy finished, and `[IDLE]` means nothing has run, neither of which implies a container is up right now. Check `dokploy_docker` `getContainers` for what is actually running.
 
-### `dokploy_application` (24 actions)
+### `dokploy_application` (28 actions)
 
-Actions: `create | get | update | move | deploy | start | stop | delete | markRunning | refreshToken | cleanQueues | killBuild | cancelDeployment | reload | saveEnvironment | setEnvVars | getEnvKeys | getEnvValuesUnsafe | saveBuildType | traefikConfig | readMonitoring | readLogs | search | deployNginxQuickstart`
+Actions: `create | get | update | move | deploy | start | stop | delete | markRunning | refreshToken | cleanQueues | killBuild | cancelDeployment | reload | saveEnvironment | setEnvVars | getEnvKeys | getEnvValuesUnsafe | saveBuildType | traefikConfig | readMonitoring | readLogs | search | deployNginxQuickstart | highAvailabilityStatus | highAvailabilityReplicas | setHighAvailability | rebalanceHighAvailability`
 
 Full application lifecycle. Most actions require `applicationId`. `create` requires `name` + `environmentId`. `deploy` supports `redeploy` flag. `readMonitoring` requires `appName`. `search` finds applications by `q`/`name`/`appName`/`repository`/`owner`/`dockerImage`/`projectId`/`environmentId`, with `limit` (1–100, default 20) and `offset`; the reply flags a truncated page. `deployNginxQuickstart` takes `environmentId` (+ optional `serverId`) and creates and deploys a "Hello World" nginx demo app on a generated traefik.me domain — Dokploy's onboarding smoke test.
 
@@ -191,7 +200,11 @@ Full application lifecycle. Most actions require `applicationId`. `create` requi
 - `git` → `customGitUrl` + `customGitBranch`
 - `docker` → `dockerImage`
 
-`buildType`: `dockerfile | heroku_buildpacks | paketo_buildpacks | nixpacks | static | railpack`.
+`buildType`: `dockerfile | heroku_buildpacks | paketo_buildpacks | nixpacks | static | railpack`. `saveBuildType` also takes `dockerfile`, `dockerContextPath`, `dockerBuildStage`, `publishDirectory`, `herokuVersion`, `railpackVersion` and `isStaticSpa`, and keeps the stored value of whatever you leave out.
+
+**Resource limits.** `update` takes `memoryLimit` and `shmSize` in bytes and `cpuLimit` in nano-CPUs (2000000000 is 2 CPUs). `logDriverSwarm` is Docker's own shape, `{ Name, Options }`. `null` clears `shmSize` and `logDriverSwarm`.
+
+**High availability** (Swarm, Dokploy v0.31.12+). `highAvailabilityStatus` shows what is on and which checks block turning it on. `setHighAvailability` takes `enabled` and `workersOnly`; `workersOnly` goes back to false whenever you leave it out. `highAvailabilityReplicas` shows where each replica runs, and `rebalanceHighAvailability` spreads them again.
 
 The underlying API also supports `gitlab`/`bitbucket`/`gitea`/`drop` sources, but those need provider-specific fields not yet exposed by this tool.
 
@@ -226,21 +239,23 @@ Per-engine extras:
 - `redis` — only `databasePassword`.
 - `libsql` — requires `appName` + `dockerImage` + `sqldNode` (`primary | replica`); accepts `sqldPrimaryUrl` + `enableNamespaces`.
 
-`changeStatus` uses `applicationStatus` (`idle | running | done | error`). `search` covers every engine except `libsql`, which has no search endpoint — locate libsql databases via `dokploy_project` or `dokploy_environment`.
+`changeStatus` uses `applicationStatus` (`idle | running | done | error`). `saveExternalPort` takes `externalPort`, and `null` closes the port. `search` covers every engine except `libsql`, which has no search endpoint — locate libsql databases via `dokploy_project` or `dokploy_environment`.
 
-### `dokploy_domain` (9 actions)
+### `dokploy_domain` (10 actions)
 
-Actions: `create | list | get | update | delete | toggleEnable | generate | canGenerateTraefikMe | validate`
+Actions: `create | list | get | update | delete | toggleEnable | generate | canGenerateTraefikMe | validate | restriction`
 
 Domain/DNS management. `create` requires `host` + `applicationId`|`composeId` (and `serviceName` for compose domains). Enums: `certificateType` (`letsencrypt | none | custom`), `domainType` (`compose | application | preview`). `validate` requires `domain` and optionally takes `serverId` to check DNS against that server's IPs (Dokploy v0.30.8 replaced the old `serverIp` field).
 
-`update` accepts `enabled` to set the domain's enable flag to a known value. `toggleEnable` flips that flag without reporting the result — the API returns an undescribed body — so prefer `update` when you need a deterministic end state.
+`update` accepts `enabled` to set the domain's enable flag to a known value. `toggleEnable` flips that flag without reporting the result — the API returns an undescribed body — so prefer `update` when you need a deterministic end state. A domain can't be moved to another service.
+
+`restriction` shows the host patterns this API key's role is limited to, and whether HTTPS is required.
 
 ### `dokploy_redirects` (4 actions)
 
 Actions: `create | update | remove | get`
 
-URL redirect rules on an application, expressed as Traefik regex/replacement pairs. `create` requires `regex` + `replacement` + `permanent` + `applicationId`. `update` requires `redirectId` + the rule fields. `remove`/`get` require `redirectId`. Changes take effect only after the application is redeployed.
+URL redirect rules on an application, expressed as Traefik regex/replacement pairs. `create` requires `regex` + `replacement` + `permanent` + `applicationId`. `update` requires `redirectId` + any of `regex`, `replacement` and `permanent`. `remove`/`get` require `redirectId`. Changes take effect only after the application is redeployed.
 
 ### `dokploy_environment` (6 actions)
 
@@ -248,15 +263,45 @@ Actions: `create | get | list | update | remove | duplicate`
 
 Project environment management. `create` requires `projectId` + `name`. `list` requires `projectId`.
 
-### `dokploy_server` (9 actions)
+### `dokploy_server` (10 actions)
 
-Actions: `list | get | create | update | remove | count | publicIp | getMetrics | getServices`
+Actions: `list | get | create | update | remove | count | publicIp | getMetrics | getServices | setupLog`
 
-Server management. `create` requires `name` + `ipAddress` + `port` + `username` + `sshKeyId` + `serverType` (`deploy | build`). `getMetrics` requires `url` + `token`. `getServices` requires `serverId` and lists the applications, compose services and databases deployed there — check it before removing a server.
+Server management. `create` requires `name` + `ipAddress` + `port` + `username` + `sshKeyId` + `serverType` (`deploy | build`). `getMetrics` requires `url` + `token`. `getServices` requires `serverId` and lists the applications, compose services and databases deployed there — check it before removing a server. `update` requires `serverId` + only the fields to change. `setupLog` requires `serverId` and returns the status and output of its last setup run, with Swarm join tokens removed.
 
-### `dokploy_backup` (6 actions)
+### `dokploy_server_security` (12 actions)
 
-Actions: `create | get | update | remove | listFiles | manualBackup`
+Actions: `fail2banStatus | configureFail2ban | setFail2banEnabled | banIp | unbanIp | sshSecurity | updateSshSettings | removeAuthorizedKey | exposedPorts | pendingUpdates | activity | disconnectSession`
+
+Security of a remote server, run over its SSH key (Dokploy v0.31+). Every action requires `serverId`.
+
+- `configureFail2ban` replaces the whole config, so it needs `bantime`, `findtime`, `maxretry` and `ignoreip`. Times are in seconds, and a `bantime` of -1 bans for good. It also installs fail2ban when that is missing, so run it before `banIp`.
+- `unbanIp` requires `jail` + `ip`. `disconnectSession` requires `terminal` (such as `pts/0`, from `activity`), and bans an `ip` too when you pass one.
+- `updateSshSettings` needs all of `passwordAuthentication`, `permitRootLogin` (`yes | prohibit-password | no`) and `maxAuthTries`.
+
+**`updateSshSettings`, `removeAuthorizedKey` and `banIp` can lock you or Dokploy out of the server.** Run `sshSecurity` first, and keep the key Dokploy connects with.
+
+### `dokploy_telemetry_provider` (10 actions)
+
+Actions: `list | get | availableTypes | create | update | remove | testConnection | serverStatus | deployOnServer | removeOnServer`
+
+Ships container logs and metrics to an outside service (Dokploy v0.31+). `providerType`: `loki | datadog | betterstack | elasticsearch | splunk_hec | aws_cloudwatch | prometheus_remote_write | new_relic | influxdb`. `availableTypes` lists the credential fields and `signals` (`logs`, `metrics`) each one takes.
+
+`create` requires `name` + `providerType` + `signals`, plus that type's `endpoint`, `apiKey`, `apiSecret` or `extraConfig`. `update` changes only the fields you pass. `testConnection` takes a saved `telemetryProviderId`, or the same fields as `create` to check them before saving.
+
+`deployOnServer` sends `providerIds` to one server, or to the Dokploy host without a `serverId`, and **replaces** that server's whole selection. Credentials are never rendered into tool output.
+
+### `dokploy_sandbox` (11 actions)
+
+Actions: `templates | list | get | create | exec | listFiles | readFile | writeFile | setTimeout | kill | remove`
+
+Short-lived containers for running code (Dokploy v0.31.12+). `create` requires `template` (see `templates`) or any Docker `image`. By default a sandbox gets 1 CPU, 512 MB, no outbound network, 5 idle minutes and at most 24 hours. `networkMode: internet` allows outbound access, which installing packages needs.
+
+`exec` runs a shell command and returns its exit code, stdout and stderr. `timeoutMs` is the idle limit on `create` and `setTimeout` (10 seconds to 24 hours), and the command's own limit on `exec` (1 second to 10 minutes). `readFile` cuts its output at 100,000 characters. `kill` stops the sandbox and its files are lost; `remove` deletes it.
+
+### `dokploy_backup` (8 actions)
+
+Actions: `create | get | update | remove | listFiles | listFilesByBackup | getDownloadUrl | manualBackup`
 
 Backup scheduling and triggers. `create` requires `schedule` + `prefix` + `destinationId` + `database` + `databaseType`. Provide the **one** service id matching the engine:
 
@@ -268,7 +313,7 @@ Backup scheduling and triggers. `create` requires `schedule` + `prefix` + `desti
 - `databaseType: web-server` → no service id (backs up the Dokploy server itself)
 - Backing up a DB inside a compose stack → `composeId` + `serviceName` + the engine as `databaseType`
 
-`create` and `update` also accept `includeEncryptionKey`, which stores the database encryption key alongside the backup.
+`create` and `update` also accept `includeEncryptionKey`, which stores the database encryption key alongside the backup. `update` takes `backupId` + only the fields to change.
 
 `manualBackup` requires `backupId` + `backupType`:
 
@@ -276,13 +321,15 @@ Backup scheduling and triggers. `create` requires `schedule` + `prefix` + `desti
 - `compose` — whole-stack backup
 - `webServer` — Dokploy server backup
 
+`listFilesByBackup` lists the files one `backupId` has written. `getDownloadUrl` (`backupId` + `fileName`) returns a link that downloads that backup for 15 minutes without a login, so treat it as a secret.
+
 ### `dokploy_volume_backup` (6 actions)
 
 Actions: `create | update | remove | get | list | runManually`
 
 Scheduled volume-level backups, taken with rclone. Distinct from `dokploy_backup`, which takes DB-native dumps.
 
-`create` requires `name` + `volumeName` + `prefix` + `cronExpression` + `destinationId`, and accepts `serviceType` with the matching `*Id`, plus `keepLatestCount`, `enabled`, and `turnOff` (stops the service for the backup window). `volumeName` must match `^[a-zA-Z0-9][a-zA-Z0-9_.-]*$` — it is validated before the request is sent. `update` takes `volumeBackupId` plus the same fields. `remove`/`get` take `volumeBackupId`. `list` requires `id` (the parent service id) + `volumeBackupType`. `runManually` triggers a backup immediately from `volumeBackupId`.
+`create` requires `name` + `volumeName` + `prefix` + `cronExpression` + `destinationId`, and accepts `serviceType` with the matching `*Id`, plus `keepLatestCount`, `enabled`, and `turnOff` (stops the service for the backup window). `volumeName` must match `^[a-zA-Z0-9][a-zA-Z0-9_.-]*$` — it is validated before the request is sent. `update` takes `volumeBackupId` plus only the fields to change. `remove`/`get` take `volumeBackupId`. `list` requires `id` (the parent service id) + `volumeBackupType`. `runManually` triggers a backup immediately from `volumeBackupId`.
 
 ### `dokploy_deployment` (5 actions)
 
@@ -348,13 +395,13 @@ Read-only rollups spanning every project — no parameters. Use these to orient 
 
 Actions: `createPort | deletePort | createAuth | deleteAuth | listCerts | getCert | createCert | removeCert`
 
-Ports, basic auth, and SSL certificates.
+Ports, basic auth, and SSL certificates. `createPort` uses `tcp` and `ingress` unless you pass `protocol` or `publishMode`.
 
-### `dokploy_mounts` (6 actions)
+### `dokploy_mounts` (7 actions)
 
-Actions: `create | update | remove | get | listByServiceId | allNamedByApplicationId`
+Actions: `create | update | remove | get | listByServiceId | allNamedByApplicationId | readFile`
 
-Volumes, bind mounts, and file mounts attached to a service. `create` requires `type` + `mountPath` + `serviceId` + `serviceType`, then one field per type: `volumeName` for a volume, `hostPath` for a bind, `filePath` + `content` for a file. `update` takes `mountId` plus any of `type`, `mountPath`, `volumeName`, `hostPath`, `filePath`, `content`; a mount cannot be moved to another service. `remove`/`get` take `mountId`. `listByServiceId` requires `serviceType` + `serviceId`. `allNamedByApplicationId` lists named volumes for an `applicationId`.
+Volumes, bind mounts, and file mounts attached to a service. `create` requires `type` + `mountPath` + `serviceId` + `serviceType`, then one field per type: `volumeName` for a volume, `hostPath` for a bind, `filePath` + `content` for a file. `update` takes `mountId` plus any of `type`, `mountPath`, `volumeName`, `hostPath`, `filePath`, `content`; a mount cannot be moved to another service. `remove`/`get` take `mountId`. `listByServiceId` requires `serviceType` + `serviceId`. `allNamedByApplicationId` lists named volumes for an `applicationId`. `readFile` returns what a file mount holds on disk, which often includes secrets.
 
 `serviceType`: `application | postgres | mysql | mariadb | mongo | redis | compose | libsql`.
 
@@ -364,7 +411,7 @@ Mount changes require a redeploy of the parent service to take effect.
 
 Actions: `create | list | get | update | remove | generate`
 
-SSH key management for git-based deployments. `create` requires `name` + `privateKey` + `publicKey` + `organizationId`. `get` requires `sshKeyId`. `update` requires `sshKeyId`, optional `name`, `description`, `lastUsedAt`. `remove` requires `sshKeyId`. `generate` uses `type` (rsa|ed25519).
+SSH key management for git-based deployments. `create` requires `name` + `privateKey` + `publicKey`; the organization comes from the API key. `get` requires `sshKeyId`. `update` requires `sshKeyId`, optional `name`, `description`, `lastUsedAt`. `remove` requires `sshKeyId`. `generate` uses `type` (rsa|ed25519).
 
 ### `dokploy_registry` (7 actions)
 
@@ -376,7 +423,7 @@ Container registries for pulling private images. `create` requires `registryName
 
 Actions: `list | get | create | update | remove | test`
 
-S3-compatible destinations that backups are written to. `create` requires `name` + `accessKey` + `bucket` + `region` + `endpoint` + `secretAccessKey`, and accepts `provider` and `additionalFlags` (passed to rclone). `get`/`remove` require `destinationId`, `update` takes `destinationId` + fields. `test` validates the same fields as `create` without saving.
+S3-compatible destinations that backups are written to. `create` requires `name` + `accessKey` + `bucket` + `region` + `endpoint` + `secretAccessKey`, and accepts `provider` and `additionalFlags` (passed to rclone). `encryptionEnabled` + `encryptionKey` (16 characters or more) encrypt the backups. Dokploy won't change the key once it is set, and the backups can't be read without it, so keep a copy. `get`/`remove` require `destinationId`, `update` takes `destinationId` + only the fields to change. `test` validates the same fields as `create` without saving.
 
 ### `dokploy_audit_log` (1 action)
 
@@ -412,11 +459,15 @@ Watch the overloaded field name: `infisical.projectId` and `scaleway.projectId` 
 
 `listSecretNames` (`vaultProviderId` + `projectId`, optional `environmentId`) returns secret **names only**. Dokploy exposes no API to read a secret's value, and provider credentials are never echoed back — the same rule the env tools follow.
 
-### `dokploy_settings` (5 actions)
+### `dokploy_settings` (11 actions)
 
-Actions: `health | version | ip | clean | reload`
+Actions: `health | version | ip | clean | reload | traefikOverview | updateTraefik | certificateConflicts | fixCertificateConflicts | panelPortStatus | setPanelPort`
 
 System settings. `clean` uses `cleanType` — server-scoped: `all | images | volumes | stoppedContainers | dockerBuilder | dockerPrune` (honor `serverId`); global: `monitoring | deploymentQueue | sshPrivateKey`. `reload` uses `reloadTarget` (`server | traefik`); `serverId` is honored for `traefik`.
+
+- **Traefik.** `traefikOverview` shows its version, state and any running or failed update. `updateTraefik` moves an outdated one to Dokploy's recommended version and restarts it. Both take an optional `serverId`.
+- **Certificates.** `certificateConflicts` lists hosts whose old Let's Encrypt certificate hides the one configured now. `fixCertificateConflicts` deletes those old certificates for the `hosts` you name and restarts Traefik, which drops open connections.
+- **Panel port.** `setPanelPort` with `enabled` opens or closes the panel's port 3000. Closing it needs a domain on the panel, and `DOKPLOY_URL` has to use that domain. The panel may restart.
 
 ## Usage Examples
 

@@ -30,13 +30,15 @@ type DbArgs = {
   command?: string
   memoryLimit?: number
   cpuLimit?: number
+  shmSize?: number | null
+  logDriverSwarm?: { Name: string; Options?: Record<string, string> } | null
   targetEnvironmentId?: string
   appName?: string
   applicationStatus?: string
   env?: string
   set?: string
   unset?: string[]
-  externalPort?: number
+  externalPort?: number | null
   externalGRPCPort?: number
   externalAdminPort?: number
   sqldNode?: "primary" | "replica"
@@ -104,7 +106,15 @@ describe("dokploy_database dispatch across DB types", () => {
     expect(getMock).toHaveBeenCalledWith(`${dbType}.one`, { [DB_ID_FIELDS[dbType]]: "db1" })
   })
 
-  it.each(DB_TYPES)("update (%s) posts only defined fields plus id", async (dbType) => {
+  it("update (libsql) keeps the stored image and namespaces, which Dokploy resets when they are missing", async () => {
+    const stored = { dockerImage: "ghcr.io/tursodatabase/libsql-server:v0.23.0", enableNamespaces: true }
+    getMock.mockReturnValueOnce(IO.succeed({ libsqlId: "db1", name: "old", ...stored }))
+    await tool.execute({ action: "update", dbType: "libsql", databaseId: "db1", name: "new-name" })
+    expect(getMock).toHaveBeenCalledWith("libsql.one", { libsqlId: "db1" })
+    expect(postMock).toHaveBeenCalledWith("libsql.update", { libsqlId: "db1", name: "new-name", ...stored })
+  })
+
+  it.each(DB_TYPES.filter((t) => t !== "libsql"))("update (%s) posts only defined fields plus id", async (dbType) => {
     await tool.execute({
       action: "update",
       dbType,
@@ -115,8 +125,20 @@ describe("dokploy_database dispatch across DB types", () => {
     expect(postMock).toHaveBeenCalledWith(`${dbType}.update`, {
       [DB_ID_FIELDS[dbType]]: "db1",
       name: "new-name",
-      memoryLimit: 1024,
+      memoryLimit: "1024",
     })
+  })
+
+  it.each(DB_TYPES.filter((t) => t !== "libsql"))("update (%s) sends shmSize as text", async (dbType) => {
+    await tool.execute({ action: "update", dbType, databaseId: "db1", shmSize: 67108864 })
+    expect(postMock).toHaveBeenCalledWith(`${dbType}.update`, { [DB_ID_FIELDS[dbType]]: "db1", shmSize: "67108864" })
+  })
+
+  it("update refuses shmSize for libsql, which Dokploy would drop silently", async () => {
+    await expect(
+      tool.execute({ action: "update", dbType: "libsql", databaseId: "db1", shmSize: 67108864 }),
+    ).rejects.toThrow(/libsql has no shmSize/)
+    expect(postMock).not.toHaveBeenCalled()
   })
 
   it.each(DB_TYPES)("move (%s) sends targetEnvironmentId", async (dbType) => {
@@ -161,7 +183,7 @@ describe("dokploy_database dispatch across DB types", () => {
     })
   })
 
-  it.each(DB_TYPES)("saveEnvironment (%s) includes env only when provided", async (dbType) => {
+  it.each(DB_TYPES)("saveEnvironment (%s) sends env, and refuses a call without it", async (dbType) => {
     await tool.execute({
       action: "saveEnvironment",
       dbType,
@@ -173,10 +195,21 @@ describe("dokploy_database dispatch across DB types", () => {
       env: "FOO=1",
     })
 
-    await tool.execute({ action: "saveEnvironment", dbType, databaseId: "db1" })
-    expect(postMock).toHaveBeenLastCalledWith(`${dbType}.saveEnvironment`, {
-      [DB_ID_FIELDS[dbType]]: "db1",
+    await expect(tool.execute({ action: "saveEnvironment", dbType, databaseId: "db1" })).rejects.toThrow(
+      "saveEnvironment requires env",
+    )
+    expect(postMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("saveExternalPort closes the port with null", async () => {
+    const out = await tool.execute({
+      action: "saveExternalPort",
+      dbType: "postgres",
+      databaseId: "db1",
+      externalPort: null,
     })
+    expect(postMock).toHaveBeenCalledWith("postgres.saveExternalPort", { postgresId: "db1", externalPort: null })
+    expect(out).toContain("closed")
   })
 
   it.each(STANDARD_DB_TYPES)("saveExternalPort (%s) sends externalPort", async (dbType) => {
@@ -218,6 +251,9 @@ describe("dokploy_database libsql specifics", () => {
       databaseUser: "user",
       databasePassword: "pw",
       sqldNode: "primary",
+      description: null,
+      sqldPrimaryUrl: null,
+      serverId: null,
     })
   })
 

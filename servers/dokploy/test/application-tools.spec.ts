@@ -28,6 +28,8 @@ type AppArgs = {
   command?: string
   memoryLimit?: number
   cpuLimit?: number
+  shmSize?: number | null
+  logDriverSwarm?: { Name: string; Options?: Record<string, string> } | null
   replicas?: number
   autoDeploy?: boolean
   appName?: string
@@ -51,6 +53,7 @@ type AppArgs = {
   dockerContextPath?: string
   dockerBuildStage?: string
   publishDirectory?: string
+  isStaticSpa?: boolean
   traefikConfig?: string
   tail?: number
   since?: string
@@ -141,11 +144,39 @@ describe("dokploy_application create/get/update/move", () => {
     expect(postMock).toHaveBeenCalledWith("application.update", {
       applicationId: "a1",
       name: "new",
-      memoryLimit: 1024,
+      memoryLimit: "1024",
       autoDeploy: true,
       repository: "repo",
       owner: "org",
       branch: "main",
+    })
+  })
+
+  it("update sends resource limits as text, which is the only form Dokploy accepts", async () => {
+    const logDriverSwarm = { Name: "json-file", Options: { "max-size": "10m" } }
+    await tool.execute({
+      action: "update",
+      applicationId: "a1",
+      memoryLimit: 1073741824,
+      cpuLimit: 2000000000,
+      shmSize: 67108864,
+      logDriverSwarm,
+    })
+    expect(postMock).toHaveBeenCalledWith("application.update", {
+      applicationId: "a1",
+      memoryLimit: "1073741824",
+      cpuLimit: "2000000000",
+      shmSize: "67108864",
+      logDriverSwarm,
+    })
+  })
+
+  it("update clears shmSize and logDriverSwarm with null", async () => {
+    await tool.execute({ action: "update", applicationId: "a1", shmSize: null, logDriverSwarm: null })
+    expect(postMock).toHaveBeenCalledWith("application.update", {
+      applicationId: "a1",
+      shmSize: null,
+      logDriverSwarm: null,
     })
   })
 
@@ -383,37 +414,34 @@ describe("dokploy_application setEnvVars / getEnvKeys / getEnvValuesUnsafe", () 
     expect(result).toContain("UNSAFE")
   })
 
-  it("saveBuildType defaults dockerContextPath='.' and dockerBuildStage=''", async () => {
-    await tool.execute({
-      action: "saveBuildType",
-      applicationId: "a1",
-      buildType: "dockerfile",
-    })
+  const storedBuild = {
+    buildType: "nixpacks",
+    dockerfile: "Dockerfile",
+    dockerContextPath: "./app",
+    dockerBuildStage: null,
+    herokuVersion: "24",
+    railpackVersion: "0.15.4",
+  }
+
+  it("saveBuildType keeps the stored value of everything that was not passed", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ ...baseApp, ...storedBuild }))
+    await tool.execute({ action: "saveBuildType", applicationId: "a1", buildType: "dockerfile" })
+    expect(getMock).toHaveBeenCalledWith("application.one", { applicationId: "a1" })
     expect(postMock).toHaveBeenCalledWith("application.saveBuildType", {
       applicationId: "a1",
+      ...storedBuild,
       buildType: "dockerfile",
-      dockerContextPath: ".",
-      dockerBuildStage: "",
     })
   })
 
-  it("saveBuildType includes dockerfile / publishDirectory when set", async () => {
-    await tool.execute({
-      action: "saveBuildType",
-      applicationId: "a1",
-      buildType: "nixpacks",
-      dockerfile: "Dockerfile.prod",
-      publishDirectory: "dist",
-      dockerContextPath: "./app",
-      dockerBuildStage: "build",
-    })
+  it("saveBuildType sends publishDirectory and isStaticSpa only when passed", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ ...baseApp, ...storedBuild, publishDirectory: "old" }))
+    const passed = { buildType: "static", publishDirectory: "dist", isStaticSpa: true }
+    await tool.execute({ action: "saveBuildType", applicationId: "a1", ...passed })
     expect(postMock).toHaveBeenCalledWith("application.saveBuildType", {
       applicationId: "a1",
-      buildType: "nixpacks",
-      dockerContextPath: "./app",
-      dockerBuildStage: "build",
-      dockerfile: "Dockerfile.prod",
-      publishDirectory: "dist",
+      ...storedBuild,
+      ...passed,
     })
   })
 })

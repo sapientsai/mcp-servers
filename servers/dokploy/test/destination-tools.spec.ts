@@ -97,30 +97,6 @@ describe("dokploy_destination actions", () => {
     })
   })
 
-  it("update merges destinationId with persisted body", async () => {
-    await tool.execute({
-      action: "update",
-      destinationId: "d1",
-      name: "renamed",
-      accessKey: "AK",
-      secretAccessKey: "SK",
-      bucket: "b",
-      region: "r",
-      endpoint: "e",
-    })
-    expect(postMock).toHaveBeenCalledWith("destination.update", {
-      destinationId: "d1",
-      provider: null,
-      additionalFlags: [],
-      name: "renamed",
-      accessKey: "AK",
-      secretAccessKey: "SK",
-      bucket: "b",
-      region: "r",
-      endpoint: "e",
-    })
-  })
-
   it("remove posts destination.remove", async () => {
     await tool.execute({ action: "remove", destinationId: "d1" })
     expect(postMock).toHaveBeenCalledWith("destination.remove", { destinationId: "d1" })

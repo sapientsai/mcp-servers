@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A comprehensive MCP (Model Context Protocol) server for [Dokploy](https://dokploy.com/) - the open-source, self-hosted PaaS. Provides **27 tools** (one per category, using action enums) for managing deployments, applications, databases, domains, and servers through AI assistants.
+A comprehensive MCP (Model Context Protocol) server for [Dokploy](https://dokploy.com/) - the open-source, self-hosted PaaS. Provides **30 tools** (one per category, using action enums) for managing deployments, applications, databases, domains, and servers through AI assistants.
 
 Built with **somamcp** (Node entry `somamcp/node`), **ts-builds**, and **Zod**. Supports stdio (default for npx/CLI) and httpStream (for Docker/remote) transports.
 
@@ -58,8 +58,8 @@ src/
 │   ├── index.ts                     # Re-exports all tool registration functions
 │   ├── types.ts                     # ToolServer — narrowed SomaServerInstance
 │   ├── tool-utils.ts                # pickDefined, env merge/mask helpers, jsonSection
-│   ├── project-tools.ts             # 1 tool (6 actions) - CRUD + duplicate
-│   ├── application-tools.ts         # 1 tool (24 actions) - full app lifecycle + search + nginx quickstart
+│   ├── project-tools.ts             # 1 tool (7 actions) - CRUD + duplicate + reassign
+│   ├── application-tools.ts         # 1 tool (28 actions) - full app lifecycle + search + nginx quickstart + high availability
 │   ├── compose-tools.ts             # 1 tool (21 actions) - Docker Compose management + search
 │   ├── deployment-tools.ts          # 1 tool (5 actions) - list, queueList, killProcess, readLogs, remove
 │   ├── docker-tools.ts              # 1 tool (17 actions) - containers, container files, events, health, disk usage
@@ -69,19 +69,22 @@ src/
 │   ├── overview-tools.ts            # 1 tool (3 actions) - fleet-wide rollups (read-only)
 │   ├── dns-provider-tools.ts        # 1 tool (11 actions) - DNS providers + zone/record CRUD
 │   ├── vault-provider-tools.ts      # 1 tool (7 actions) - external secret managers; names never values
-│   ├── domain-tools.ts              # 1 tool (9 actions) - domain/DNS management
+│   ├── domain-tools.ts              # 1 tool (10 actions) - domain/DNS management
 │   ├── redirects-tools.ts           # 1 tool (4 actions) - URL redirect rules on applications
-│   ├── server-tools.ts              # 1 tool (9 actions) - remote server management + services on a server
-│   ├── settings-tools.ts            # 1 tool (5 actions) - health, version, cleanup, reload
+│   ├── server-tools.ts              # 1 tool (10 actions) - remote server management + services on a server
+│   ├── server-security-tools.ts     # 1 tool (12 actions) - fail2ban, SSH settings, ports, sessions
+│   ├── telemetry-provider-tools.ts  # 1 tool (10 actions) - ship logs/metrics out; never echoes credentials
+│   ├── sandbox-tools.ts             # 1 tool (11 actions) - short-lived containers: exec + files
+│   ├── settings-tools.ts            # 1 tool (11 actions) - health, version, cleanup, reload, Traefik, certificate conflicts, panel port
 │   ├── database-tools.ts            # 1 tool (17 actions) - unified DB management + search
-│   ├── backup-tools.ts              # 1 tool (6 actions) - DB backup scheduling/triggers
+│   ├── backup-tools.ts              # 1 tool (8 actions) - DB backup scheduling/triggers
 │   ├── volume-backup-tools.ts       # 1 tool (6 actions) - volume-level backup schedules
 │   ├── preview-deployment-tools.ts  # 1 tool (4 actions) - PR/branch preview deploys
 │   ├── schedule-tools.ts            # 1 tool (6 actions) - cron on app/compose/server/dokploy
 │   ├── audit-log-tools.ts           # 1 tool (1 action)  - audit log query with filters
 │   ├── environment-tools.ts         # 1 tool (6 actions) - project environments
 │   ├── infrastructure-tools.ts      # 1 tool (8 actions) - ports, certs, basic auth
-│   ├── mounts-tools.ts              # 1 tool (6 actions) - volume / bind / file mounts
+│   ├── mounts-tools.ts              # 1 tool (7 actions) - volume / bind / file mounts
 │   ├── ssh-key-tools.ts             # 1 tool (6 actions) - SSH key management
 │   ├── registry-tools.ts            # 1 tool (7 actions) - container registries
 │   └── destination-tools.ts         # 1 tool (6 actions) - S3-compatible backup destinations
@@ -102,6 +105,8 @@ src/
 
 4. **Tool naming**: `dokploy_{category}` with `action` param (e.g., `dokploy_application` action=`deploy`, `dokploy_database` action=`start`)
 
+5. **Saves that replace the whole record**: many of Dokploy's `update` and `save*` endpoints require every field, so a partial body is rejected or resets what it leaves out. A few also fill a missing optional field with a default, such as `enableDockerCleanup` on `server.update`. `saveWhole` in `tool-utils.ts` reads the stored record and fills in what the caller didn't pass. Check the endpoint's `required` list and `default`s in `openapi.json` before adding one.
+
 ### Build System: ts-builds + tsdown
 
 - **ts-builds**: Centralized toolchain providing all build scripts
@@ -121,18 +126,26 @@ src/
 
 ## Key Files
 
-- `src/index.ts` - Server entry point, registers all 27 tool modules
+- `src/index.ts` - Server entry point, registers all 30 tool modules
 - `src/bin.ts` - CLI entry point (`npx dokploy-mcp-server`)
 - `src/client/dokploy-client.ts` - Dokploy API client with GET/POST
 - `src/types.ts` - All TypeScript types + `DB_TYPES` / `DB_ID_FIELDS` constants
 - `src/tools/*.ts` - Tool modules (one per API category)
 - `src/utils/formatters.ts` - Markdown formatters for API responses
 - `test/*.spec.ts` - One spec per tool module, plus client, types, and formatters
-- `test/support/tool-harness.ts` - `captureTool` — drives a register fn with a fake server
+- `test/support/tool-harness.ts` - `captureTool` — drives a register fn with a fake server, and checks every request it sends against `openapi.json`
+- `test/api-contract.spec.ts` - Runs every action of every tool against `openapi.json`, with every argument and then with each optional one left out. Dokploy drops unknown fields silently and rejects wrong types, and most bodies are untyped, so this is what catches both. It also flags an `update` that leaves out a field Dokploy then resets to a default. It can't see a changed string format or enum, or a path taken only when several arguments are missing together
 - `scripts/check-readme.ts` - Fails `validate` when README action lists drift from ACTIONS
 - `openapi.json` / `scratch.json` - Fetched API spec dumps; Prettier-ignored to keep diffs readable
 - `tsdown.config.ts` - Custom build config (dual entry, version injection)
 - `.env.example` - Environment variable reference
+
+## Tracking a Dokploy release
+
+1. Refresh `openapi.json` with `pnpm openapi:update` against an instance on the new version. Without one, run Dokploy's own `settings.getOpenApiDocument` handler from a checkout of the tag; `openapi.json` for v0.31.12 was made that way.
+2. Run the tests. The contract checks name each field or endpoint Dokploy dropped, renamed or retyped, and each field it now requires or fills in with a default.
+3. Diff the endpoints for additions. Read the route in Dokploy's source before adding an action: what an API key may call, and whether the response can carry secrets.
+4. Update the README's "Tracks Dokploy" line and "Tracking Dokploy releases" section.
 
 ## Publishing
 
