@@ -8,7 +8,19 @@ import { formatApiError, ValidationError } from "../client/errors"
 import type { RequestBody } from "../generated"
 import type { DokployApplication } from "../types"
 import { formatApplication, formatApplicationList } from "../utils/formatters"
-import { formatEnvMutation, listEnvKeys, mergeEnv, pickDefined, unwrapSearch, withSearchTotal } from "./tool-utils"
+import type { LogDriver, ResourceLimits } from "./tool-utils"
+import {
+  formatEnvMutation,
+  jsonSection,
+  listEnvKeys,
+  LOG_DRIVER_SCHEMA,
+  mergeEnv,
+  pickDefined,
+  resourceLimits,
+  unwrapSearch,
+  withArgs,
+  withSearchTotal,
+} from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = [
@@ -36,6 +48,10 @@ const ACTIONS = [
   "readLogs",
   "search",
   "deployNginxQuickstart",
+  "highAvailabilityStatus",
+  "highAvailabilityReplicas",
+  "setHighAvailability",
+  "rebalanceHighAvailability",
 ] as const
 
 const SEARCH_QUERY_FIELDS = [
@@ -57,8 +73,6 @@ const UPDATE_FIELDS = [
   "description",
   "dockerImage",
   "command",
-  "memoryLimit",
-  "cpuLimit",
   "replicas",
   "autoDeploy",
   "sourceType",
@@ -70,6 +84,7 @@ const UPDATE_FIELDS = [
   "githubId",
   "networkIds",
   "detachDokployNetwork",
+  "logDriverSwarm",
 ] as const
 
 type ApplicationArgs = {
@@ -87,6 +102,8 @@ type ApplicationArgs = {
   command?: string
   memoryLimit?: number
   cpuLimit?: number
+  shmSize?: ResourceLimits["shmSize"]
+  logDriverSwarm?: LogDriver
   replicas?: number
   autoDeploy?: boolean
   appName?: string
@@ -118,6 +135,8 @@ type ApplicationArgs = {
   projectId?: string
   limit?: number
   offset?: number
+  enabled?: boolean
+  workersOnly?: boolean
 }
 
 /**
@@ -172,7 +191,7 @@ export function buildApplicationProgram(
         .map((app) => `# Application Details\n\n${formatApplication(app)}`),
     )
     .case("update", () => {
-      const body = { applicationId: args.applicationId!, ...pickDefined(args, UPDATE_FIELDS) }
+      const body = { applicationId: args.applicationId!, ...pickDefined(args, UPDATE_FIELDS), ...resourceLimits(args) }
       return client
         .post<unknown>("application.update", body as RequestBody<"application-update">)
         .map(() => `Application ${args.applicationId} updated.`)
@@ -338,6 +357,45 @@ export function buildApplicationProgram(
           return withSearchTotal(formatApplicationList(items), items, total)
         }),
     )
+    .case("highAvailabilityStatus", () =>
+      withArgs(args, ["applicationId"], () =>
+        client
+          .get<unknown>("application.highAvailabilityStatus", {
+            applicationId: args.applicationId!,
+            ...(args.workersOnly !== undefined && { workersOnly: args.workersOnly }),
+          })
+          .map((status) => jsonSection("High Availability", status, "Dokploy returned no status.")),
+      ),
+    )
+    .case("highAvailabilityReplicas", () =>
+      withArgs(args, ["applicationId"], () =>
+        client
+          .get<unknown>("application.highAvailabilityReplicas", { applicationId: args.applicationId! })
+          .map((replicas) => jsonSection("High Availability Replicas", replicas, "Dokploy returned no replicas.")),
+      ),
+    )
+    .case("setHighAvailability", () =>
+      withArgs(args, ["applicationId", "enabled"], () =>
+        client
+          .post<unknown>("application.setHighAvailability", {
+            applicationId: args.applicationId!,
+            enabled: args.enabled!,
+            ...(args.workersOnly !== undefined && { workersOnly: args.workersOnly }),
+          } satisfies RequestBody<"application-setHighAvailability">)
+          .map(
+            () => `High availability ${args.enabled ? "enabled" : "disabled"} for application ${args.applicationId}.`,
+          ),
+      ),
+    )
+    .case("rebalanceHighAvailability", () =>
+      withArgs(args, ["applicationId"], () =>
+        client
+          .post<unknown>("application.rebalanceHighAvailability", {
+            applicationId: args.applicationId!,
+          } satisfies RequestBody<"application-rebalanceHighAvailability">)
+          .map(() => `Replicas of application ${args.applicationId} are being spread across nodes again.`),
+      ),
+    )
     .exhaustive()
 }
 
@@ -345,7 +403,7 @@ export function registerApplicationTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_application",
     description:
-      "Manage applications. create: name+environmentId. get: applicationId (returns metadata + masked env summary — never values). update: applicationId+fields (supports sourceType, repository, owner, branch, customGitUrl, customGitBranch, githubId, dockerImage, networkIds, detachDokployNetwork, etc.). move: applicationId+targetEnvironmentId. deploy: applicationId, redeploy? (note: first deploy on new services may fail — retry immediately). start/stop/delete/markRunning/refreshToken/cleanQueues/killBuild/cancelDeployment: applicationId. reload: applicationId+appName. saveEnvironment: applicationId, env? (KEY=VALUE pairs, full replace; omit to keep the stored env). setEnvVars: applicationId + set? (KEY=VALUE pairs to upsert) + unset? (KEY names to remove) — read-modify-write inside the server; result is a masked confirmation with changed key names only. saveEnvironment and setEnvVars keep the stored buildArgs, buildSecrets and createEnvFile unless you pass them. getEnvKeys: applicationId — returns just the KEY names (no values). getEnvValuesUnsafe: applicationId — UNSAFE escape hatch that returns full KEY=VALUE pairs (use only when you need actual values; output goes to the tool transcript and any retained logs). saveBuildType: applicationId+buildType. traefikConfig: applicationId, traefikConfig? (omit to read). readMonitoring: appName. readLogs: applicationId, tail? (default 100), since? ('all' or duration like '1h'), search? (substring filter). search: any of q|name|appName|description|repository|owner|dockerImage|projectId|environmentId + limit/offset. deployNginxQuickstart: environmentId, serverId? — creates and deploys a \"Hello World\" nginx demo app on a generated traefik.me domain (Dokploy's onboarding smoke test). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
+      "Manage applications. create: name+environmentId. get: applicationId (returns metadata + masked env summary — never values). update: applicationId+fields (supports sourceType, repository, owner, branch, customGitUrl, customGitBranch, githubId, dockerImage, networkIds, detachDokployNetwork, memoryLimit, cpuLimit, shmSize, logDriverSwarm, etc.). move: applicationId+targetEnvironmentId. deploy: applicationId, redeploy? (note: first deploy on new services may fail — retry immediately). start/stop/delete/markRunning/refreshToken/cleanQueues/killBuild/cancelDeployment: applicationId. reload: applicationId+appName. saveEnvironment: applicationId, env? (KEY=VALUE pairs, full replace; omit to keep the stored env). setEnvVars: applicationId + set? (KEY=VALUE pairs to upsert) + unset? (KEY names to remove) — read-modify-write inside the server; result is a masked confirmation with changed key names only. saveEnvironment and setEnvVars keep the stored buildArgs, buildSecrets and createEnvFile unless you pass them. getEnvKeys: applicationId — returns just the KEY names (no values). getEnvValuesUnsafe: applicationId — UNSAFE escape hatch that returns full KEY=VALUE pairs (use only when you need actual values; output goes to the tool transcript and any retained logs). saveBuildType: applicationId+buildType. traefikConfig: applicationId, traefikConfig? (omit to read). readMonitoring: appName. readLogs: applicationId, tail? (default 100), since? ('all' or duration like '1h'), search? (substring filter). search: any of q|name|appName|description|repository|owner|dockerImage|projectId|environmentId + limit/offset. deployNginxQuickstart: environmentId, serverId? — creates and deploys a \"Hello World\" nginx demo app on a generated traefik.me domain (Dokploy's onboarding smoke test). High availability (Swarm, v0.31.12+): highAvailabilityStatus (applicationId, workersOnly? — what is enabled, and which checks block enabling it), highAvailabilityReplicas (applicationId — where each replica runs), setHighAvailability (applicationId+enabled, workersOnly? defaults to false on every call), rebalanceHighAvailability (applicationId). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       applicationId: z.string().optional(),
@@ -359,8 +417,12 @@ export function registerApplicationTools(server: ToolServer) {
       deployDescription: z.string().optional().describe("Deploy description (maps to API description field)"),
       dockerImage: z.string().optional(),
       command: z.string().optional(),
-      memoryLimit: z.number().optional(),
-      cpuLimit: z.number().optional(),
+      memoryLimit: z.number().int().optional().describe("Bytes, e.g. 1073741824 for 1 GB"),
+      cpuLimit: z.number().int().optional().describe("Nano-CPUs, e.g. 2000000000 for 2 CPUs"),
+      shmSize: z.number().int().positive().nullable().optional().describe("update: /dev/shm in bytes; null clears it"),
+      logDriverSwarm: LOG_DRIVER_SCHEMA.optional().describe(
+        "update: Docker log driver, e.g. {Name:'json-file',Options:{'max-size':'10m'}}; null clears it",
+      ),
       replicas: z.number().optional(),
       autoDeploy: z.boolean().optional(),
       appName: z.string().optional(),
@@ -446,6 +508,8 @@ export function registerApplicationTools(server: ToolServer) {
       projectId: z.string().optional().describe("search: filter to a project"),
       limit: z.number().int().min(1).max(100).optional().describe("search: max results (default 20)"),
       offset: z.number().int().min(0).optional().describe("search: pagination offset"),
+      enabled: z.boolean().optional().describe("setHighAvailability"),
+      workersOnly: z.boolean().optional().describe("High availability: keep replicas off manager nodes"),
     }),
     execute: async (args) => {
       const either = await buildApplicationProgram(getDokployClient(), args).run()

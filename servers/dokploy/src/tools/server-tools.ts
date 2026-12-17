@@ -7,10 +7,21 @@ import type { ApiError } from "../client/errors"
 import { formatApiError, ValidationError } from "../client/errors"
 import type { DokployServer } from "../types"
 import { formatServer, formatServerList } from "../utils/formatters"
-import { jsonSection } from "./tool-utils"
+import { capText, jsonSection, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
-const ACTIONS = ["list", "get", "create", "update", "remove", "count", "publicIp", "getMetrics", "getServices"] as const
+const ACTIONS = [
+  "list",
+  "get",
+  "create",
+  "update",
+  "remove",
+  "count",
+  "publicIp",
+  "getMetrics",
+  "getServices",
+  "setupLog",
+] as const
 
 type ServerArgs = {
   action: (typeof ACTIONS)[number]
@@ -85,6 +96,19 @@ export function buildServerProgram(
         .get<unknown>("server.getServices", { serverId: args.serverId })
         .map((services) => jsonSection(`Services on server ${args.serverId}`, services, "No services on this server."))
     })
+    .case("setupLog", () =>
+      withArgs(args, ["serverId"], () =>
+        client
+          .get<unknown>("server.setupLog", { serverId: args.serverId! })
+          .map((log) =>
+            typeof log === "string"
+              ? log === ""
+                ? "No setup log for this server."
+                : `# Setup log — server ${args.serverId}\n\n${capText(log)}`
+              : jsonSection(`Setup log — server ${args.serverId}`, log, "No setup log for this server."),
+          ),
+      ),
+    )
     .exhaustive()
 }
 
@@ -92,7 +116,7 @@ export function registerServerTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_server",
     description:
-      "Manage servers. list/count/publicIp: no params. get: serverId. create: name+ipAddress+port+username+sshKeyId+serverType. update: serverId+fields. remove: serverId. getMetrics: url+token. getServices: serverId — the applications, compose services and databases deployed on that server, with their projects (check before removing a server).",
+      "Manage servers. list/count/publicIp: no params. get: serverId. create: name+ipAddress+port+username+sshKeyId+serverType. update: serverId+fields. remove: serverId. getMetrics: url+token. getServices: serverId — the applications, compose services and databases deployed on that server, with their projects (check before removing a server). setupLog: serverId — output of that server's last setup run.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       serverId: z.string().optional(),

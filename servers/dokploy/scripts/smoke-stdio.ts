@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url"
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
 const BIN = path.join(ROOT, "dist", "bin.js")
 const TIMEOUT_MS = 15_000
-const EXPECTED_TOOLS = 28 // 27 dokploy_* tools + info
+const EXPECTED_TOOLS = 31 // 30 dokploy_* tools + info
 
 type RpcMessage = { id?: number; result?: { tools?: Array<{ name: string }> }; error?: unknown }
 

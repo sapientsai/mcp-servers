@@ -94,6 +94,7 @@ type ComposeArgs = {
     serviceName: string
     networkIds: ReadonlyArray<string>
     detachDokployNetwork: boolean
+    attachDokployNetwork?: boolean
   }>
   deleteVolumes?: boolean
   redeploy?: boolean
@@ -333,11 +334,12 @@ export function registerComposeTools(server: ToolServer) {
             serviceName: z.string(),
             networkIds: z.array(z.string()),
             detachDokployNetwork: z.boolean(),
+            attachDokployNetwork: z.boolean().optional(),
           }),
         )
         .optional()
         .describe(
-          "update: per-service Docker network attachments. All three fields are required per entry (see dokploy_network list for IDs).",
+          "update: per-service Docker network attachments. serviceName, networkIds and detachDokployNetwork are required per entry (see dokploy_network list for IDs).",
         ),
       composeFile: z
         .string()

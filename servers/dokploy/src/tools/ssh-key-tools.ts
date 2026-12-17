@@ -61,14 +61,9 @@ export function buildSshKeyProgram(
         .map(() => `SSH key ${args.sshKeyId} removed.`),
     )
     .case("generate", () =>
-      resolveOrganizationId().flatMap((organizationId) =>
-        client
-          .post<DokploySshKey>("sshKey.generate", {
-            type: args.type ?? "ed25519",
-            organizationId,
-          })
-          .map((sshKey) => `# SSH Key Generated\n\n${formatSshKey(sshKey)}`),
-      ),
+      client
+        .post<DokploySshKey>("sshKey.generate", { type: args.type ?? "ed25519" })
+        .map((sshKey) => `# SSH Key Generated\n\n${formatSshKey(sshKey)}`),
     )
     .exhaustive()
 }

@@ -28,6 +28,8 @@ type AppArgs = {
   command?: string
   memoryLimit?: number
   cpuLimit?: number
+  shmSize?: number | null
+  logDriverSwarm?: { Name: string; Options?: Record<string, string> } | null
   replicas?: number
   autoDeploy?: boolean
   appName?: string
@@ -141,11 +143,39 @@ describe("dokploy_application create/get/update/move", () => {
     expect(postMock).toHaveBeenCalledWith("application.update", {
       applicationId: "a1",
       name: "new",
-      memoryLimit: 1024,
+      memoryLimit: "1024",
       autoDeploy: true,
       repository: "repo",
       owner: "org",
       branch: "main",
+    })
+  })
+
+  it("update sends resource limits as text, which is the only form Dokploy accepts", async () => {
+    const logDriverSwarm = { Name: "json-file", Options: { "max-size": "10m" } }
+    await tool.execute({
+      action: "update",
+      applicationId: "a1",
+      memoryLimit: 1073741824,
+      cpuLimit: 2000000000,
+      shmSize: 67108864,
+      logDriverSwarm,
+    })
+    expect(postMock).toHaveBeenCalledWith("application.update", {
+      applicationId: "a1",
+      memoryLimit: "1073741824",
+      cpuLimit: "2000000000",
+      shmSize: "67108864",
+      logDriverSwarm,
+    })
+  })
+
+  it("update clears shmSize and logDriverSwarm with null", async () => {
+    await tool.execute({ action: "update", applicationId: "a1", shmSize: null, logDriverSwarm: null })
+    expect(postMock).toHaveBeenCalledWith("application.update", {
+      applicationId: "a1",
+      shmSize: null,
+      logDriverSwarm: null,
     })
   })
 

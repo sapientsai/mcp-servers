@@ -23,6 +23,8 @@ const PERSIST_FIELDS = [
   "secretAccessKey",
   "additionalFlags",
   "serverId",
+  "encryptionEnabled",
+  "encryptionKey",
 ] as const
 
 type DestinationArgs = {
@@ -37,6 +39,8 @@ type DestinationArgs = {
   secretAccessKey?: string
   additionalFlags?: ReadonlyArray<string>
   serverId?: string
+  encryptionEnabled?: boolean
+  encryptionKey?: string
 }
 
 function persistBody(args: DestinationArgs): Record<string, unknown> {
@@ -84,7 +88,7 @@ export function registerDestinationTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_destination",
     description:
-      "Manage S3-compatible backup destinations. list. get: destinationId. create: name+accessKey+bucket+region+endpoint+secretAccessKey, provider?, additionalFlags? (rclone flags). update: destinationId+fields. remove: destinationId. test: same fields as create (without persisting).",
+      "Manage S3-compatible backup destinations. list. get: destinationId. create: name+accessKey+bucket+region+endpoint+secretAccessKey, provider?, additionalFlags? (rclone flags), encryptionEnabled?+encryptionKey? (encrypt backups; the key can't be changed once set, and backups can't be read without it, so store it somewhere safe). update: destinationId+fields. remove: destinationId. test: same fields as create (without persisting).",
     parameters: z.object({
       action: z.enum(ACTIONS),
       destinationId: z.string().optional(),
@@ -100,6 +104,8 @@ export function registerDestinationTools(server: ToolServer) {
         .optional()
         .describe("Extra rclone flags, e.g. ['--s3-no-check-bucket']"),
       serverId: z.string().optional(),
+      encryptionEnabled: z.boolean().optional().describe("Encrypt backups written to this destination"),
+      encryptionKey: z.string().min(16).optional().describe("At least 16 characters. Never echoed back."),
     }),
     execute: async (args) => {
       const either = await buildDestinationProgram(getDokployClient(), args).run()

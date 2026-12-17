@@ -53,7 +53,7 @@ describe("dokploy_server", () => {
         port: 22,
         username: "u",
         sshKeyId: "k",
-        serverType: "swarm",
+        serverType: "deploy",
       }),
     )
     await tool.execute({ action: "get", serverId: "s1" })
@@ -69,7 +69,7 @@ describe("dokploy_server", () => {
         port: 22,
         username: "root",
         sshKeyId: "k1",
-        serverType: "swarm",
+        serverType: "deploy",
       }),
     )
     await tool.execute({
@@ -79,7 +79,7 @@ describe("dokploy_server", () => {
       port: 22,
       username: "root",
       sshKeyId: "k1",
-      serverType: "swarm",
+      serverType: "deploy",
       description: "edge node",
     })
     expect(postMock).toHaveBeenCalledWith("server.create", {
@@ -88,7 +88,7 @@ describe("dokploy_server", () => {
       port: 22,
       username: "root",
       sshKeyId: "k1",
-      serverType: "swarm",
+      serverType: "deploy",
       description: "edge node",
     })
   })
@@ -102,7 +102,7 @@ describe("dokploy_server", () => {
       port: 22,
       username: "root",
       sshKeyId: "k1",
-      serverType: "swarm",
+      serverType: "deploy",
     })
     expect(postMock).toHaveBeenCalledWith("server.update", {
       serverId: "s1",
@@ -111,7 +111,7 @@ describe("dokploy_server", () => {
       port: 22,
       username: "root",
       sshKeyId: "k1",
-      serverType: "swarm",
+      serverType: "deploy",
     })
   })
 

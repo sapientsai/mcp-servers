@@ -10,10 +10,10 @@ import type { RequestBody } from "../generated"
 import type { DokployMount } from "../types"
 import { MOUNT_SERVICE_TYPES, MOUNT_TYPES } from "../types"
 import { formatMount, formatMountList } from "../utils/formatters"
-import { pickDefined } from "./tool-utils"
+import { capText, pickDefined, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
-const ACTIONS = ["create", "update", "remove", "get", "listByServiceId", "allNamedByApplicationId"] as const
+const ACTIONS = ["create", "update", "remove", "get", "listByServiceId", "allNamedByApplicationId", "readFile"] as const
 
 const MOUNT_CREATE_OPTIONAL_FIELDS = ["hostPath", "volumeName", "filePath", "content"] as const
 
@@ -80,6 +80,14 @@ export function buildMountProgram(
         .get<ReadonlyArray<DokployMount>>("mounts.allNamedByApplicationId", { applicationId: args.applicationId! })
         .map(formatMountList),
     )
+    .case("readFile", () =>
+      withArgs(args, ["mountId"], () =>
+        client.get<string | null>("mounts.readFileContent", { mountId: args.mountId! }).map((content) => {
+          if (content == null) return "No content: this is not a file mount, or its file is missing."
+          return content === "" ? "(empty file)" : capText(content)
+        }),
+      ),
+    )
     .exhaustive()
 }
 
@@ -87,7 +95,7 @@ export function registerMountsTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_mounts",
     description:
-      "Manage mounts (volumes, bind mounts, files) attached to services. Mount changes require a redeploy of the parent service to take effect. create: type+mountPath+serviceId+serviceType (+volumeName for volume, +hostPath for bind, +filePath+content for file). update: mountId (+type, mountPath, volumeName, hostPath, filePath, content — a mount cannot be moved to another service). remove: mountId. get: mountId. listByServiceId: serviceType+serviceId. allNamedByApplicationId: applicationId (named volumes only). serviceType: application|postgres|mysql|mariadb|mongo|redis|compose|libsql.",
+      "Manage mounts (volumes, bind mounts, files) attached to services. Mount changes require a redeploy of the parent service to take effect. create: type+mountPath+serviceId+serviceType (+volumeName for volume, +hostPath for bind, +filePath+content for file). update: mountId (+type, mountPath, volumeName, hostPath, filePath, content — a mount cannot be moved to another service). remove: mountId. get: mountId. listByServiceId: serviceType+serviceId. allNamedByApplicationId: applicationId (named volumes only). readFile: mountId — the content of a type=file mount as it is on disk; config files often hold secrets, and the output goes to the tool transcript. serviceType: application|postgres|mysql|mariadb|mongo|redis|compose|libsql.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       mountId: z.string().optional(),

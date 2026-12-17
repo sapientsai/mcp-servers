@@ -8,7 +8,7 @@ import { formatApiError, ValidationError } from "../client/errors"
 import type { RequestBody } from "../generated"
 import type { DokployDomain } from "../types"
 import { formatDomain, formatDomainList } from "../utils/formatters"
-import { pickDefined } from "./tool-utils"
+import { jsonSection, pickDefined } from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = [
@@ -21,21 +21,16 @@ const ACTIONS = [
   "generate",
   "canGenerateTraefikMe",
   "validate",
+  "restriction",
 ] as const
 
-const DOMAIN_OPTIONAL_FIELDS = [
-  "applicationId",
-  "composeId",
-  "serviceName",
-  "path",
-  "port",
-  "https",
-  "certificateType",
-  "domainType",
-] as const
+const DOMAIN_SHARED_FIELDS = ["serviceName", "path", "port", "https", "certificateType", "domainType"] as const
+
+// A domain keeps the service it was created on: domain.update has no applicationId or composeId.
+const DOMAIN_CREATE_OPTIONAL_FIELDS = [...DOMAIN_SHARED_FIELDS, "applicationId", "composeId"] as const
 
 // `enabled` is accepted by domain.update only — domain.create has no such field.
-const DOMAIN_UPDATE_OPTIONAL_FIELDS = [...DOMAIN_OPTIONAL_FIELDS, "enabled"] as const
+const DOMAIN_UPDATE_OPTIONAL_FIELDS = [...DOMAIN_SHARED_FIELDS, "enabled"] as const
 
 type DomainArgs = {
   action: (typeof ACTIONS)[number]
@@ -64,7 +59,7 @@ export function buildDomainProgram(
       client
         .post<DokployDomain>("domain.create", {
           host: args.host!,
-          ...pickDefined(args, DOMAIN_OPTIONAL_FIELDS),
+          ...pickDefined(args, DOMAIN_CREATE_OPTIONAL_FIELDS),
         })
         .map((domain) => `# Domain Created\n\n${formatDomain(domain)}`),
     )
@@ -126,6 +121,11 @@ export function buildDomainProgram(
         } satisfies RequestBody<"domain-validateDomain">)
         .map((result) => `# DNS Validation: ${args.domain}\n\n\`\`\`json\n${JSON.stringify(result, null, 2)}\n\`\`\``),
     )
+    .case("restriction", () =>
+      client
+        .get<unknown>("domain.restriction")
+        .map((rule) => jsonSection("Domain Restriction", rule, "This API key's role may use any domain.")),
+    )
     .exhaustive()
 }
 
@@ -133,7 +133,7 @@ export function registerDomainTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_domain",
     description:
-      "Manage domains. create: host+applicationId|composeId(+serviceName for compose). list: applicationId|composeId. get: domainId. update: domainId+host (include composeId+serviceName for compose domains). delete: domainId. toggleEnable: domainId — flips the enable flag blind; prefer update with enabled:true|false when you need a known end state. generate: appName. canGenerateTraefikMe: serverId?. validate: domain, serverId? (checks DNS against that server's IPs; omit for the Dokploy host).",
+      "Manage domains. create: host+applicationId|composeId(+serviceName for compose). list: applicationId|composeId. get: domainId. update: domainId+host (+serviceName for compose domains; a domain can't move to another service). delete: domainId. toggleEnable: domainId — flips the enable flag blind; prefer update with enabled:true|false when you need a known end state. generate: appName. canGenerateTraefikMe: serverId?. validate: domain, serverId? (checks DNS against that server's IPs; omit for the Dokploy host). restriction: no params — the host patterns this API key's role is limited to, and whether HTTPS is required.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       domainId: z.string().optional(),

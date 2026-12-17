@@ -111,23 +111,10 @@ describe("dokploy_ssh_key update", () => {
 })
 
 describe("dokploy_ssh_key generate", () => {
-  it("defaults type to ed25519 and includes organizationId", async () => {
-    getOrganizationIdMock.mockReturnValue(IO.succeed("org-xyz"))
-    postMock.mockReturnValueOnce(IO.succeed({ sshKeyId: "k1", name: "gen" }))
-    await tool.execute({ action: "generate" })
-    expect(postMock).toHaveBeenCalledWith("sshKey.generate", {
-      type: "ed25519",
-      organizationId: "org-xyz",
-    })
-  })
-
-  it("respects explicit type", async () => {
-    getOrganizationIdMock.mockReturnValue(IO.succeed("org-xyz"))
-    postMock.mockReturnValueOnce(IO.succeed({ sshKeyId: "k1", name: "gen" }))
-    await tool.execute({ action: "generate", type: "rsa" })
-    expect(postMock).toHaveBeenCalledWith("sshKey.generate", {
-      type: "rsa",
-      organizationId: "org-xyz",
-    })
+  it.each([undefined, "ed25519", "rsa"])("posts only the type (%s), with no organization lookup", async (type) => {
+    postMock.mockReturnValueOnce(IO.succeed({ publicKey: "ssh-ed25519 AAAA" }))
+    await tool.execute({ action: "generate", type })
+    expect(postMock).toHaveBeenCalledWith("sshKey.generate", { type: type ?? "ed25519" })
+    expect(getOrganizationIdMock).not.toHaveBeenCalled()
   })
 })

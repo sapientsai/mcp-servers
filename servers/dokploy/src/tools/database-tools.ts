@@ -9,7 +9,17 @@ import type { RequestBody } from "../generated"
 import type { DatabaseType, DokployDatabase } from "../types"
 import { DB_ID_FIELDS, DB_TYPES } from "../types"
 import { formatDatabase, formatDatabaseList } from "../utils/formatters"
-import { formatEnvMutation, listEnvKeys, mergeEnv, pickDefined, unwrapSearch, withSearchTotal } from "./tool-utils"
+import type { LogDriver, ResourceLimits } from "./tool-utils"
+import {
+  formatEnvMutation,
+  listEnvKeys,
+  LOG_DRIVER_SCHEMA,
+  mergeEnv,
+  pickDefined,
+  resourceLimits,
+  unwrapSearch,
+  withSearchTotal,
+} from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = [
@@ -43,13 +53,10 @@ const SEARCH_QUERY_FIELDS = [
   "offset",
 ] as const
 
-const CREATE_FIELDS = [
+const SHARED_CREATE_FIELDS = [
   "name",
   "environmentId",
-  "databaseName",
-  "databaseUser",
   "databasePassword",
-  "databaseRootPassword",
   "dockerImage",
   "description",
   "serverId",
@@ -69,7 +76,17 @@ const LIBSQL_CREATE_FIELDS = [
   "serverId",
 ] as const
 
-const UPDATE_FIELDS = ["name", "description", "dockerImage", "command", "memoryLimit", "cpuLimit"] as const
+// Dokploy drops a field the engine doesn't have without an error, so each engine lists its own.
+const CREATE_FIELDS = {
+  postgres: [...SHARED_CREATE_FIELDS, "databaseName", "databaseUser"],
+  mysql: [...SHARED_CREATE_FIELDS, "databaseName", "databaseUser", "databaseRootPassword"],
+  mariadb: [...SHARED_CREATE_FIELDS, "databaseName", "databaseUser", "databaseRootPassword"],
+  mongo: [...SHARED_CREATE_FIELDS, "databaseUser"],
+  redis: SHARED_CREATE_FIELDS,
+  libsql: LIBSQL_CREATE_FIELDS,
+} as const satisfies Record<DatabaseType, ReadonlyArray<string>>
+
+const UPDATE_FIELDS = ["name", "description", "dockerImage", "command", "logDriverSwarm"] as const
 
 type DatabaseArgs = {
   action: (typeof ACTIONS)[number]
@@ -87,6 +104,8 @@ type DatabaseArgs = {
   command?: string
   memoryLimit?: number
   cpuLimit?: number
+  shmSize?: ResourceLimits["shmSize"]
+  logDriverSwarm?: LogDriver
   targetEnvironmentId?: string
   appName?: string
   applicationStatus?: "idle" | "running" | "done" | "error"
@@ -116,11 +135,10 @@ export function buildDatabaseProgram(
   const { dbType } = args
   return Match(args.action)
     .case("create", () => {
-      const fields = dbType === "libsql" ? LIBSQL_CREATE_FIELDS : CREATE_FIELDS
-      const body =
-        dbType === "libsql"
-          ? { enableNamespaces: args.enableNamespaces ?? false, ...pickDefined(args, fields) }
-          : pickDefined(args, fields)
+      const body = {
+        ...(dbType === "libsql" && { enableNamespaces: args.enableNamespaces ?? false }),
+        ...pickDefined(args, CREATE_FIELDS[dbType]),
+      }
       return client
         .post<DokployDatabase>(`${dbType}.create`, body)
         .map((db) => `# Database Created\n\n${formatDatabase(db, dbType)}`)
@@ -131,7 +149,14 @@ export function buildDatabaseProgram(
         .map((db) => `# Database Details\n\n${formatDatabase(db, dbType)}`),
     )
     .case("update", () => {
-      const body = { ...dbBody(dbType, args.databaseId!), ...pickDefined(args, UPDATE_FIELDS) }
+      // Dokploy drops an unknown field without an error, so say so here instead.
+      if (dbType === "libsql" && args.shmSize !== undefined)
+        return IO.fail<ApiError>(ValidationError("libsql has no shmSize setting"))
+      const body = {
+        ...dbBody(dbType, args.databaseId!),
+        ...pickDefined(args, UPDATE_FIELDS),
+        ...resourceLimits(args),
+      }
       return client
         .post<unknown>(`${dbType}.update`, body as RequestBody<"postgres-update">)
         .map(() => `Database ${args.databaseId} (${dbType}) updated.`)
@@ -283,8 +308,18 @@ export function registerDatabaseTools(server: ToolServer) {
       description: z.string().optional(),
       serverId: z.string().optional(),
       command: z.string().optional(),
-      memoryLimit: z.number().optional(),
-      cpuLimit: z.number().optional(),
+      memoryLimit: z.number().int().optional().describe("Bytes, e.g. 1073741824 for 1 GB"),
+      cpuLimit: z.number().int().optional().describe("Nano-CPUs, e.g. 2000000000 for 2 CPUs"),
+      shmSize: z
+        .number()
+        .int()
+        .positive()
+        .nullable()
+        .optional()
+        .describe("update: /dev/shm in bytes; null clears it. Not for libsql"),
+      logDriverSwarm: LOG_DRIVER_SCHEMA.optional().describe(
+        "update: Docker log driver, e.g. {Name:'json-file',Options:{'max-size':'10m'}}; null clears it",
+      ),
       targetEnvironmentId: z.string().optional(),
       appName: z.string().optional(),
       applicationStatus: z.enum(["idle", "running", "done", "error"]).optional(),

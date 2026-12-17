@@ -72,6 +72,6 @@ jobs:
           echo "$INIT" | grep -q '"name":"dokploy-mcp-server"' || { echo "initialize failed: $INIT"; docker logs smoke; exit 1; }
           TOOLS=$(curl -s -X POST http://127.0.0.1:3000/mcp "${HDR[@]}" -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
             | grep -o '"name":"dokploy_[a-z_]*"' | wc -l)
-          [ "$TOOLS" -eq 27 ] || { echo "expected 27 dokploy_* tools, got $TOOLS"; docker logs smoke; exit 1; }
+          [ "$TOOLS" -eq 30 ] || { echo "expected 30 dokploy_* tools, got $TOOLS"; docker logs smoke; exit 1; }
           echo "container serves MCP: health ok, initialize ok, $TOOLS dokploy_* tools"
           docker rm -f smoke

@@ -30,6 +30,8 @@ type DbArgs = {
   command?: string
   memoryLimit?: number
   cpuLimit?: number
+  shmSize?: number | null
+  logDriverSwarm?: { Name: string; Options?: Record<string, string> } | null
   targetEnvironmentId?: string
   appName?: string
   applicationStatus?: string
@@ -115,8 +117,20 @@ describe("dokploy_database dispatch across DB types", () => {
     expect(postMock).toHaveBeenCalledWith(`${dbType}.update`, {
       [DB_ID_FIELDS[dbType]]: "db1",
       name: "new-name",
-      memoryLimit: 1024,
+      memoryLimit: "1024",
     })
+  })
+
+  it.each(DB_TYPES.filter((t) => t !== "libsql"))("update (%s) sends shmSize as text", async (dbType) => {
+    await tool.execute({ action: "update", dbType, databaseId: "db1", shmSize: 67108864 })
+    expect(postMock).toHaveBeenCalledWith(`${dbType}.update`, { [DB_ID_FIELDS[dbType]]: "db1", shmSize: "67108864" })
+  })
+
+  it("update refuses shmSize for libsql, which Dokploy would drop silently", async () => {
+    await expect(
+      tool.execute({ action: "update", dbType: "libsql", databaseId: "db1", shmSize: 67108864 }),
+    ).rejects.toThrow(/libsql has no shmSize/)
+    expect(postMock).not.toHaveBeenCalled()
   })
 
   it.each(DB_TYPES)("move (%s) sends targetEnvironmentId", async (dbType) => {
