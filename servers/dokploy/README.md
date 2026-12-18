@@ -102,6 +102,8 @@ If your workflow needs any of those, use the official server, or run both.
 
 ## Installation
 
+Needs Node.js 24 or later, and a Dokploy API key (in Dokploy, Settings → Profile → API/CLI Keys; a member sees that card only with the "Access to API/CLI" permission). The key acts as the user who made it, so some actions, such as `infrastructureHealth`, need an owner's or admin's key.
+
 ### Claude Desktop / Claude Code
 
 Add to your MCP configuration:
@@ -159,13 +161,13 @@ No image is published any more. The images already on `ghcr.io/sapientsai/dokplo
 
 ## Environment Variables
 
-| Variable          | Required | Default   | Description                              |
-| ----------------- | -------- | --------- | ---------------------------------------- |
-| `DOKPLOY_URL`     | Yes      | -         | Your Dokploy instance URL                |
-| `DOKPLOY_API_KEY` | Yes      | -         | API key from Dokploy Settings > API Keys |
-| `TRANSPORT_TYPE`  | No       | `stdio`   | Transport mode: `stdio` or `httpStream`  |
-| `PORT`            | No       | `3000`    | HTTP port (httpStream mode only)         |
-| `HOST`            | No       | `0.0.0.0` | HTTP host (httpStream mode only)         |
+| Variable          | Required | Default   | Description                                    |
+| ----------------- | -------- | --------- | ---------------------------------------------- |
+| `DOKPLOY_URL`     | Yes      | -         | Your Dokploy instance URL                      |
+| `DOKPLOY_API_KEY` | Yes      | -         | API key from Settings → Profile → API/CLI Keys |
+| `TRANSPORT_TYPE`  | No       | `stdio`   | Transport mode: `stdio` or `httpStream`        |
+| `PORT`            | No       | `3000`    | HTTP port (httpStream mode only)               |
+| `HOST`            | No       | `0.0.0.0` | HTTP host (httpStream mode only)               |
 
 ## Tools (31)
 
@@ -511,6 +513,43 @@ System settings. `clean` uses `cleanType` — server-scoped: `all | images | vol
 
 ```
 "What containers are running?" → dokploy_docker { action: "getContainers" }
+```
+
+### Build an application from a GitLab repo
+
+```
+"Build the web app from our GitLab repo"
+→ dokploy_git_provider { action: "list" }                                          # providerId
+→ dokploy_git_provider { action: "repositories", providerType: "gitlab", providerId: "gl-1", q: "web" }
+→ dokploy_application { action: "setSource", applicationId: "app-123", sourceType: "gitlab",
+    owner: "team", repository: "web", branch: "main", providerId: "gl-1",
+    gitlabProjectId: 42, gitlabPathNamespace: "team/web" }
+→ dokploy_application { action: "deploy", applicationId: "app-123" }
+```
+
+### Deploy a ready-made service
+
+```
+"Set up Plausible analytics"
+→ dokploy_compose { action: "templates", q: "plausible" }
+→ dokploy_compose { action: "deployTemplate", templateId: "plausible", environmentId: "env-1" }   # composeId
+→ dokploy_compose { action: "deploy", composeId: "cmp-9" }
+```
+
+### Roll back a bad deploy
+
+```
+"Roll the web app back to the last good deploy"
+→ dokploy_deployment { action: "list", applicationId: "app-123" }                  # Rollback ID
+→ dokploy_deployment { action: "rollback", rollbackId: "rb-7" }
+```
+
+Rollbacks exist only for deploys made after `dokploy_application` `update` set `rollbackActive: true` and a `rollbackRegistryId`.
+
+### Read a database's logs
+
+```
+"Why is postgres restarting?" → dokploy_database { action: "readLogs", dbType: "postgres", databaseId: "db-456", since: "1h" }
 ```
 
 ## Development

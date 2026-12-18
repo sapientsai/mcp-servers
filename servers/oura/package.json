@@ -49,11 +49,11 @@
     "dotenv": "^18.0.10",
     "functype": "^2.6.0",
     "functype-log": "^2.6.0",
-    "somamcp": "^2.15.0",
+    "somamcp": "^2.17.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "ts-builds": "^5.0.0",
     "tsdown": "^0.23.10"
   },
