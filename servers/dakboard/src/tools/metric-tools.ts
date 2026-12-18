@@ -2,7 +2,7 @@ import type { Either } from "functype/either"
 import { UserError } from "somamcp"
 
 import { MetricName } from "../brands"
-import type { CreateDataPointParams, DeleteDataPointsParams } from "../types"
+import type { CreateDataPointParams, DakboardTime, DeleteDataPointsParams } from "../types"
 import { formatMetricDetail, formatMetricList } from "../utils/formatters"
 import { withClient } from "./with-client"
 
@@ -45,7 +45,7 @@ export const deleteMetric = (params: { metric_name: string }): Promise<Either<Us
 
 export const deleteMetricDataPoints = (params: {
   metric_name: string
-  timestamp: string
+  timestamp: DakboardTime
 }): Promise<Either<UserError, string>> =>
   withClient(async (client) => {
     const deleteParams: DeleteDataPointsParams = { timestamp: params.timestamp }

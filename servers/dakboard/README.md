@@ -82,7 +82,7 @@ export DAKBOARD_API_KEY=your_api_key
 | --------------------------- | ------------------------------------------ |
 | `list_metrics`              | List all custom metrics                    |
 | `get_metric`                | Get a metric with its data points          |
-| `create_metric_data_points` | Create data points for a metric            |
+| `create_metric_data_points` | Add up to 100 data points to a metric      |
 | `delete_metric`             | Delete a metric and all its data points    |
 | `delete_metric_data_points` | Delete data points at a specific timestamp |
 

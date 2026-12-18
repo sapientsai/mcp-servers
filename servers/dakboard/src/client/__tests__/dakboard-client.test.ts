@@ -125,6 +125,53 @@ describe("dakboard-client", () => {
     expect(options?.body).toContain("name=Updated")
   })
 
+  it("sends metric data points as a bare JSON array, as DAKboard's API takes them", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("[]", { status: 201 }))
+
+    const client = getDakboardClient().orThrow()
+    const { MetricName } = await import("../../brands")
+    const points = [{ value: 72, timestamp: "2026-12-17 10:00:00", expires: 1798761600 }, { value: "ok" }]
+    await client.createMetricDataPoints(MetricName("temperature"), points)
+
+    const [url, options] = fetchSpy.mock.calls[0]
+    expect(String(url)).toContain("/metrics/temperature?")
+    expect(options?.method).toBe("POST")
+    expect((options?.headers as Record<string, string>)["Content-Type"]).toBe("application/json")
+    expect(JSON.parse(String(options?.body))).toEqual(points)
+    expect(String(options?.body)).not.toContain("[object Object]")
+  })
+
+  it("sends a JSON Content-Type on DELETE even with no body", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("", { status: 200 }))
+
+    const client = getDakboardClient().orThrow()
+    const { MetricName } = await import("../../brands")
+    await client.deleteMetric(MetricName("temperature"))
+    await client.deleteMetricDataPoints(MetricName("temperature"), { timestamp: 1672531260 })
+
+    const [[, whole], [, one]] = fetchSpy.mock.calls
+    expect(whole?.method).toBe("DELETE")
+    expect((whole?.headers as Record<string, string>)["Content-Type"]).toBe("application/json")
+    expect(whole?.body).toBeUndefined()
+    expect(JSON.parse(String(one?.body))).toEqual({ timestamp: 1672531260 })
+  })
+
+  it("refuses to form-encode an object rather than send [object Object]", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }))
+
+    const client = getDakboardClient().orThrow()
+    const { ScreenId } = await import("../../brands")
+    const result = await client.updateScreen(ScreenId("1"), { name: { nested: true } } as never)
+
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(
+      result.fold(
+        (error) => error.message,
+        () => "",
+      ),
+    ).toContain("name is an object")
+  })
+
   it("should include api_key as query parameter", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("[]", { status: 200 }))
 

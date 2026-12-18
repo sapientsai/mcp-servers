@@ -144,12 +144,15 @@ export type DakboardDataPoint = {
   expires?: string
 }
 
+/** DAKboard takes a time as text ("2023-01-01 00:00:00") or as Unix seconds. */
+export type DakboardTime = string | number
+
 export type CreateDataPointParams = {
-  timestamp?: string
+  timestamp?: DakboardTime
   value: string | number
-  expires?: string
+  expires?: DakboardTime
 }
 
 export type DeleteDataPointsParams = {
-  timestamp: string
+  timestamp: DakboardTime
 }
