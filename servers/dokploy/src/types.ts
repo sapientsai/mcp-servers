@@ -69,6 +69,18 @@ export type DokployApplication = {
   buildSecrets?: string | null
   createEnvFile?: boolean
   domains?: ReadonlyArray<DokployDomain>
+  gitlabOwner?: string | null
+  gitlabRepository?: string | null
+  gitlabBranch?: string | null
+  bitbucketOwner?: string | null
+  bitbucketRepository?: string | null
+  bitbucketBranch?: string | null
+  giteaOwner?: string | null
+  giteaRepository?: string | null
+  giteaBranch?: string | null
+  rollbackActive?: boolean | null
+  ports?: ReadonlyArray<DokployPort>
+  security?: ReadonlyArray<Pick<DokploySecurity, "securityId" | "username">>
 }
 
 export type DokployCompose = {
@@ -102,6 +114,7 @@ export type DokployDeployment = {
   applicationId?: string
   composeId?: string
   serverId?: string
+  rollbackId?: string | null
   createdAt?: string
 }
 

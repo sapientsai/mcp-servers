@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A comprehensive MCP (Model Context Protocol) server for [Dokploy](https://dokploy.com/) - the open-source, self-hosted PaaS. Provides **30 tools** (one per category, using action enums) for managing deployments, applications, databases, domains, and servers through AI assistants.
+A comprehensive MCP (Model Context Protocol) server for [Dokploy](https://dokploy.com/) - the open-source, self-hosted PaaS. Provides **31 tools** (one per category, using action enums) for managing deployments, applications, databases, domains, and servers through AI assistants.
 
 Built with **somamcp** (Node entry `somamcp/node`), **ts-builds**, and **Zod**. Supports stdio (default for npx/CLI) and httpStream (for Docker/remote) transports.
 
@@ -59,9 +59,11 @@ src/
 │   ├── types.ts                     # ToolServer — narrowed SomaServerInstance
 │   ├── tool-utils.ts                # pickDefined, env merge/mask helpers, jsonSection
 │   ├── project-tools.ts             # 1 tool (7 actions) - CRUD + duplicate + reassign
-│   ├── application-tools.ts         # 1 tool (28 actions) - full app lifecycle + search + nginx quickstart + high availability
-│   ├── compose-tools.ts             # 1 tool (21 actions) - Docker Compose management + search
-│   ├── deployment-tools.ts          # 1 tool (5 actions) - list, queueList, killProcess, readLogs, remove
+│   ├── application-tools.ts         # 1 tool (31 actions) - full app lifecycle + search + nginx quickstart + high availability + source
+│   ├── compose-tools.ts             # 1 tool (27 actions) - Docker Compose management + search + source + templates
+│   ├── git-provider-tools.ts        # 1 tool (5 actions)  - connected git providers, their repos and branches
+│   ├── git-source.ts                # setSource's shared names → each provider's fields
+│   ├── deployment-tools.ts          # 1 tool (7 actions) - list, queueList, killProcess, readLogs, remove, rollback, removeRollback
 │   ├── docker-tools.ts              # 1 tool (17 actions) - containers, container files, events, health, disk usage
 │   ├── docker-volume-tools.ts       # 1 tool (8 actions) - volumes + files inside them
 │   ├── docker-image-tools.ts        # 1 tool (3 actions) - image inventory
@@ -71,19 +73,19 @@ src/
 │   ├── vault-provider-tools.ts      # 1 tool (7 actions) - external secret managers; names never values
 │   ├── domain-tools.ts              # 1 tool (10 actions) - domain/DNS management
 │   ├── redirects-tools.ts           # 1 tool (4 actions) - URL redirect rules on applications
-│   ├── server-tools.ts              # 1 tool (10 actions) - remote server management + services on a server
+│   ├── server-tools.ts              # 1 tool (14 actions) - remote server management + services on a server + Swarm views
 │   ├── server-security-tools.ts     # 1 tool (12 actions) - fail2ban, SSH settings, ports, sessions
 │   ├── telemetry-provider-tools.ts  # 1 tool (10 actions) - ship logs/metrics out; never echoes credentials
 │   ├── sandbox-tools.ts             # 1 tool (11 actions) - short-lived containers: exec + files
-│   ├── settings-tools.ts            # 1 tool (11 actions) - health, version, cleanup, reload, Traefik, certificate conflicts, panel port
-│   ├── database-tools.ts            # 1 tool (17 actions) - unified DB management + search
+│   ├── settings-tools.ts            # 1 tool (12 actions) - health, version, cleanup, reload, Traefik, certificate conflicts, panel port, infrastructure health
+│   ├── database-tools.ts            # 1 tool (18 actions) - unified DB management + search + logs
 │   ├── backup-tools.ts              # 1 tool (8 actions) - DB backup scheduling/triggers
 │   ├── volume-backup-tools.ts       # 1 tool (6 actions) - volume-level backup schedules
 │   ├── preview-deployment-tools.ts  # 1 tool (4 actions) - PR/branch preview deploys
 │   ├── schedule-tools.ts            # 1 tool (6 actions) - cron on app/compose/server/dokploy
 │   ├── audit-log-tools.ts           # 1 tool (1 action)  - audit log query with filters
 │   ├── environment-tools.ts         # 1 tool (6 actions) - project environments
-│   ├── infrastructure-tools.ts      # 1 tool (8 actions) - ports, certs, basic auth
+│   ├── infrastructure-tools.ts      # 1 tool (11 actions) - ports, certs, basic auth
 │   ├── mounts-tools.ts              # 1 tool (7 actions) - volume / bind / file mounts
 │   ├── ssh-key-tools.ts             # 1 tool (6 actions) - SSH key management
 │   ├── registry-tools.ts            # 1 tool (7 actions) - container registries
@@ -126,7 +128,7 @@ src/
 
 ## Key Files
 
-- `src/index.ts` - Server entry point, registers all 30 tool modules
+- `src/index.ts` - Server entry point, registers all 31 tool modules
 - `src/bin.ts` - CLI entry point (`npx dokploy-mcp-server`)
 - `src/client/dokploy-client.ts` - Dokploy API client with GET/POST
 - `src/types.ts` - All TypeScript types + `DB_TYPES` / `DB_ID_FIELDS` constants

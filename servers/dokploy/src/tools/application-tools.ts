@@ -1,3 +1,4 @@
+import type { Wire } from "functype"
 import { IO, Match } from "functype"
 import { z } from "zod"
 
@@ -8,6 +9,15 @@ import { formatApiError, ValidationError } from "../client/errors"
 import type { RequestBody } from "../generated"
 import type { DokployApplication } from "../types"
 import { formatApplication, formatApplicationList } from "../utils/formatters"
+import type { GitSource, GitSourceArgs } from "./git-source"
+import {
+  describeSource,
+  GIT_SOURCE_PARAMS,
+  GIT_SOURCES,
+  SOURCE_REQUIRED,
+  sourceFields,
+  withProviderId,
+} from "./git-source"
 import type { LogDriver, ResourceLimits } from "./tool-utils"
 import {
   formatEnvMutation,
@@ -53,6 +63,9 @@ const ACTIONS = [
   "highAvailabilityReplicas",
   "setHighAvailability",
   "rebalanceHighAvailability",
+  "setSource",
+  "disconnectSource",
+  "clearDeployments",
 ] as const
 
 const SEARCH_QUERY_FIELDS = [
@@ -95,9 +108,11 @@ const UPDATE_FIELDS = [
   "networkIds",
   "detachDokployNetwork",
   "logDriverSwarm",
+  "rollbackActive",
+  "rollbackRegistryId",
 ] as const
 
-type ApplicationArgs = {
+type ApplicationArgs = GitSourceArgs & {
   action: (typeof ACTIONS)[number]
   applicationId?: string
   name?: string
@@ -117,13 +132,13 @@ type ApplicationArgs = {
   replicas?: number
   autoDeploy?: boolean
   appName?: string
-  sourceType?: "github" | "git" | "docker"
-  repository?: string
-  owner?: string
-  branch?: string
-  customGitUrl?: string
+  sourceType?: GitSource | "docker"
   customGitBranch?: string
-  githubId?: string
+  registryUsername?: string
+  registryPassword?: string
+  registryUrl?: string
+  rollbackActive?: boolean
+  rollbackRegistryId?: Wire<string | null>
   networkIds?: ReadonlyArray<string>
   detachDokployNetwork?: boolean
   env?: string
@@ -415,14 +430,80 @@ export function buildApplicationProgram(
           .map(() => `Replicas of application ${args.applicationId} are being spread across nodes again.`),
       ),
     )
+    .case("setSource", () => setSource(client, args))
+    .case("disconnectSource", () =>
+      withArgs(args, ["applicationId"], () =>
+        client.get<DokployApplication>("application.one", { applicationId: args.applicationId! }).flatMap((stored) =>
+          stored.sourceType === "docker" || stored.sourceType === "drop"
+            ? IO.fail<ApiError>(
+                ValidationError(
+                  `Application ${args.applicationId} builds from ${stored.sourceType === "docker" ? "a Docker image" : "an uploaded file"}, not a git provider. Dokploy's disconnect would switch it to an empty GitHub source, so nothing was changed.`,
+                ),
+              )
+            : client
+                .post<unknown>("application.disconnectGitProvider", {
+                  applicationId: args.applicationId!,
+                } satisfies RequestBody<"application-disconnectGitProvider">)
+                .map(
+                  () =>
+                    `Application ${args.applicationId} no longer builds from a git provider. Dokploy left its source as GitHub with no repository, so run setSource before the next deploy.`,
+                ),
+        ),
+      ),
+    )
+    .case("clearDeployments", () =>
+      withArgs(args, ["applicationId"], () =>
+        client
+          .post<unknown>("application.clearDeployments", {
+            applicationId: args.applicationId!,
+          } satisfies RequestBody<"application-clearDeployments">)
+          .map(() => `Deployment logs of application ${args.applicationId} deleted. The deployment records stay.`),
+      ),
+    )
     .exhaustive()
+}
+
+/**
+ * Points an application at a git provider or a Docker image. application.update
+ * takes a partial body and runs the same provider access check as Dokploy's
+ * save*Provider routes, which each require every field of their provider.
+ */
+function setSource(client: Pick<DokployClient, "post">, input: ApplicationArgs): IO<never, ApiError, string> {
+  const args = withProviderId(input)
+  const source = args.sourceType
+  if (source === undefined) return IO.fail<ApiError>(ValidationError("setSource requires sourceType"))
+  if (source === "docker")
+    return withArgs(args, ["applicationId", "dockerImage"], () =>
+      client
+        .post<unknown>("application.update", {
+          applicationId: args.applicationId!,
+          sourceType: "docker",
+          dockerImage: args.dockerImage!,
+          // Sent even when left out, so moving to a public image drops the old image's login.
+          username: args.registryUsername ?? null,
+          password: args.registryPassword ?? null,
+          registryUrl: args.registryUrl ?? null,
+        } as RequestBody<"application-update">)
+        .map(() => `Application ${args.applicationId} now builds from image ${args.dockerImage}.`),
+    )
+  return withArgs(args, ["applicationId", ...SOURCE_REQUIRED[source]], () =>
+    client
+      .post<unknown>("application.update", {
+        applicationId: args.applicationId!,
+        ...sourceFields(source, args, "application"),
+      } as RequestBody<"application-update">)
+      .map(
+        () =>
+          `Application ${args.applicationId} now builds from ${source} ${describeSource(source, args)}. Deploy it to build the new source.`,
+      ),
+  )
 }
 
 export function registerApplicationTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_application",
     description:
-      "Manage applications. create: name+environmentId. get: applicationId (returns metadata + masked env summary — never values). update: applicationId+fields (supports sourceType, repository, owner, branch, customGitUrl, customGitBranch, githubId, dockerImage, networkIds, detachDokployNetwork, memoryLimit, cpuLimit, shmSize, logDriverSwarm, etc.). move: applicationId+targetEnvironmentId. deploy: applicationId, redeploy? (note: first deploy on new services may fail — retry immediately). start/stop/delete/markRunning/refreshToken/cleanQueues/killBuild/cancelDeployment: applicationId. reload: applicationId+appName. saveEnvironment: applicationId, env? (KEY=VALUE pairs, full replace; omit to keep the stored env). setEnvVars: applicationId + set? (KEY=VALUE pairs to upsert) + unset? (KEY names to remove) — read-modify-write inside the server; result is a masked confirmation with changed key names only. saveEnvironment and setEnvVars keep the stored buildArgs, buildSecrets and createEnvFile unless you pass them. getEnvKeys: applicationId — returns just the KEY names (no values). getEnvValuesUnsafe: applicationId — UNSAFE escape hatch that returns full KEY=VALUE pairs (use only when you need actual values; output goes to the tool transcript and any retained logs). saveBuildType: applicationId + any of buildType, dockerfile, dockerContextPath, dockerBuildStage, publishDirectory, herokuVersion, railpackVersion, isStaticSpa; the rest keep their stored values. traefikConfig: applicationId, traefikConfig? (omit to read). readMonitoring: appName. readLogs: applicationId, tail? (default 100), since? ('all' or duration like '1h'), search? (substring filter). search: any of q|name|appName|description|repository|owner|dockerImage|projectId|environmentId + limit/offset. deployNginxQuickstart: environmentId, serverId? — creates and deploys a \"Hello World\" nginx demo app on a generated traefik.me domain (Dokploy's onboarding smoke test). High availability (Swarm, v0.31.12+): highAvailabilityStatus (applicationId, workersOnly? — what is enabled, and which checks block enabling it), highAvailabilityReplicas (applicationId — where each replica runs), setHighAvailability (applicationId+enabled, workersOnly? defaults to false on every call), rebalanceHighAvailability (applicationId). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
+      "Manage applications. create: name+environmentId. get: applicationId (returns metadata + masked env summary — never values). update: applicationId+fields (supports sourceType, repository, owner, branch, customGitUrl, customGitBranch, githubId, dockerImage, networkIds, detachDokployNetwork, memoryLimit, cpuLimit, shmSize, logDriverSwarm, etc.). move: applicationId+targetEnvironmentId. deploy: applicationId, redeploy? (note: first deploy on new services may fail — retry immediately). start/stop/delete/markRunning/refreshToken/cleanQueues/killBuild/cancelDeployment: applicationId. reload: applicationId+appName. saveEnvironment: applicationId, env? (KEY=VALUE pairs, full replace; omit to keep the stored env). setEnvVars: applicationId + set? (KEY=VALUE pairs to upsert) + unset? (KEY names to remove) — read-modify-write inside the server; result is a masked confirmation with changed key names only. saveEnvironment and setEnvVars keep the stored buildArgs, buildSecrets and createEnvFile unless you pass them. getEnvKeys: applicationId — returns just the KEY names (no values). getEnvValuesUnsafe: applicationId — UNSAFE escape hatch that returns full KEY=VALUE pairs (use only when you need actual values; output goes to the tool transcript and any retained logs). saveBuildType: applicationId + any of buildType, dockerfile, dockerContextPath, dockerBuildStage, publishDirectory, herokuVersion, railpackVersion, isStaticSpa; the rest keep their stored values. traefikConfig: applicationId, traefikConfig? (omit to read). readMonitoring: appName. readLogs: applicationId, tail? (default 100), since? ('all' or duration like '1h'), search? (substring filter). search: any of q|name|appName|description|repository|owner|dockerImage|projectId|environmentId + limit/offset. deployNginxQuickstart: environmentId, serverId? — creates and deploys a \"Hello World\" nginx demo app on a generated traefik.me domain (Dokploy's onboarding smoke test). High availability (Swarm, v0.31.12+): highAvailabilityStatus (applicationId, workersOnly? — what is enabled, and which checks block enabling it), highAvailabilityReplicas (applicationId — where each replica runs), setHighAvailability (applicationId+enabled, workersOnly? defaults to false on every call), rebalanceHighAvailability (applicationId). setSource: applicationId+sourceType, then for github|gitlab|bitbucket|gitea owner+repository+branch+providerId (gitlab also gitlabProjectId+gitlabPathNamespace; find all of these with dokploy_git_provider), for git customGitUrl+branch (customGitSSHKeyId? for a private repo), for docker dockerImage (registryUsername?/registryPassword?/registryUrl? for a private image; leaving them out clears a stored login); buildPath?, watchPaths?, enableSubmodules?, triggerType? (github). Takes effect on the next deploy. disconnectSource: applicationId — clears every git provider field and leaves sourceType github with no repository, so run setSource before the next deploy; refused for a Docker image or uploaded source. clearDeployments: applicationId — deletes every deployment log file of the application, the latest one too; the deployment records stay. Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       applicationId: z.string().optional(),
@@ -446,14 +527,30 @@ export function registerApplicationTools(server: ToolServer) {
       autoDeploy: z.boolean().optional(),
       appName: z.string().optional(),
       sourceType: z
-        .enum(["github", "git", "docker"])
+        .enum([...GIT_SOURCES, "docker"])
         .optional()
         .describe(
-          "Source type. github → set repository+owner+branch (+githubId for private). git → set customGitUrl+customGitBranch. docker → set dockerImage. The API also supports gitlab/bitbucket/gitea/drop sources, but those need provider-specific fields not yet exposed by this tool.",
+          "setSource: github | gitlab | bitbucket | gitea | git | docker. update also takes it, but setSource maps the provider's fields for you.",
         ),
-      repository: z.string().optional().describe("GitHub repository name"),
-      owner: z.string().optional().describe("GitHub org/user"),
+      repository: z.string().optional().describe("Repository name"),
+      owner: z.string().optional().describe("Repository owner: user, org, group or workspace"),
       branch: z.string().optional().describe("Branch name"),
+      buildPath: z.string().optional().describe("setSource: folder in the repo to build from (default /)"),
+      ...GIT_SOURCE_PARAMS,
+      registryUsername: z.string().optional().describe("setSource docker: registry login for a private image"),
+      registryPassword: z.string().optional().describe("setSource docker: registry password; never echoed"),
+      registryUrl: z.string().optional().describe("setSource docker: registry host, if not Docker Hub"),
+      rollbackActive: z
+        .boolean()
+        .optional()
+        .describe(
+          "update: keep each build's image in rollbackRegistryId so dokploy_deployment rollback can return to it",
+        ),
+      rollbackRegistryId: z
+        .string()
+        .nullable()
+        .optional()
+        .describe("update: registry that holds rollback images (dokploy_registry)"),
       customGitUrl: z.string().optional().describe("Custom git repository URL (for sourceType: git)"),
       networkIds: z
         .array(z.string())

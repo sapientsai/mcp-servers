@@ -21,6 +21,7 @@ const ACTIONS = [
   "fixCertificateConflicts",
   "panelPortStatus",
   "setPanelPort",
+  "infrastructureHealth",
 ] as const
 
 const CLEAN_TYPES = [
@@ -75,6 +76,11 @@ export function buildSettingsProgram(
       client
         .get<unknown>("settings.health")
         .map((health) => `# Health\n\n\`\`\`json\n${JSON.stringify(health, null, 2)}\n\`\`\``),
+    )
+    .case("infrastructureHealth", () =>
+      client
+        .get<unknown>("settings.checkInfrastructureHealth")
+        .map((health) => jsonSection("Infrastructure health", health, "Dokploy returned no health report.")),
     )
     .case("version", () => client.get<string>("settings.getDokployVersion").map((v) => `Dokploy version: ${v}`))
     .case("ip", () => client.get<string>("settings.getIp").map((ip) => `Server IP: ${ip}`))
@@ -137,7 +143,7 @@ export function registerSettingsTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_settings",
     description:
-      "System settings. health: check status. version: get version. ip: get IP. clean: cleanType (all|images|volumes|stoppedContainers|dockerBuilder|dockerPrune|monitoring|deploymentQueue|sshPrivateKey), serverId? (only honored for docker-related clean types). reload: reloadTarget (server|traefik), serverId? (traefik only). traefikOverview: serverId? — version, state, and any running or failed update. updateTraefik: serverId? — moves an outdated Traefik to Dokploy's recommended version, and restarts it. certificateConflicts: serverId? — hosts whose old Let's Encrypt certificate hides the one configured now. fixCertificateConflicts: hosts (from certificateConflicts), serverId? — deletes those old certificates and restarts Traefik, which drops open connections. panelPortStatus. setPanelPort: enabled — open or close the panel's port 3000; closing needs a panel domain, and DOKPLOY_URL must use it. The panel may restart.",
+      "System settings. health: check status. version: get version. ip: get IP. clean: cleanType (all|images|volumes|stoppedContainers|dockerBuilder|dockerPrune|monitoring|deploymentQueue|sshPrivateKey), serverId? (only honored for docker-related clean types). reload: reloadTarget (server|traefik), serverId? (traefik only). traefikOverview: serverId? — version, state, and any running or failed update. updateTraefik: serverId? — moves an outdated Traefik to Dokploy's recommended version, and restarts it. certificateConflicts: serverId? — hosts whose old Let's Encrypt certificate hides the one configured now. fixCertificateConflicts: hosts (from certificateConflicts), serverId? — deletes those old certificates and restarts Traefik, which drops open connections. panelPortStatus. setPanelPort: enabled — open or close the panel's port 3000; closing needs a panel domain, and DOKPLOY_URL must use it. The panel may restart. infrastructureHealth: whether Dokploy's own Postgres and Traefik are healthy (owner or admin API keys only).",
     parameters: z.object({
       action: z.enum(ACTIONS),
       cleanType: z.enum(CLEAN_TYPES).optional(),

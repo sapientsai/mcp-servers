@@ -1,33 +1,40 @@
-import type { IO } from "functype"
-import { Match } from "functype"
+import { IO, Match } from "functype"
 import { z } from "zod"
 
 import type { DokployClient } from "../client/dokploy-client"
 import { getDokployClient, getOrganizationId } from "../client/dokploy-client"
 import type { ApiError } from "../client/errors"
-import { formatApiError } from "../client/errors"
+import { formatApiError, ValidationError } from "../client/errors"
 import type { RequestBody } from "../generated"
 import type { DokployCertificate, DokployPort, DokploySecurity } from "../types"
+import { pickDefined, saveWhole, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
 const ACTIONS = [
   "createPort",
+  "updatePort",
   "deletePort",
   "createAuth",
+  "updateAuth",
   "deleteAuth",
   "listCerts",
   "getCert",
   "createCert",
+  "updateCert",
   "removeCert",
 ] as const
+
+// Both updates replace the whole record, so what the caller leaves out is read back first.
+const PORT_FIELDS = ["publishedPort", "targetPort", "protocol", "publishMode"] as const
+const AUTH_FIELDS = ["username", "password"] as const
 
 type InfraArgs = {
   action: (typeof ACTIONS)[number]
   applicationId?: string
   publishedPort?: number
   targetPort?: number
-  protocol?: string
-  publishMode?: string
+  protocol?: "tcp" | "udp"
+  publishMode?: "ingress" | "host"
   portId?: string
   username?: string
   password?: string
@@ -57,6 +64,18 @@ export function buildInfrastructureProgram(
         })
         .map((port) => `Port mapping created: ${port.publishedPort} -> ${port.targetPort} (ID: ${port.portId})`),
     )
+    .case("updatePort", () =>
+      withArgs(args, ["portId"], () =>
+        saveWhole(client, args, { path: "port.one", params: { portId: args.portId! } }, PORT_FIELDS, (body) =>
+          client
+            .post<unknown>("port.update", { portId: args.portId!, ...body } as RequestBody<"port-update">)
+            .map(
+              () =>
+                `Port mapping ${args.portId} is now ${String(body.publishedPort)} -> ${String(body.targetPort)} (${String(body.protocol)}, ${String(body.publishMode)}).`,
+            ),
+        ),
+      ),
+    )
     .case("deletePort", () =>
       client
         .post<unknown>("port.delete", { portId: args.portId! } satisfies RequestBody<"port-delete">)
@@ -70,6 +89,26 @@ export function buildInfrastructureProgram(
           password: args.password!,
         })
         .map((security) => `Basic auth created for application ${args.applicationId} (ID: ${security.securityId})`),
+    )
+    .case("updateAuth", () =>
+      withArgs(args, ["securityId"], () =>
+        saveWhole(
+          client,
+          args,
+          { path: "security.one", params: { securityId: args.securityId! } },
+          AUTH_FIELDS,
+          (body) =>
+            client
+              .post<unknown>("security.update", {
+                securityId: args.securityId!,
+                username: String(body.username),
+                password: String(body.password),
+              } satisfies RequestBody<"security-update">)
+              .map(
+                () => `Basic auth ${args.securityId} updated for user ${String(body.username)}. Password not echoed.`,
+              ),
+        ),
+      ),
     )
     .case("deleteAuth", () =>
       client
@@ -108,6 +147,16 @@ export function buildInfrastructureProgram(
           .map((cert) => `Certificate "${cert.name}" created (ID: ${cert.certificateId}).`)
       }),
     )
+    .case("updateCert", () =>
+      withArgs(args, ["certificateId"], () => {
+        const fields = pickDefined(args, ["name", "certificateData", "privateKey"])
+        return Object.keys(fields).length === 0
+          ? IO.fail<ApiError>(ValidationError("updateCert needs at least one of name, certificateData, privateKey"))
+          : client
+              .post<unknown>("certificates.update", { certificateId: args.certificateId!, ...fields })
+              .map(() => `Certificate ${args.certificateId} updated (${Object.keys(fields).join(", ")}).`)
+      }),
+    )
     .case("removeCert", () =>
       client
         .post<unknown>("certificates.remove", {
@@ -122,14 +171,14 @@ export function registerInfrastructureTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_infrastructure",
     description:
-      "Manage ports, auth, certs. createPort: applicationId+publishedPort+targetPort, protocol? (tcp by default, or udp), publishMode? (ingress by default, or host). deletePort: portId. createAuth: applicationId+username+password. deleteAuth: securityId. listCerts: all. getCert: certificateId. createCert: name+certificateData+privateKey. removeCert: certificateId.",
+      "Manage ports, auth, certs. createPort: applicationId+publishedPort+targetPort, protocol? (tcp by default, or udp), publishMode? (ingress by default, or host). updatePort: portId + any of publishedPort, targetPort, protocol, publishMode; the rest keep their values. deletePort: portId. createAuth: applicationId+username+password. updateAuth: securityId + username? and/or password? (never echoed). deleteAuth: securityId. listCerts: all. getCert: certificateId. createCert: name+certificateData+privateKey. updateCert: certificateId + any of name, certificateData, privateKey. removeCert: certificateId. Port and auth IDs show on dokploy_application get.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       applicationId: z.string().optional(),
       publishedPort: z.number().optional(),
       targetPort: z.number().optional(),
-      protocol: z.string().optional(),
-      publishMode: z.string().optional(),
+      protocol: z.enum(["tcp", "udp"]).optional(),
+      publishMode: z.enum(["ingress", "host"]).optional(),
       portId: z.string().optional(),
       username: z.string().optional(),
       password: z.string().optional(),

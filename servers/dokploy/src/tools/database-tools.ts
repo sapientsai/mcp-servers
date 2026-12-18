@@ -12,6 +12,7 @@ import { DB_ID_FIELDS, DB_TYPES } from "../types"
 import { formatDatabase, formatDatabaseList } from "../utils/formatters"
 import type { LogDriver, ResourceLimits } from "./tool-utils"
 import {
+  capText,
   formatEnvMutation,
   listEnvKeys,
   LOG_DRIVER_SCHEMA,
@@ -42,6 +43,7 @@ const ACTIONS = [
   "getEnvValuesUnsafe",
   "saveExternalPort",
   "search",
+  "readLogs",
 ] as const
 
 const SEARCH_QUERY_FIELDS = [
@@ -123,6 +125,9 @@ type DatabaseArgs = {
   sqldNode?: "primary" | "replica"
   sqldPrimaryUrl?: string
   enableNamespaces?: boolean
+  tail?: number
+  since?: string
+  search?: string
   q?: string
   projectId?: string
   limit?: number
@@ -309,6 +314,18 @@ export function buildDatabaseProgram(
           return withSearchTotal(formatDatabaseList(items, dbType), items, total)
         })
     })
+    .case("readLogs", () => {
+      if (!args.databaseId) return IO.fail<ApiError>(ValidationError("readLogs requires databaseId"))
+      const params: Record<string, string> = {
+        [DB_ID_FIELDS[dbType]]: args.databaseId,
+        ...(args.tail !== undefined && { tail: String(args.tail) }),
+        ...(args.since !== undefined && { since: args.since }),
+        ...(args.search !== undefined && { search: args.search }),
+      }
+      return client
+        .get<string>(`${dbType}.readLogs`, params)
+        .map((logs) => `# ${dbType} logs (${args.databaseId})\n\n\`\`\`\n${capText(logs || "(no log output)")}\n\`\`\``)
+    })
     .exhaustive()
 }
 
@@ -316,7 +333,7 @@ export function registerDatabaseTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_database",
     description:
-      "Manage databases (postgres/mysql/mariadb/mongo/redis/libsql). create: dbType+name+environmentId+databasePassword. Per-engine extras — postgres/mysql/mariadb: REQUIRE databaseName+databaseUser; mysql/mariadb also accept databaseRootPassword. mongo: REQUIRES databaseUser (databaseName not used). redis: only databasePassword (no databaseName/User). libsql: REQUIRES appName+dockerImage+sqldNode (primary|replica); accepts sqldPrimaryUrl+enableNamespaces. get: dbType+databaseId (returns metadata + masked env summary — never values). update: dbType+databaseId+fields. move: dbType+databaseId+targetEnvironmentId. start/stop/deploy/rebuild/remove: dbType+databaseId. reload: dbType+databaseId+appName. changeStatus: dbType+databaseId+applicationStatus (idle|running|done|error). saveEnvironment: dbType+databaseId+env (full replace). setEnvVars: dbType+databaseId + set?/unset? (merge inside the server, masked confirmation only). getEnvKeys: dbType+databaseId — KEY names only. getEnvValuesUnsafe: dbType+databaseId — UNSAFE escape hatch that returns full KEY=VALUE pairs. saveExternalPort: dbType+databaseId+externalPort, null to close it (libsql also accepts externalGRPCPort/externalAdminPort). search: dbType + q|name|appName|description|projectId|environmentId + limit/offset — searches within the given dbType (not supported for libsql). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
+      "Manage databases (postgres/mysql/mariadb/mongo/redis/libsql). create: dbType+name+environmentId+databasePassword. Per-engine extras — postgres/mysql/mariadb: REQUIRE databaseName+databaseUser; mysql/mariadb also accept databaseRootPassword. mongo: REQUIRES databaseUser (databaseName not used). redis: only databasePassword (no databaseName/User). libsql: REQUIRES appName+dockerImage+sqldNode (primary|replica); accepts sqldPrimaryUrl+enableNamespaces. get: dbType+databaseId (returns metadata + masked env summary — never values). update: dbType+databaseId+fields. move: dbType+databaseId+targetEnvironmentId. start/stop/deploy/rebuild/remove: dbType+databaseId. reload: dbType+databaseId+appName. changeStatus: dbType+databaseId+applicationStatus (idle|running|done|error). saveEnvironment: dbType+databaseId+env (full replace). setEnvVars: dbType+databaseId + set?/unset? (merge inside the server, masked confirmation only). getEnvKeys: dbType+databaseId — KEY names only. getEnvValuesUnsafe: dbType+databaseId — UNSAFE escape hatch that returns full KEY=VALUE pairs. saveExternalPort: dbType+databaseId+externalPort, null to close it (libsql also accepts externalGRPCPort/externalAdminPort). search: dbType + q|name|appName|description|projectId|environmentId + limit/offset — searches within the given dbType (not supported for libsql). readLogs: dbType+databaseId, tail? (default 100), since? ('all' or a duration like '1h'), search? (substring filter). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       dbType: z.enum(DB_TYPES).describe("postgres, mysql, mariadb, mongo, redis, or libsql"),
@@ -358,6 +375,17 @@ export function registerDatabaseTools(server: ToolServer) {
       sqldNode: z.enum(["primary", "replica"]).optional().describe("libsql sqld role"),
       sqldPrimaryUrl: z.string().optional().describe("libsql replica primary URL"),
       enableNamespaces: z.boolean().optional().describe("create/update: libsql multi-tenant namespaces"),
+      tail: z.number().int().min(1).max(10000).optional().describe("readLogs: recent lines to return (default 100)"),
+      since: z
+        .string()
+        .regex(/^(all|\d+[smhd])$/)
+        .optional()
+        .describe("readLogs: 'all' or a duration like '30m', '1h', '7d'"),
+      search: z
+        .string()
+        .regex(/^[a-zA-Z0-9 ._-]{0,500}$/)
+        .optional()
+        .describe("readLogs: only lines containing this (letters, digits and ' ._-')"),
       q: z.string().optional().describe("search: freeform query"),
       projectId: z.string().optional().describe("search: filter to a project"),
       limit: z.number().int().min(1).max(100).optional().describe("search: max results (default 20)"),

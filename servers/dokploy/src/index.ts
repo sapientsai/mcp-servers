@@ -19,6 +19,7 @@ import {
   registerDockerVolumeTools,
   registerDomainTools,
   registerEnvironmentTools,
+  registerGitProviderTools,
   registerInfrastructureTools,
   registerMountsTools,
   registerNetworkTools,
@@ -99,9 +100,10 @@ const server = createServer({
 
 Available capabilities:
 - Projects: list, create, update, remove, duplicate
-- Applications: create, deploy, redeploy, start, stop, delete, read logs, configure builds, manage environment variables, search
-- Docker Compose: create, deploy, start, stop, read logs, manage services, search
-- Databases: unified tools for postgres, mysql, mariadb, mongo, redis, libsql (create, deploy, start, stop, manage, search)
+- Applications: create, deploy, redeploy, start, stop, delete, read logs, configure builds, point at a git provider or image, manage environment variables, search
+- Docker Compose: create, deploy, start, stop, read logs, manage services, point at a git provider, deploy ready-made templates, search
+- Git Providers: list connected GitHub, GitLab, Bitbucket and Gitea providers, their repositories and branches
+- Databases: unified tools for postgres, mysql, mariadb, mongo, redis, libsql (create, deploy, start, stop, read logs, manage, search)
 - Domains: create, configure, enable/disable, validate DNS, generate traefik.me domains
 - Redirects: URL redirect rules on applications (Traefik regex → replacement, 301/302)
 - Docker: list containers, start/stop/kill/restart/remove, inspect configuration, read/write files inside containers, daemon events, server health, disk usage and build cache
@@ -111,28 +113,29 @@ Available capabilities:
 - Overview: fleet-wide rollups of services, backups and domains across every project
 - DNS Providers: Cloudflare, Route53, Porkbun, Infomaniak and OVH credentials plus DNS zone and record management
 - Vault Providers: external secret managers (HashiCorp, Infisical, AWS Secrets Manager, AWS Parameter Store, Doppler, Azure, Scaleway, Phase); secret names only, never values
-- Servers: add, configure, monitor remote servers; list the services deployed on each
+- Servers: add, configure, monitor remote servers; list the services deployed on each; inspect Swarm nodes
 - Server Security: fail2ban, SSH settings and authorized keys, exposed ports, pending updates, sessions on remote servers
 - Telemetry Providers: ship logs and metrics to Loki, Datadog, Better Stack, Prometheus and others
 - Sandboxes: short-lived containers for running code, with file access and limits
-- Deployments: list, queue, read logs, kill process, remove
+- Deployments: list, queue, read logs, kill process, remove, roll an application back
 - Backups: schedule, trigger manual backups, list backup files
 - Volume Backups: schedule volume-level backups (rclone-based); complements DB-native backups
 - Preview Deployments: PR/branch preview deploys off a parent application
 - Schedules: cron jobs against applications, compose services, servers, or dokploy itself
 - Audit Log: query the audit trail with filters (user/action/resource/date range)
 - Environments: create, duplicate, manage project environments
-- Infrastructure: ports, certificates, basic auth security
+- Infrastructure: ports, certificates, basic auth security (create, update, remove)
 - Mounts: volumes, bind mounts, and file mounts attached to applications/databases/compose services
 - SSH Keys: create, list, update, remove, generate SSH keys for server access and git-based deployments
 - Registries: manage container registries for private image pulls
 - Destinations: manage S3-compatible backup destinations
-- Settings: health checks, version info, cleanup, reload services`,
+- Settings: health checks, version info, cleanup, reload services, Postgres and Traefik health`,
 })
 
 registerProjectTools(server)
 registerApplicationTools(server)
 registerComposeTools(server)
+registerGitProviderTools(server)
 registerDeploymentTools(server)
 registerDockerTools(server)
 registerDockerVolumeTools(server)

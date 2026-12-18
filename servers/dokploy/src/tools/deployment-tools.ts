@@ -5,11 +5,13 @@ import type { DokployClient } from "../client/dokploy-client"
 import { getDokployClient } from "../client/dokploy-client"
 import type { ApiError } from "../client/errors"
 import { formatApiError, ValidationError } from "../client/errors"
+import type { RequestBody } from "../generated"
 import type { DokployDeployment } from "../types"
 import { formatDeploymentList } from "../utils/formatters"
+import { withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
-const ACTIONS = ["list", "queueList", "killProcess", "readLogs", "remove"] as const
+const ACTIONS = ["list", "queueList", "killProcess", "readLogs", "remove", "rollback", "removeRollback"] as const
 
 const DEPLOYMENT_TYPES = [
   "application",
@@ -30,6 +32,7 @@ type DeploymentArgs = {
   type?: (typeof DEPLOYMENT_TYPES)[number]
   id?: string
   tail?: number
+  rollbackId?: string
 }
 
 export function buildDeploymentProgram(
@@ -84,6 +87,22 @@ export function buildDeploymentProgram(
         .post<unknown>("deployment.removeDeployment", { deploymentId: args.deploymentId! })
         .map(() => `Deployment ${args.deploymentId} removed.`),
     )
+    .case("rollback", () =>
+      withArgs(args, ["rollbackId"], () =>
+        client
+          .post<unknown>("rollback.rollback", {
+            rollbackId: args.rollbackId!,
+          } satisfies RequestBody<"rollback-rollback">)
+          .map(() => `Application is going back to the image and settings saved by rollback ${args.rollbackId}.`),
+      ),
+    )
+    .case("removeRollback", () =>
+      withArgs(args, ["rollbackId"], () =>
+        client
+          .post<unknown>("rollback.delete", { rollbackId: args.rollbackId! } satisfies RequestBody<"rollback-delete">)
+          .map(() => `Rollback ${args.rollbackId} removed; that image can no longer be rolled back to.`),
+      ),
+    )
     .exhaustive()
 }
 
@@ -91,7 +110,7 @@ export function registerDeploymentTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_deployment",
     description:
-      "Manage deployments. list: applicationId|composeId|serverId|type+id. queueList: no params (currently-queued deployments). killProcess: deploymentId (kill an in-flight build). readLogs: deploymentId, tail?. remove: deploymentId (drops the record). Database deployments are listed via the resource itself, not here.",
+      "Manage deployments. list: applicationId|composeId|serverId|type+id. queueList: no params (currently-queued deployments). killProcess: deploymentId (kill an in-flight build). readLogs: deploymentId, tail?. remove: deploymentId (drops the record). rollback: rollbackId — puts an application back on the image a past deployment saved, with the settings (env, mounts, ports) it had then; list shows a Rollback ID on deployments that have one, which needs rollbackActive and rollbackRegistryId set on the application (dokploy_application update) before that deploy. removeRollback: rollbackId. Database deployments are listed via the resource itself, not here.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       deploymentId: z.string().optional(),
@@ -106,6 +125,7 @@ export function registerDeploymentTools(server: ToolServer) {
         ),
       id: z.string().optional().describe("Resource ID (used with type)"),
       tail: z.number().int().min(1).max(10000).optional().describe("readLogs: tail N lines (default 100)"),
+      rollbackId: z.string().optional().describe("rollback/removeRollback: the Rollback ID list shows"),
     }),
     execute: async (args) => {
       const either = await buildDeploymentProgram(getDokployClient(), args).run()
