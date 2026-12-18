@@ -51,6 +51,20 @@
           "isRequired": false,
           "format": "boolean",
           "isSecret": false
+        },
+        {
+          "name": "TRANSPORT_TYPE",
+          "description": "Transport: 'stdio' (default) or 'httpStream' to serve MCP over HTTP",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "PORT",
+          "description": "HTTP port when TRANSPORT_TYPE is httpStream (default 3000)",
+          "isRequired": false,
+          "format": "number",
+          "isSecret": false
         }
       ]
     }

@@ -23,6 +23,27 @@
           "isRequired": true,
           "format": "string",
           "isSecret": true
+        },
+        {
+          "name": "TRANSPORT_TYPE",
+          "description": "Transport: 'stdio' (default) or 'httpStream' to serve MCP over HTTP",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "PORT",
+          "description": "HTTP port when TRANSPORT_TYPE is httpStream (default 3000)",
+          "isRequired": false,
+          "format": "number",
+          "isSecret": false
+        },
+        {
+          "name": "HOST",
+          "description": "Interface to bind when TRANSPORT_TYPE is httpStream (default 127.0.0.1)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
         }
       ]
     }

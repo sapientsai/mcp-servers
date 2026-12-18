@@ -19,17 +19,45 @@
       "environmentVariables": [
         {
           "name": "OURA_CLIENT_ID",
-          "description": "Oura OAuth2 client ID (register an app at https://cloud.ouraring.com/oauth/applications, then run `oura-ring-mcp-server login` once to authorize)",
-          "isRequired": true,
+          "description": "Oura OAuth2 client ID. Set it with OURA_CLIENT_SECRET, or set OURA_API_KEY instead. Register an app at https://cloud.ouraring.com/oauth/applications, then run `oura-ring-mcp-server login` once.",
+          "isRequired": false,
           "format": "string",
           "isSecret": false
         },
         {
           "name": "OURA_CLIENT_SECRET",
           "description": "Oura OAuth2 client secret from the same application",
-          "isRequired": true,
+          "isRequired": false,
           "format": "string",
           "isSecret": true
+        },
+        {
+          "name": "OURA_API_KEY",
+          "description": "Legacy Oura personal access token, instead of the OAuth pair",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "OURA_REDIRECT_URI",
+          "description": "Redirect URI for `login`; must match the Oura app registration (default http://localhost:8080/callback)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "OURA_SCOPES",
+          "description": "Space-separated scopes requested during `login` (default: the full read set)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "OURA_TOKEN_STORE",
+          "description": "Path to the OAuth token store (default oura-ring-mcp/tokens.json under XDG_CONFIG_HOME, or ~/.config)",
+          "isRequired": false,
+          "format": "filepath",
+          "isSecret": false
         },
         {
           "name": "OURA_SANDBOX",

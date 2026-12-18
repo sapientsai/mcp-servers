@@ -74,13 +74,6 @@
           "isSecret": false
         },
         {
-          "name": "LOG_LEVEL",
-          "description": "Log verbosity: DEBUG, INFO (default), WARN or ERROR",
-          "isRequired": false,
-          "format": "string",
-          "isSecret": false
-        },
-        {
           "name": "HOST",
           "description": "Interface to bind when TRANSPORT is httpStream (default 0.0.0.0)",
           "isRequired": false,
@@ -92,6 +85,48 @@
           "description": "Base URL used to build the /resources/{id}.pdf links that odp-download-document returns",
           "isRequired": false,
           "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "REQUEST_TIMEOUT",
+          "description": "Timeout for USPTO ODP, PTAB, citations, office-action and EPO requests, in milliseconds (default 30000)",
+          "isRequired": false,
+          "format": "number",
+          "isSecret": false
+        },
+        {
+          "name": "MAX_RETRIES",
+          "description": "Retries for a failed upstream request (default 3)",
+          "isRequired": false,
+          "format": "number",
+          "isSecret": false
+        },
+        {
+          "name": "RETRY_MIN_WAIT",
+          "description": "Shortest backoff between retries, in milliseconds (default 2000)",
+          "isRequired": false,
+          "format": "number",
+          "isSecret": false
+        },
+        {
+          "name": "RETRY_MAX_WAIT",
+          "description": "Longest backoff between retries, in milliseconds (default 10000)",
+          "isRequired": false,
+          "format": "number",
+          "isSecret": false
+        },
+        {
+          "name": "RESOURCE_DIR",
+          "description": "Where downloaded documents are kept (default /tmp/odp-cache)",
+          "isRequired": false,
+          "format": "filepath",
+          "isSecret": false
+        },
+        {
+          "name": "RESOURCE_TTL_SECONDS",
+          "description": "How long a downloaded document is kept, in seconds (default 600)",
+          "isRequired": false,
+          "format": "number",
           "isSecret": false
         }
       ]
