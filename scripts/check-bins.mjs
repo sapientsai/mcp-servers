@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Fails when a server's "bin" path starts with "./" or "/", or climbs out with "..". npm 11.19's
-// publish calls "./dist/index.js" invalid and drops the entry from the published package, with only
-// a warning, so `npx <server>` stops working while the publish run stays green.
+// Fails when a server's "bin" path isn't a plain relative path: one that starts with "./" or "/",
+// or climbs out with "..". npm's publish rewrites "./dist/index.js" to "dist/index.js" and warns
+// that the path "was invalid and removed", which reads like a dropped command. A plain path keeps
+// the publish log free of that false alarm.
 // Usage: node scripts/check-bins.mjs
 import { readdirSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -20,14 +21,14 @@ const bad = (path) => path.startsWith("./") || path.startsWith("/") || path.spli
 
 const problems = servers.flatMap(({ name, pkg }) =>
   Object.entries(binsOf(pkg))
-    .filter(([, path]) => bad(path))
+    .filter(([, path]) => typeof path !== "string" || bad(path))
     .map(
       ([cmd, path]) => `${name}: bin "${cmd}" is "${path}"; write it as a plain relative path, e.g. "dist/index.js"`,
     ),
 )
 
 if (problems.length > 0) {
-  console.error(`check-bins: ${problems.length} bin path(s) npm would drop on publish:\n${problems.join("\n")}`)
+  console.error(`check-bins: ${problems.length} bin path(s) npm would rewrite on publish:\n${problems.join("\n")}`)
   process.exit(1)
 }
 console.log(`check-bins: ${servers.length} servers, every bin path is publishable`)
