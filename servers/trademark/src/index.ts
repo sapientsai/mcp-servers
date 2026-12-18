@@ -22,7 +22,7 @@ The server uses the USPTO TSDR (Trademark Status & Document Retrieval) API to pr
 Rate limits: 60 requests per minute for general API calls, 4 requests per minute for PDF/ZIP downloads.
 
 IMPORTANT: An API key is required to access the USPTO TSDR API (since October 2020).
-Set the USPTO_API_KEY environment variable with your API key from https://developer.uspto.gov/
+Set the USPTO_API_KEY environment variable with your API key from https://account.uspto.gov/api-manager/
 `,
 })
 

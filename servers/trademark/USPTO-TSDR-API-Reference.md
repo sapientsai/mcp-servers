@@ -277,7 +277,6 @@ When approaching rate limits, check these response headers:
 ## Resources
 
 - **API Key Manager**: https://account.uspto.gov/api-manager/
-- **USPTO Developer Portal**: https://developer.uspto.gov/
 - **Create USPTO Account**: http://my.uspto.gov/
 - **Technical Support**: Contact USPTO developer support
 

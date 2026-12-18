@@ -20,5 +20,5 @@ pnpm inspect         # build, then open the MCP Inspector
 
 ## Things to know
 
-- **The TSDR API needs a key** (`USPTO_API_KEY`). Without one, every request answers 401.
+- **The TSDR API needs a key** (`USPTO_API_KEY`), from https://account.uspto.gov/api-manager/. The API answers 401 without one, so each tool checks for the key first and answers that it isn't configured, sending nothing.
 - **No Docker setup here.** Its old Dockerfile, compose files, nginx config and Smithery config didn't move: the root CLAUDE.md asks for a Dockerfile built from the repo root, only for a server something self-hosts. They remain in the history.

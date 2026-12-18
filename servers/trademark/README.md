@@ -270,3 +270,4 @@ MIT
 For more information about the USPTO TSDR API, visit:
 
 - [USPTO API Manager](https://account.uspto.gov/api-manager/), where TSDR keys are issued
+- [USPTO-TSDR-API-Reference.md](USPTO-TSDR-API-Reference.md), this repo's notes on the TSDR endpoints and limits
