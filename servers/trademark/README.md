@@ -30,11 +30,11 @@ pnpm build
 
 **Important**: The USPTO TSDR API requires an API key since October 2020. You must:
 
-1. **Register** at [USPTO Developer Portal](https://developer.uspto.gov/)
-2. **Get your API key** from your account dashboard
+1. **Sign in** to the [USPTO API Manager](https://account.uspto.gov/api-manager/) with a USPTO.gov account
+2. **Get your API key** there
 3. **Set environment variable**: `USPTO_API_KEY=your_api_key_here`
 
-Without an API key, all requests will return 401 Unauthorized errors.
+Without an API key, every tool answers that the key isn't configured and sends no request.
 
 ## Usage
 
@@ -139,11 +139,10 @@ This server uses the USPTO TSDR (Trademark Status & Document Retrieval) API:
 
 ### Getting an API Key
 
-1. Visit [USPTO Developer Portal](https://developer.uspto.gov/)
-2. Create an account or log in
-3. Navigate to your account dashboard
-4. Generate a new API key for TSDR access
-5. Copy your API key for use with this server
+1. Visit the [USPTO API Manager](https://account.uspto.gov/api-manager/)
+2. Create a USPTO.gov account or sign in
+3. Generate a new API key for TSDR access
+4. Copy your API key for use with this server
 
 For questions about API keys, contact: `APIhelp@uspto.gov`
 
@@ -270,5 +269,4 @@ MIT
 
 For more information about the USPTO TSDR API, visit:
 
-- [USPTO Developer Portal](https://developer.uspto.gov/api-catalog/tsdr-data-api)
-- [TSDR API Swagger Documentation](https://developer.uspto.gov/swagger/tsdr-api-v1)
+- [USPTO API Manager](https://account.uspto.gov/api-manager/), where TSDR keys are issued
