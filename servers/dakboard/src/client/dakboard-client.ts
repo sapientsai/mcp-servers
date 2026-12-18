@@ -1,4 +1,4 @@
-import { None, type Option, Some } from "functype"
+import { None, Option, Some } from "functype"
 import type { Either } from "functype/either"
 import { Left, Right } from "functype/either"
 import { Try } from "functype/try"
@@ -26,6 +26,12 @@ import type {
 
 const BASE_URL = "https://dakboard.com/api/2"
 
+const isObject = (value: unknown): boolean => typeof value === "object" && value !== null
+
+/** A form field holds text, so an object in one would go out as "[object Object]". */
+const objectField = (body: Record<string, unknown>): Option<string> =>
+  Option(Object.entries(body).find(([, value]) => (Array.isArray(value) ? value.some(isObject) : isObject(value)))?.[0])
+
 const toFormBody = (body: Record<string, unknown>): string =>
   new URLSearchParams(
     Object.entries(body).reduce<Record<string, string>>((acc, [key, value]) => {
@@ -42,14 +48,27 @@ const toFormBody = (body: Record<string, unknown>): string =>
     }, {}),
   ).toString()
 
-const buildRequestOptions = (method: string, body?: Record<string, unknown>): RequestInit => {
-  if (body && (method === "PUT" || method === "POST")) {
-    return { method, headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: toFormBody(body) }
+/**
+ * How a request's body goes out. DAKboard takes form fields on its PUT routes,
+ * and JSON on the metric routes: POST takes a bare array of data points, and
+ * DELETE takes JSON (and its Content-Type) even with no body.
+ */
+type Encoding = "form" | "json"
+
+const JSON_HEADERS = { "Content-Type": "application/json" }
+
+const buildRequestOptions = (method: string, body: unknown, encoding: Encoding): RequestInit => {
+  if (method === "DELETE") {
+    return { method, headers: JSON_HEADERS, ...(body !== undefined && { body: JSON.stringify(body) }) }
   }
-  if (body && method === "DELETE") {
-    return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
-  }
-  return { method, headers: {} }
+  if (body === undefined || (method !== "PUT" && method !== "POST")) return { method, headers: {} }
+  return encoding === "json"
+    ? { method, headers: JSON_HEADERS, body: JSON.stringify(body) }
+    : {
+        method,
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: toFormBody(body as Record<string, unknown>),
+      }
 }
 
 const parseResponseBody = <T>(text: string): Either<DakboardApiError, T> => {
@@ -86,19 +105,34 @@ const createDakboardClient = (apiKey: ApiKey) => {
   const request = <T>(
     method: string,
     path: string,
-    body?: Record<string, unknown>,
+    body?: Record<string, unknown> | ReadonlyArray<unknown>,
+    encoding: Encoding = "form",
   ): Promise<Either<DakboardApiError, T>> => {
     const url = `${BASE_URL}${path}?api_key=${apiKey}`
+    const unsendable =
+      encoding === "form" && body !== undefined && !Array.isArray(body)
+        ? objectField(body as Record<string, unknown>)
+        : None<string>()
 
-    return Try(() => buildRequestOptions(method, body)).fold(
+    return unsendable.fold(
       () =>
+        Try(() => buildRequestOptions(method, body, encoding)).fold(
+          (error) =>
+            Promise.resolve(
+              Left<DakboardApiError, T>({
+                type: "unknown",
+                message: `Failed to build the request: ${error.message}`,
+              }),
+            ),
+          (options) => sendRequest<T>(url, options),
+        ),
+      (key) =>
         Promise.resolve(
           Left<DakboardApiError, T>({
             type: "unknown",
-            message: "Failed to build request options",
+            message: `${key} is an object, which a form field can't hold, so nothing was sent`,
           }),
         ),
-      (options) => sendRequest<T>(url, options),
     )
   }
 
@@ -146,22 +180,22 @@ const createDakboardClient = (apiKey: ApiKey) => {
   const listMetrics = (): Promise<Either<DakboardApiError, ReadonlyArray<DakboardMetric>>> => request("GET", "/metrics")
 
   const getMetric = (name: MetricName): Promise<Either<DakboardApiError, DakboardMetricDetail>> =>
-    request("GET", `/metrics/${name}`)
+    request("GET", `/metrics/${encodeURIComponent(name)}`)
 
   const createMetricDataPoints = (
     name: MetricName,
     dataPoints: ReadonlyArray<CreateDataPointParams>,
   ): Promise<Either<DakboardApiError, ReadonlyArray<DakboardDataPoint>>> =>
-    request("POST", `/metrics/${name}`, { data_points: dataPoints } as unknown as Record<string, unknown>)
+    request("POST", `/metrics/${encodeURIComponent(name)}`, dataPoints, "json")
 
   const deleteMetric = (name: MetricName): Promise<Either<DakboardApiError, unknown>> =>
-    request("DELETE", `/metrics/${name}`)
+    request("DELETE", `/metrics/${encodeURIComponent(name)}`)
 
   const deleteMetricDataPoints = (
     name: MetricName,
     params: DeleteDataPointsParams,
   ): Promise<Either<DakboardApiError, unknown>> =>
-    request("DELETE", `/metrics/${name}`, params as Record<string, unknown>)
+    request("DELETE", `/metrics/${encodeURIComponent(name)}`, params as Record<string, unknown>)
 
   return Object.freeze({
     listScreens,

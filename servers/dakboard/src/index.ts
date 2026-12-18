@@ -234,20 +234,27 @@ server.addTool({
   execute: async (args) => unwrapResult(await getMetric(args)),
 })
 
+/** DAKboard takes a time as text, such as "2023-01-01 00:00:00", or as Unix seconds. */
+// Never empty: a delete with no timestamp removes the whole metric.
+const DAKBOARD_TIME = z.union([z.string().min(1), z.number().int()])
+
 server.addTool({
   name: "create_metric_data_points",
-  description: "Create data points for a DAKboard metric. Send an array of values with optional timestamps.",
+  description:
+    "Add data points to a DAKboard metric, creating the metric if it is new. Up to 100 points per call; DAKboard keeps the newest 1,000 per metric and takes 30 API calls a minute.",
   parameters: z.object({
     metric_name: z.string().describe("The metric name"),
     data_points: z
       .array(
         z.object({
-          value: z.union([z.string(), z.number()]).describe("Data point value"),
-          timestamp: z.string().optional().describe("ISO timestamp (defaults to now)"),
-          expires: z.string().optional().describe("ISO timestamp when this data point expires"),
+          value: z.union([z.string().max(255), z.number()]).describe("Data point value (text up to 255 characters)"),
+          timestamp: DAKBOARD_TIME.optional().describe("When it was measured (defaults to now)"),
+          expires: DAKBOARD_TIME.optional().describe("When DAKboard should remove it"),
         }),
       )
-      .describe("Array of data points to create"),
+      .min(1)
+      .max(100)
+      .describe("Data points to add"),
   }),
   execute: async (args) => unwrapResult(await createMetricDataPoints(args)),
 })
@@ -266,7 +273,7 @@ server.addTool({
   description: "Delete data points from a DAKboard metric at a specific timestamp",
   parameters: z.object({
     metric_name: z.string().describe("The metric name"),
-    timestamp: z.string().describe("ISO timestamp of data points to delete"),
+    timestamp: DAKBOARD_TIME.describe("Timestamp of the data points to delete, as get_metric shows it"),
   }),
   execute: async (args) => unwrapResult(await deleteMetricDataPoints(args)),
 })

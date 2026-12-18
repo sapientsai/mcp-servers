@@ -46,8 +46,22 @@ describe("metric-tools", () => {
     expect(result.orThrow()).toContain("72")
   })
 
+  it("lists metrics given as bare names", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(["temperature"]), { status: 200 }))
+    const result = await listMetrics()
+    expect(result.orThrow()).toContain("- **temperature**")
+  })
+
+  it("gets a metric given as a bare array of points", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify([{ timestamp: 1672531200, value: "Idle" }]), { status: 200 }),
+    )
+    const result = await getMetric({ metric_name: "status" })
+    expect(result.orThrow()).toContain("1672531200: Idle")
+  })
+
   it("should create metric data points", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify([{ value: 72 }]), { status: 200 }))
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("", { status: 201 }))
 
     const result = await createMetricDataPoints({
       metric_name: "temperature",
@@ -77,6 +91,14 @@ describe("metric-tools", () => {
     expect(result.isRight()).toBe(true)
     expect(result.orThrow()).toContain("deleted")
     expect(result.orThrow()).toContain("temperature")
+  })
+
+  it("refuses an empty timestamp, which DAKboard would read as deleting the whole metric", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("", { status: 200 }))
+
+    const result = await deleteMetricDataPoints({ metric_name: "temperature", timestamp: " " })
+    expect(result.isLeft()).toBe(true)
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 
   it("should return Left on API failure", async () => {

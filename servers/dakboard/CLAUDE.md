@@ -63,7 +63,7 @@ src/
 - **Either<DakboardApiError, T>**: Every client method returns Either — Left for errors, Right for success. Tool handlers use `result.fold()` to convert.
 - **Brand<K, string>**: Compile-time ID safety — `ScreenId`, `BlockId`, etc. prevent mixing up IDs at zero runtime cost.
 - **Factory function client**: No classes. API key captured in closure, frozen return object. Singleton via `initializeDakboardClient()` / `getDakboardClient()`.
-- **Form-encoded PUT bodies**: DAKboard API uses `application/x-www-form-urlencoded` for updates.
+- **Request bodies differ by route**: the PUT updates (screens, blocks, devices) take `application/x-www-form-urlencoded`. The metric routes take JSON: `POST /metrics/{name}` a bare array of `{ value, timestamp?, expires? }` (up to 100), and `DELETE` a JSON body with its `Content-Type` even when empty. Times are text or Unix seconds. DAKboard's reference is its Postman collection (`documenter.getpostman.com/view/8098574/SVSGNAGs`). `request` refuses to form-encode an object field rather than send `[object Object]`.
 - **API key as query param**: `?api_key=...` appended to every request.
 
 ### DAKboard Coordinate System (CRITICAL)
