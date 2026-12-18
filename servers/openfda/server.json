@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sapientsai/openfda-mcp-server",
+  "description": "Query U.S. FDA open data: drug labels, adverse events, recalls, devices and the Orange Book.",
+  "repository": {
+    "url": "https://github.com/sapientsai/mcp-servers",
+    "source": "github",
+    "subfolder": "servers/openfda"
+  },
+  "version": "3.0.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "openfda-mcp-server",
+      "version": "3.0.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "OPENFDA_API_KEY",
+          "description": "openFDA API key (open.fda.gov/apis/authentication) for higher rate limits; works without one at public limits",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "DEBUG",
+          "description": "Debug log namespaces, e.g. openfda-mcp:*",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}
