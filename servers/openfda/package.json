@@ -58,7 +58,7 @@
   },
   "type": "module",
   "bin": {
-    "openfda-mcp-server": "./dist/index.js"
+    "openfda-mcp-server": "dist/index.js"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.js",
