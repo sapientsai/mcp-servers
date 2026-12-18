@@ -117,6 +117,47 @@ describe("setSource", () => {
     expect(out).not.toContain("s3cret-pw")
   })
 
+  it("clears a stored registry login when moving to a public image", async () => {
+    await app({ action: "setSource", applicationId: "a1", sourceType: "docker", dockerImage: "nginx:1" })
+    expect(postMock).toHaveBeenCalledWith("application.update", {
+      applicationId: "a1",
+      sourceType: "docker",
+      dockerImage: "nginx:1",
+      username: null,
+      password: null,
+      registryUrl: null,
+    })
+  })
+
+  it.each([
+    [app, "application.one", { applicationId: "a1" }, { sourceType: "docker" }],
+    [compose, "compose.one", { composeId: "c1" }, { sourceType: "raw" }],
+  ])("disconnectSource refuses a service that has no git source (%#)", async (run, path, ids, stored) => {
+    getMock.mockReturnValueOnce(IO.succeed(stored))
+    await expect(run({ action: "disconnectSource", ...ids })).rejects.toThrow("nothing was changed")
+    expect(getMock).toHaveBeenCalledWith(path, ids)
+    expect(postMock).not.toHaveBeenCalled()
+  })
+
+  it("disconnectSource warns that the source is left empty", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ sourceType: "gitlab" }))
+    const out = await app({ action: "disconnectSource", applicationId: "a1" })
+    expect(postMock).toHaveBeenCalledWith("application.disconnectGitProvider", { applicationId: "a1" })
+    expect(out).toContain("run setSource before the next deploy")
+  })
+
+  it("clearDeployments says the records stay", async () => {
+    const out = await compose({ action: "clearDeployments", composeId: "c1" })
+    expect(out).toContain("records stay")
+  })
+
+  it("convertedCompose says when there is no file yet", async () => {
+    getMock.mockReturnValueOnce(IO.succeed("null\n"))
+    expect(await compose({ action: "convertedCompose", composeId: "c1" })).toContain(
+      "no compose file on the server yet",
+    )
+  })
+
   it("leaves the build path out for compose, which has composePath instead", async () => {
     await compose({
       action: "setSource",
@@ -262,6 +303,30 @@ describe("git providers", () => {
     })
     expect(getMock).toHaveBeenCalledWith(path, params)
     expect(out).toContain("- main\n- dev")
+  })
+
+  it("GitLab branches need the project id, which Dokploy otherwise answers with nothing", async () => {
+    await expect(
+      gitProvider({ action: "branches", providerType: "gitlab", providerId: "p1", owner: "o", repository: "r" }),
+    ).rejects.toThrow("gitlabProjectId")
+    expect(getMock).not.toHaveBeenCalled()
+  })
+
+  it("Bitbucket branches use the slug when given", async () => {
+    getMock.mockReturnValueOnce(IO.succeed([{ name: "main" }]))
+    await gitProvider({
+      action: "branches",
+      providerType: "bitbucket",
+      providerId: "bb1",
+      owner: "ws",
+      repository: "My Service",
+      repositorySlug: "my-service",
+    })
+    expect(getMock).toHaveBeenCalledWith("bitbucket.getBitbucketBranches", {
+      owner: "ws",
+      repo: "my-service",
+      bitbucketId: "bb1",
+    })
   })
 
   it("testConnection sends only the provider's id", async () => {

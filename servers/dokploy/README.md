@@ -17,9 +17,9 @@ This server hand-curates the same API into **31 tools** (one per category, each 
 |                                    | Official `@dokploy/mcp@0.30.7` | This server `1.14.x` |
 | ---------------------------------- | ------------------------------ | -------------------- |
 | Tools exposed                      | 604                            | 32 (31 + `info`)     |
-| `tools/list` schema payload        | 319,143 bytes                  | 72,117 bytes         |
+| `tools/list` schema payload        | 319,143 bytes                  | 72,469 bytes         |
 | Approximate tokens loaded up front | **~80k**                       | **~18k**             |
-| Median tool schema                 | 387 bytes                      | 1,710 bytes          |
+| Median tool schema                 | 387 bytes                      | 1,697 bytes          |
 
 Both servers were measured on 2026-12-17, the official one at `@dokploy/mcp@0.30.7` (still the latest published). Each server was started over stdio, sent `tools/list`, and its serialized tool array counted in bytes (divided by 4 for a rough token estimate).
 
@@ -50,7 +50,7 @@ Tool counts for the official server are per category, taken from its live `tools
 | ------------------- | ----------------------------- | ----------------------------- |
 | Projects            | 11 tools                      | 1 tool (7 actions)            |
 | Applications        | 32 tools                      | 1 tool (31 actions)           |
-| Compose             | 31 tools                      | 1 tool (28 actions)           |
+| Compose             | 31 tools                      | 1 tool (27 actions)           |
 | Git Providers       | 32 tools                      | 1 tool (5 actions)            |
 | Deployments         | 11 tools (incl. rollback)     | 1 tool (7 actions)            |
 | Docker              | 21 tools (incl. disk usage)   | 1 tool (17 actions)           |
@@ -200,7 +200,9 @@ Full application lifecycle. Most actions require `applicationId`. `create` requi
 - `git` → `customGitUrl` + `branch` (+ `customGitSSHKeyId` for a private repo)
 - `docker` → `dockerImage` (+ `registryUsername`, `registryPassword`, `registryUrl` for a private image; the password is never echoed)
 
-All of them take `buildPath`, `watchPaths` and `enableSubmodules`; GitHub also takes `triggerType` (`push | tag`). The new source is built on the next deploy. `disconnectSource` clears every git provider field, and `clearDeployments` deletes old deployment records and their logs. `get` shows the ports and basic auth users (never passwords) that `dokploy_infrastructure` edits by ID.
+Leaving the registry login out for `docker` clears a stored one. All of them take `buildPath`, `watchPaths` and `enableSubmodules`; GitHub also takes `triggerType` (`push | tag`). The new source is built on the next deploy.
+
+`disconnectSource` clears every git provider field, but Dokploy leaves the source as GitHub with no repository, so run `setSource` before the next deploy. It refuses an application built from a Docker image or an upload. `clearDeployments` deletes every deployment log file, the latest one too; the deployment records stay. `get` shows the ports and basic auth users (never passwords) that `dokploy_infrastructure` edits by ID.
 
 **Rollbacks.** With `update` setting `rollbackActive: true` and a `rollbackRegistryId` (`dokploy_registry`), each deploy keeps its image in that registry, and `dokploy_deployment` `rollback` can go back to it.
 
@@ -210,19 +212,19 @@ All of them take `buildPath`, `watchPaths` and `enableSubmodules`; GitHub also t
 
 **High availability** (Swarm, Dokploy v0.31.12+). `highAvailabilityStatus` shows what is on and which checks block turning it on. `setHighAvailability` takes `enabled` and `workersOnly`; `workersOnly` goes back to false whenever you leave it out. `highAvailabilityReplicas` shows where each replica runs, and `rebalanceHighAvailability` spreads them again.
 
-### `dokploy_compose` (28 actions)
+### `dokploy_compose` (27 actions)
 
-Actions: `create | get | update | delete | deploy | start | stop | move | loadServices | loadMounts | getDefaultCommand | cancelDeployment | cleanQueues | killBuild | refreshToken | saveEnvironment | setEnvVars | getEnvKeys | getEnvValuesUnsafe | readLogs | search | setSource | disconnectSource | clearDeployments | templates | deployTemplate | convertedCompose | previewIsolated`
+Actions: `create | get | update | delete | deploy | start | stop | move | loadServices | loadMounts | getDefaultCommand | cancelDeployment | cleanQueues | killBuild | refreshToken | saveEnvironment | setEnvVars | getEnvKeys | getEnvValuesUnsafe | readLogs | search | setSource | disconnectSource | clearDeployments | templates | deployTemplate | convertedCompose`
 
 Docker Compose management. Most actions require `composeId`. `create` requires `name` + `environmentId`. `deploy` takes optional `redeploy` and `freshVolumes` — **`freshVolumes` runs `docker compose down --volumes` first, deleting the service's volume data** (docker-compose type only). `loadMounts` requires `serviceName`. `cancelDeployment`/`cleanQueues`/`killBuild`/`refreshToken` require `composeId`. `search` takes the same query fields as `dokploy_application`.
 
 **Env handling.** Same shape as `dokploy_application`: `get` returns a masked summary, `setEnvVars` merges, `getEnvKeys` lists key names, `getEnvValuesUnsafe` is the escape hatch, `saveEnvironment` full-replaces. `saveEnvironment` without `env` keeps the stored env, so it can change `createEnvFile` alone; `env: ""` clears it.
 
-**Where it builds from.** `setSource` works as on `dokploy_application`, for `github | gitlab | bitbucket | gitea | git`, with `composePath` in place of `buildPath`. For an inline file, `update` with `sourceType: raw` and `composeFile`. `disconnectSource` and `clearDeployments` work as on applications.
+**Where it builds from.** `setSource` works as on `dokploy_application`, for `github | gitlab | bitbucket | gitea | git`, with `composePath` in place of `buildPath`. For an inline file, `update` with `sourceType: raw` and `composeFile`. `disconnectSource` (refused for an inline file) and `clearDeployments` work as on applications.
 
 **Templates.** `templates` lists Dokploy's ready-made services, filtered by `q` or `tag` (50 lines unless you pass `limit`). `deployTemplate` takes `templateId` + `environmentId` (+ `serverId`) and creates the service with the template's generated env, mounts and domains; it doesn't deploy it, and its env stays out of the reply.
 
-**Isolation.** `update` with `isolatedDeployment: true` deploys the service on a network of its own, with suffixed names. `previewIsolated` (+ optional `suffix`) clones the source and shows that file without saving anything. `convertedCompose` shows the compose file with Dokploy's domain labels, as `deploy` runs it. Both files can hold inline secrets.
+**Isolation.** `update` with `isolatedDeployment: true` deploys the service on a network of its own, with its appName added to service and volume names. `convertedCompose` shows the compose file with Dokploy's domain labels, as `deploy` runs it; it can hold inline secrets.
 
 ### `dokploy_git_provider` (5 actions)
 
@@ -232,7 +234,7 @@ The GitHub, GitLab, Bitbucket and Gitea providers connected to Dokploy, for find
 
 - `list` shows each provider's name, type, `providerId` (for `setSource`) and `gitProviderId` (for `remove`), and whether it is set up. Dokploy leaves the tokens out of this answer.
 - `repositories` takes `providerType` + `providerId`, and optionally `q` and `limit` (default 100). Each line gives `owner` and `repository`, plus `gitlabProjectId` and `gitlabPathNamespace` for GitLab and `repositorySlug` for Bitbucket.
-- `branches` takes `providerType` + `providerId` + `owner` + `repository` (+ `gitlabProjectId` for GitLab).
+- `branches` takes `providerType` + `providerId` + `owner` + `repository`, plus `gitlabProjectId` for GitLab (Dokploy returns no branches without it) and `repositorySlug` for Bitbucket.
 - `testConnection` takes `providerType` + `providerId`. `remove` takes `gitProviderId`, and services built from that provider can no longer pull.
 
 ### `dokploy_database` (18 actions)

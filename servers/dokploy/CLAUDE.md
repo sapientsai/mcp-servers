@@ -60,10 +60,10 @@ src/
 │   ├── tool-utils.ts                # pickDefined, env merge/mask helpers, jsonSection
 │   ├── project-tools.ts             # 1 tool (7 actions) - CRUD + duplicate + reassign
 │   ├── application-tools.ts         # 1 tool (31 actions) - full app lifecycle + search + nginx quickstart + high availability + source
-│   ├── compose-tools.ts             # 1 tool (28 actions) - Docker Compose management + search + source + templates
+│   ├── compose-tools.ts             # 1 tool (27 actions) - Docker Compose management + search + source + templates
 │   ├── git-provider-tools.ts        # 1 tool (5 actions)  - connected git providers, their repos and branches
 │   ├── git-source.ts                # setSource's shared names → each provider's fields
-│   ├── deployment-tools.ts          # 1 tool (7 actions) - list, queueList, killProcess, readLogs, remove, rollback
+│   ├── deployment-tools.ts          # 1 tool (7 actions) - list, queueList, killProcess, readLogs, remove, rollback, removeRollback
 │   ├── docker-tools.ts              # 1 tool (17 actions) - containers, container files, events, health, disk usage
 │   ├── docker-volume-tools.ts       # 1 tool (8 actions) - volumes + files inside them
 │   ├── docker-image-tools.ts        # 1 tool (3 actions) - image inventory

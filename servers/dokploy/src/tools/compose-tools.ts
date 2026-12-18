@@ -58,7 +58,6 @@ const ACTIONS = [
   "templates",
   "deployTemplate",
   "convertedCompose",
-  "previewIsolated",
 ] as const
 
 const SEARCH_QUERY_FIELDS = [
@@ -115,7 +114,6 @@ type ComposeArgs = GitSourceArgs & {
   isolatedDeployment?: boolean
   templateId?: string
   tag?: string
-  suffix?: string
   serviceNetworks?: ReadonlyArray<{
     serviceName: string
     networkIds: ReadonlyArray<string>
@@ -338,11 +336,22 @@ export function buildComposeProgram(
     .case("setSource", () => setSource(client, args))
     .case("disconnectSource", () =>
       withArgs(args, ["composeId"], () =>
-        client
-          .post<unknown>("compose.disconnectGitProvider", {
-            composeId: args.composeId!,
-          } satisfies RequestBody<"compose-disconnectGitProvider">)
-          .map(() => `Compose ${args.composeId} no longer builds from a git provider.`),
+        client.get<DokployCompose>("compose.one", { composeId: args.composeId! }).flatMap((stored) =>
+          stored.sourceType === "raw"
+            ? IO.fail<ApiError>(
+                ValidationError(
+                  `Compose ${args.composeId} uses an inline file, not a git provider. Dokploy's disconnect would switch it to an empty GitHub source, so nothing was changed.`,
+                ),
+              )
+            : client
+                .post<unknown>("compose.disconnectGitProvider", {
+                  composeId: args.composeId!,
+                } satisfies RequestBody<"compose-disconnectGitProvider">)
+                .map(
+                  () =>
+                    `Compose ${args.composeId} no longer builds from a git provider. Dokploy left its source as GitHub with no repository, so run setSource before the next deploy.`,
+                ),
+        ),
       ),
     )
     .case("clearDeployments", () =>
@@ -351,7 +360,7 @@ export function buildComposeProgram(
           .post<unknown>("compose.clearDeployments", {
             composeId: args.composeId!,
           } satisfies RequestBody<"compose-clearDeployments">)
-          .map(() => `Old deployments of compose ${args.composeId} cleared.`),
+          .map(() => `Deployment logs of compose ${args.composeId} deleted. The deployment records stay.`),
       ),
     )
     .case("templates", () =>
@@ -374,19 +383,10 @@ export function buildComposeProgram(
       withArgs(args, ["composeId"], () =>
         client
           .get<string>("compose.getConvertedCompose", { composeId: args.composeId! })
-          .map((yaml) => `# Compose file as deployed (${args.composeId})\n\n\`\`\`yaml\n${capText(yaml)}\n\`\`\``),
-      ),
-    )
-    .case("previewIsolated", () =>
-      withArgs(args, ["composeId"], () =>
-        client
-          .post<string>("compose.isolatedDeployment", {
-            composeId: args.composeId!,
-            ...(args.suffix && { suffix: args.suffix }),
-          } satisfies RequestBody<"compose-isolatedDeployment">)
-          .map(
-            (yaml) =>
-              `# Isolated compose file, not saved (${args.composeId})\n\n\`\`\`yaml\n${capText(yaml)}\n\`\`\`\n\nTo deploy it this way, update with isolatedDeployment: true.`,
+          .map((yaml) =>
+            !yaml || yaml.trim() === "null"
+              ? `Compose ${args.composeId} has no compose file on the server yet. Deploy it once, then try again.`
+              : `# Compose file as deployed (${args.composeId})\n\n\`\`\`yaml\n${capText(yaml)}\n\`\`\``,
           ),
       ),
     )
@@ -469,7 +469,7 @@ export function registerComposeTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_compose",
     description:
-      "Manage Docker Compose services. create: name+environmentId. get: composeId (metadata + masked env summary — never values). update: composeId+fields (supports sourceType, composeFile for raw/inline, git source fields, autoDeploy, createEnvFile, serviceNetworks). delete/start/stop/getDefaultCommand: composeId. deploy: composeId, redeploy?, freshVolumes? (DESTRUCTIVE: runs `docker compose down --volumes` first, deleting the service's volume data; docker-compose type only, ignored for stack) (note: first deploy on new services may fail — retry immediately). move: composeId+targetEnvironmentId. loadServices: composeId (must deploy first). loadMounts: composeId+serviceName. saveEnvironment: composeId, env? (full replace; omit to keep the stored env), createEnvFile? (also write a .env file next to the compose file). setEnvVars: composeId + set?/unset? (merge inside the server, masked confirmation only). getEnvKeys: composeId — KEY names only. getEnvValuesUnsafe: composeId — UNSAFE escape hatch that returns full KEY=VALUE pairs (output goes to the tool transcript). cancelDeployment/cleanQueues/killBuild/refreshToken: composeId. readLogs: composeId+containerId, tail?, since?, search?. search (as action): q|name|appName|description|projectId|environmentId + limit/offset. setSource: composeId+sourceType, then for github|gitlab|bitbucket|gitea owner+repository+branch+providerId (gitlab also gitlabProjectId+gitlabPathNamespace; find all of these with dokploy_git_provider), for git customGitUrl+branch (customGitSSHKeyId? for a private repo); composePath?, watchPaths?, enableSubmodules?, triggerType? (github). Takes effect on the next deploy. disconnectSource: composeId. clearDeployments: composeId — deletes old deployment records and their logs. templates: q?, tag?, limit? (default 50) — Dokploy's ready-made services. deployTemplate: templateId+environmentId, serverId? — creates the service with generated env, mounts and domains; then deploy it. convertedCompose: composeId — the compose file with Dokploy's domain labels, as deploy runs it (may contain inline secrets). previewIsolated: composeId, suffix? — clones the source and returns the file with suffixed names, without saving. Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
+      "Manage Docker Compose services. create: name+environmentId. get: composeId (metadata + masked env summary — never values). update: composeId+fields (supports sourceType, composeFile for raw/inline, git source fields, autoDeploy, createEnvFile, serviceNetworks). delete/start/stop/getDefaultCommand: composeId. deploy: composeId, redeploy?, freshVolumes? (DESTRUCTIVE: runs `docker compose down --volumes` first, deleting the service's volume data; docker-compose type only, ignored for stack) (note: first deploy on new services may fail — retry immediately). move: composeId+targetEnvironmentId. loadServices: composeId (must deploy first). loadMounts: composeId+serviceName. saveEnvironment: composeId, env? (full replace; omit to keep the stored env), createEnvFile? (also write a .env file next to the compose file). setEnvVars: composeId + set?/unset? (merge inside the server, masked confirmation only). getEnvKeys: composeId — KEY names only. getEnvValuesUnsafe: composeId — UNSAFE escape hatch that returns full KEY=VALUE pairs (output goes to the tool transcript). cancelDeployment/cleanQueues/killBuild/refreshToken: composeId. readLogs: composeId+containerId, tail?, since?, search?. search (as action): q|name|appName|description|projectId|environmentId + limit/offset. setSource: composeId+sourceType, then for github|gitlab|bitbucket|gitea owner+repository+branch+providerId (gitlab also gitlabProjectId+gitlabPathNamespace; find all of these with dokploy_git_provider), for git customGitUrl+branch (customGitSSHKeyId? for a private repo); composePath?, watchPaths?, enableSubmodules?, triggerType? (github). Takes effect on the next deploy. disconnectSource: composeId — clears the git provider fields and leaves sourceType github with no repository, so run setSource before the next deploy; refused for a raw (inline) service. clearDeployments: composeId — deletes every deployment log file of the service, the latest one too; the deployment records stay. templates: q?, tag?, limit? (default 50) — Dokploy's ready-made services. deployTemplate: templateId+environmentId, serverId? — creates the service with generated env, mounts and domains; then deploy it. convertedCompose: composeId — the compose file with Dokploy's domain labels, as deploy runs it (may contain inline secrets). Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       composeId: z.string().optional(),
@@ -524,10 +524,9 @@ export function registerComposeTools(server: ToolServer) {
       isolatedDeployment: z
         .boolean()
         .optional()
-        .describe("update: deploy on a network of its own, with suffixed names (preview with previewIsolated)"),
+        .describe("update: deploy on a network of its own, with the appName added to service and volume names"),
       templateId: z.string().optional().describe("deployTemplate: template id from templates, e.g. plausible"),
       tag: z.string().optional().describe("templates: only templates with this tag"),
-      suffix: z.string().optional().describe("previewIsolated: suffix for names (default: the appName)"),
       composePath: z.string().optional().describe("Path to compose file in repo"),
       autoDeploy: z.boolean().optional().describe("Enable auto-deploy on git push"),
       appName: z.string().optional().describe("Internal app name"),

@@ -23,6 +23,7 @@ type GitProviderArgs = {
   owner?: string
   repository?: string
   gitlabProjectId?: number
+  repositorySlug?: string
   q?: string
   limit?: number
 }
@@ -66,12 +67,13 @@ function branchRequest(
         owner: args.owner!,
         repo: args.repository!,
         ...id,
-        ...(args.gitlabProjectId !== undefined && { id: args.gitlabProjectId }),
+        id: args.gitlabProjectId!,
       },
     }))
     .case("bitbucket", () => ({
       path: "bitbucket.getBitbucketBranches",
-      params: { owner: args.owner!, repo: args.repository!, ...id },
+      // Bitbucket's API takes the slug, which differs from the name when it has spaces or capitals.
+      params: { owner: args.owner!, repo: args.repositorySlug ?? args.repository!, ...id },
     }))
     .case("gitea", () => ({
       path: "gitea.getGiteaBranches",
@@ -179,10 +181,21 @@ export function buildGitProviderProgram(
       }),
     )
     .case("branches", () =>
-      withArgs(args, ["providerType", "providerId", "owner", "repository"], () => {
-        const { path, params } = branchRequest(args.providerType!, args)
-        return client.get<Listed<Branch>>(path, params).map((branches) => formatBranches(branches, args))
-      }),
+      // Dokploy answers GitLab with no branches at all when the project id is missing.
+      withArgs(
+        args,
+        [
+          "providerType",
+          "providerId",
+          "owner",
+          "repository",
+          ...(args.providerType === "gitlab" ? (["gitlabProjectId"] as const) : []),
+        ],
+        () => {
+          const { path, params } = branchRequest(args.providerType!, args)
+          return client.get<Listed<Branch>>(path, params).map((branches) => formatBranches(branches, args))
+        },
+      ),
     )
     .case("testConnection", () =>
       withArgs(args, ["providerType", "providerId"], () => {
@@ -208,7 +221,7 @@ export function registerGitProviderTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_git_provider",
     description:
-      "Git providers (GitHub, GitLab, Bitbucket, Gitea) connected to Dokploy, for pointing a service at a repo with setSource on dokploy_application or dokploy_compose. Connecting a new provider is done in Dokploy's UI. list: no params — names, providerId and gitProviderId; never tokens. repositories: providerType+providerId, q? (filter by name), limit? (default 100) — owner and repository for setSource, plus gitlabProjectId/gitlabPathNamespace for GitLab and repositorySlug for Bitbucket. branches: providerType+providerId+owner+repository, gitlabProjectId? (GitLab). testConnection: providerType+providerId. remove: gitProviderId — services using it can no longer pull from it.",
+      "Git providers (GitHub, GitLab, Bitbucket, Gitea) connected to Dokploy, for pointing a service at a repo with setSource on dokploy_application or dokploy_compose. Connecting a new provider is done in Dokploy's UI. list: no params — names, providerId and gitProviderId; never tokens. repositories: providerType+providerId, q? (filter by name), limit? (default 100) — owner and repository for setSource, plus gitlabProjectId/gitlabPathNamespace for GitLab and repositorySlug for Bitbucket. branches: providerType+providerId+owner+repository, plus gitlabProjectId for GitLab and repositorySlug? for Bitbucket. testConnection: providerType+providerId. remove: gitProviderId — services using it can no longer pull from it.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       providerType: z.enum(PROVIDER_TYPES).optional(),
@@ -217,6 +230,7 @@ export function registerGitProviderTools(server: ToolServer) {
       owner: z.string().optional().describe("branches: repository owner, from repositories"),
       repository: z.string().optional().describe("branches: repository name, from repositories"),
       gitlabProjectId: z.number().int().optional().describe("branches on GitLab: the project id, from repositories"),
+      repositorySlug: z.string().optional().describe("branches on Bitbucket: the slug, from repositories"),
       q: z.string().optional().describe("repositories: only names containing this"),
       limit: z.number().int().min(1).max(1000).optional().describe("repositories: max lines (default 100)"),
     }),
