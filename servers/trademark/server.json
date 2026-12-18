@@ -19,7 +19,7 @@
       "environmentVariables": [
         {
           "name": "USPTO_API_KEY",
-          "description": "USPTO TSDR API key (developer.uspto.gov); without one every request returns 401",
+          "description": "USPTO TSDR API key (account.uspto.gov/api-manager); the tools refuse to run without one",
           "isRequired": true,
           "format": "string",
           "isSecret": true
