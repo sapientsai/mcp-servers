@@ -1,6 +1,6 @@
 {
   "name": "trademark-mcp-server",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A Model Context Protocol (MCP) server that provides tools for searching and retrieving USPTO trademark information using the TSDR API.",
   "type": "module",
   "main": "./dist/index.js",
