@@ -20,7 +20,8 @@ for the chosen collection and returns actionable messages when they are not.
 
 ## Requirements
 
-- **Node.js 24+** (pinned in `.nvmrc`)
+- **Node.js 24+** (the repo root's `.nvmrc` pins the exact version)
+- Listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/oura-ring-mcp-server`
 - An Oura **OAuth2 application** — register one at
   [cloud.ouraring.com/oauth/applications](https://cloud.ouraring.com/oauth/applications) to get a
   client ID and secret. Set the redirect URI to `http://localhost:8080/callback` and enable the

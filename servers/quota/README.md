@@ -69,6 +69,8 @@ Before a batch, such as a script that will make 200 calls, `quota_acquire` reser
 
 ## Tools
 
+somamcp also registers its built-in `info` tool (server name, version and capability counts).
+
 | Tool             | Does                                                                                            |
 | ---------------- | ----------------------------------------------------------------------------------------------- |
 | `quota_status`   | What's left of each budget, when it resets and how fresh that is, calls in flight, top sessions |
@@ -80,7 +82,7 @@ Before a batch, such as a script that will make 200 calls, `quota_acquire` reser
 
 ## The hook
 
-The package ships `quota-hook`, a Claude Code hook that checks every `gh` call in a Bash command with the broker before it runs. Register it for `PreToolUse` and `PostToolUse` on `Bash`:
+The hook needs Node.js 24 or later. The package ships `quota-hook`, a Claude Code hook that checks every `gh` call in a Bash command with the broker before it runs. Register it for `PreToolUse` and `PostToolUse` on `Bash`:
 
 ```jsonc
 {

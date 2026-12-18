@@ -16,6 +16,8 @@ Tools only register when their required API keys are configured — no broken to
 
 ## Quick Start
 
+Needs Node.js 24 or later. It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/patents-mcp-server`.
+
 This server is `servers/patents` in the [sapientsai/mcp-servers](https://github.com/sapientsai/mcp-servers) monorepo. Install from the repo root, then work in this folder:
 
 ```bash
@@ -75,13 +77,29 @@ npx @modelcontextprotocol/inspector node dist/index.js
 
 Missing API keys disable related tools gracefully — the server still starts with whatever sources are configured. Use the `check-api-status` tool to verify which sources are available.
 
+### Other Settings
+
+| Env Var                             | Default                                                      | What it does                                                                                                      |
+| ----------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `GOOGLE_CREDENTIALS_JSON`           | —                                                            | The GCP service-account key as inline JSON, when no key file can be mounted                                       |
+| `TRANSPORT`                         | `stdio`                                                      | `stdio`, or `httpStream` to serve MCP over HTTP                                                                   |
+| `PORT`                              | `8080`                                                       | HTTP port (httpStream only)                                                                                       |
+| `HOST`                              | `0.0.0.0`                                                    | Interface to bind (httpStream only)                                                                               |
+| `PUBLIC_BASE_URL`                   | `http://127.0.0.1:<PORT>`, or `HOST` when it isn't `0.0.0.0` | Base of the `/resources/{id}.pdf` links `odp-download-document` returns. Set it behind a proxy or public hostname |
+| `LOG_LEVEL`                         | `INFO`                                                       | `DEBUG`, `INFO`, `WARN` or `ERROR`                                                                                |
+| `REQUEST_TIMEOUT`                   | `30000`                                                      | Upstream request timeout, in milliseconds                                                                         |
+| `MAX_RETRIES`                       | `3`                                                          | Retries for a failed upstream request                                                                             |
+| `RETRY_MIN_WAIT` / `RETRY_MAX_WAIT` | `2000` / `10000`                                             | Backoff between retries, in milliseconds                                                                          |
+| `RESOURCE_DIR`                      | `/tmp/odp-cache`                                             | Where downloaded documents are kept                                                                               |
+| `RESOURCE_TTL_SECONDS`              | `600`                                                        | How long a downloaded document is kept                                                                            |
+
 ### Credential Management with envpkt
 
 This project uses [envpkt](https://github.com/jordanburke/envpkt) for credential management. API keys are stored as sealed (age-encrypted) packets and non-secret config as `[env.*]` entries in `envpkt.toml`. The `.mcp.json` references env vars via `${VAR}` syntax, which are loaded by `eval "$(envpkt env export)"` in your shell profile.
 
 ### Path Expansion
 
-`GOOGLE_APPLICATION_CREDENTIALS` supports tilde (`~`) and environment variable (`$HOME`, `${HOME}`) expansion via [functype-os](https://github.com/jordanburke/functype-os). Use paths like `~/.config/gcloud/key.json` instead of absolute paths.
+`GOOGLE_APPLICATION_CREDENTIALS` supports tilde (`~`) and environment variable (`$HOME`, `${HOME}`) expansion via [functype-os](https://github.com/jordanburke/functype/tree/main/packages/functype-os). Use paths like `~/.config/gcloud/key.json` instead of absolute paths.
 
 ### BigQuery Cost Notes
 
@@ -91,6 +109,8 @@ This project uses [envpkt](https://github.com/jordanburke/envpkt) for credential
 - Every query runs a dry run first; estimated cost is included in the response
 
 ## Tools
+
+somamcp also registers its built-in `info` tool (server name, version and capability counts).
 
 ### USPTO ODP (13 tools)
 
@@ -162,12 +182,13 @@ Six workflow prompt templates for common patent analysis tasks:
 
 ## Resources
 
-| URI                       | Description                                 |
-| ------------------------- | ------------------------------------------- |
-| `patents://cpc/{code}`    | CPC classification info                     |
-| `patents://status-codes`  | USPTO status code definitions               |
-| `patents://sources`       | Data source overview                        |
-| `patents://search-syntax` | Query syntax guide (EPO CQL, ODP, BigQuery) |
+| URI                       | Description                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| `patents://cpc/{code}`    | CPC classification info                                                                     |
+| `patents://status-codes`  | USPTO status code definitions                                                               |
+| `patents://sources`       | Data source overview                                                                        |
+| `patents://search-syntax` | Query syntax guide (EPO CQL, ODP, BigQuery)                                                 |
+| `patents://document/{id}` | A file-wrapper PDF fetched by `odp-download-document`; expires after `RESOURCE_TTL_SECONDS` |
 
 ## Development
 
@@ -205,7 +226,7 @@ Tests skip gracefully when API keys are absent.
 
 ## Architecture
 
-Built with [SomaMCP](https://github.com/sapientsai/SomaMCP) + [Zod](https://zod.dev/) + [ts-builds](https://github.com/jordanburke/ts-builds) + [functype-os](https://github.com/jordanburke/functype-os).
+Built with [SomaMCP](https://github.com/sapientsai/SomaMCP) + [Zod](https://zod.dev/) + [ts-builds](https://github.com/jordanburke/ts-builds) + [functype-os](https://github.com/jordanburke/functype/tree/main/packages/functype-os).
 
 ```
 src/
@@ -215,7 +236,7 @@ src/
 ├── clients/                    # API clients (base, ODP, EPO, BigQuery)
 ├── generated/                  # Zod schemas from OpenAPI specs (Hey API codegen)
 ├── specs/                      # Local copies of OpenAPI specs
-├── resources/                  # 4 MCP resources
+├── resources/                  # 4 MCP resources and 1 resource template
 ├── prompts/                    # 6 prompt templates
 └── lib/                        # Config, retry, errors, patent number normalization
 ```

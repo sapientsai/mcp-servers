@@ -67,6 +67,8 @@ Both are correct, and they differ. "Tomorrow" is a calendar idea; "24 hours from
 
 ## Running as a local MCP server
 
+Needs Node.js 24 or later. It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/temporal-mcp-server`.
+
 Stdio is the default and the mode local clients expect. Nothing is hosted, nothing listens on a port — your client launches the process and talks to it over stdin/stdout.
 
 ### Claude Code
@@ -174,7 +176,7 @@ pnpm cf:deploy      # build + edge-safety check + deploy
 
 ### The public instance
 
-The public instance at `time.somamcp.com` is no longer deployed from this repo. It is hosted from [sapientsai/somamcp-hosted](https://github.com/sapientsai/somamcp-hosted) (`workers/temporal`), which installs this package from npm and deploys it through Cloudflare Workers Builds. A change here reaches it after an npm release and a version bump there.
+The public instance at `time.somamcp.com` is no longer deployed from this repo. It is hosted from a separate, private deploy repo, which installs this package from npm and deploys it through Cloudflare Workers Builds. A change here reaches it after an npm release and a version bump there.
 
 `pnpm cf:deploy` still works for running your own copy. It deploys a Worker named `temporal-mcp-server`, the name in `wrangler.jsonc`, so on the account that hosts the public instance it would replace that instance. Change `name` first, or use `pnpm cf:dev`.
 
@@ -230,13 +232,18 @@ The check walks the actual import graph from `dist/worker.js` rather than matchi
 ```
 src/
   clock.ts    pure time logic — Either<TemporalError, T>, no I/O, no globals
+  calendar.ts civil dates: parsing and date points in a timezone
+  business.ts business-day arithmetic over workdays and holidays
+  meetings.ts meeting windows shared by several participants' working hours
+  zones.ts    UTC offsets and DST transitions
   tools.ts    MCP tool registration; takes a server, creates none
   index.ts    library surface (runtime-agnostic)
   node.ts     entry: somamcp/node -> stdio + httpStream
   worker.ts   entry: somamcp      -> export default { fetch }
+  version.ts  generated from package.json
 ```
 
-`registerTemporalTools(server)` takes the server rather than building one, so both entry points register identical tools. Nothing in `clock.ts`, `tools.ts`, or `index.ts` touches `process`, the filesystem, or any Node built-in.
+`registerTemporalTools(server)` takes the server rather than building one, so both entry points register identical tools. Nothing in `clock.ts`, `calendar.ts`, `business.ts`, `meetings.ts`, `zones.ts`, `tools.ts`, or `index.ts` touches `process`, the filesystem, or any Node built-in.
 
 Failures are values. Every fallible function in `clock.ts` returns `Either<TemporalError, T>`; the tool layer folds a `Left` into an MCP error result. Nothing depends on stack unwinding, which is what lets the same logic run unchanged on both runtimes.
 
@@ -247,7 +254,7 @@ Run these in `servers/temporal`, after `pnpm install` at the repo root.
 ```bash
 pnpm validate       # format + lint + typecheck + test + build + version and worker checks
 pnpm run ci         # validate's checks without fixing, as CI runs them (type `run`: `pnpm ci` is a clean install)
-pnpm test           # 87 tests
+pnpm test           # the test suite
 pnpm check:worker   # verify the worker bundle is edge-safe
 ```
 

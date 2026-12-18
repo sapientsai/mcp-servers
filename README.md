@@ -21,6 +21,8 @@ Small [MCP](https://modelcontextprotocol.io) servers built on [somamcp](https://
 
 Every server needs Node.js 24 or later. Each server's README covers installing and configuring it.
 
+Every server except quota is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/<npm package>`, for example `io.github.sapientsai/dokploy-mcp-server`. quota runs on Cloudflare Workers, and its npm package carries only the `quota-hook` helper, so it has nothing to list.
+
 ## Development
 
 ```bash
@@ -31,6 +33,8 @@ pnpm validate      # the same, fixing what it can
 
 Work on one server from its folder, for example `cd servers/dokploy && pnpm test`.
 
+The root `ci` also checks that every server uses the same range of the shared dependencies (`scripts/check-shared-deps.mjs`) and that every `bin` path is a plain relative path (`scripts/check-bins.mjs`).
+
 ## Releases
 
 Each server is versioned and released on its own. A release is a tag `<package>@<version>`, which `pnpm release` makes on a clean, up-to-date `main`:
@@ -39,6 +43,8 @@ Each server is versioned and released on its own. A release is a tag `<package>@
 pnpm release dokploy patch   # bump, commit, tag dokploy-mcp-server@<version>
 git push --follow-tags       # the tag publishes that server alone
 ```
+
+The tag starts `.github/workflows/publish.yml`. It publishes the package to npm through trusted publishing, creates the GitHub release, and, when the server has a `server.json`, lists the new version in the MCP Registry. Each npm package's trusted publisher must name this repo and `publish.yml`.
 
 ## License
 

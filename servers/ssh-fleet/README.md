@@ -26,6 +26,8 @@ Built on [`somamcp`](https://github.com/sapientsai/SomaMCP) and the shared `@ssh
 
 ## Quick Start
 
+Needs Node.js 24 or later. It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/ssh-fleet-mcp-server`.
+
 1. Add the server to your MCP client with no `--config` — see [Client Setup](#client-setup).
 2. Ask your LLM to call `fleet_setup`. On first start the server wrote a commented starter config; `fleet_setup` says where.
 3. Uncomment an example host in that file, restart the server, and ask your LLM to list hosts or run commands.

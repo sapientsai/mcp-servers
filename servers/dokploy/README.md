@@ -17,7 +17,7 @@ This server hand-curates the same API into **31 tools** (one per category, each 
 |                                    | Official `@dokploy/mcp@0.30.7` | This server `1.14.x` |
 | ---------------------------------- | ------------------------------ | -------------------- |
 | Tools exposed                      | 604                            | 32 (31 + `info`)     |
-| `tools/list` schema payload        | 319,143 bytes                  | 72,469 bytes         |
+| `tools/list` schema payload        | 319,143 bytes                  | 72,495 bytes         |
 | Approximate tokens loaded up front | **~80k**                       | **~18k**             |
 | Median tool schema                 | 387 bytes                      | 1,697 bytes          |
 
@@ -102,6 +102,8 @@ If your workflow needs any of those, use the official server, or run both.
 
 ## Installation
 
+It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/dokploy-mcp-server`.
+
 Needs Node.js 24 or later, and a Dokploy API key (in Dokploy, Settings → Profile → API/CLI Keys; a member sees that card only with the "Access to API/CLI" permission). The key acts as the user who made it, so some actions, such as `infrastructureHealth`, need an owner's or admin's key.
 
 ### Claude Desktop / Claude Code
@@ -147,7 +149,7 @@ Add to `.cursor/mcp.json`:
 Build the image from `servers/dokploy/Dockerfile`, with the root of the [sapientsai/mcp-servers](https://github.com/sapientsai/mcp-servers) monorepo as the build context. It serves MCP over HTTP at `/mcp`, with a health check at `/health`.
 
 ```bash
-# at the repo root, on main or on a dokploy-mcp-server@<version> release tag (from the next release on)
+# at the repo root, on main or on a dokploy-mcp-server@<version> release tag
 docker build -f servers/dokploy/Dockerfile -t dokploy-mcp-server .
 docker run -e DOKPLOY_URL=https://dokploy.example.com \
            -e DOKPLOY_API_KEY=your-api-key \
@@ -161,13 +163,14 @@ No image is published any more. The images already on `ghcr.io/sapientsai/dokplo
 
 ## Environment Variables
 
-| Variable          | Required | Default   | Description                                    |
-| ----------------- | -------- | --------- | ---------------------------------------------- |
-| `DOKPLOY_URL`     | Yes      | -         | Your Dokploy instance URL                      |
-| `DOKPLOY_API_KEY` | Yes      | -         | API key from Settings → Profile → API/CLI Keys |
-| `TRANSPORT_TYPE`  | No       | `stdio`   | Transport mode: `stdio` or `httpStream`        |
-| `PORT`            | No       | `3000`    | HTTP port (httpStream mode only)               |
-| `HOST`            | No       | `0.0.0.0` | HTTP host (httpStream mode only)               |
+| Variable          | Required | Default   | Description                                                                 |
+| ----------------- | -------- | --------- | --------------------------------------------------------------------------- |
+| `DOKPLOY_URL`     | Yes      | -         | Your Dokploy instance URL                                                   |
+| `DOKPLOY_API_KEY` | Yes      | -         | API key from Settings → Profile → API/CLI Keys                              |
+| `TRANSPORT_TYPE`  | No       | `stdio`   | Transport mode: `stdio` or `httpStream`                                     |
+| `PORT`            | No       | `3000`    | HTTP port (httpStream mode only)                                            |
+| `HOST`            | No       | `0.0.0.0` | HTTP host (httpStream mode only)                                            |
+| `LOG_LEVEL`       | No       | `info`    | Level of the JSON log on stderr (`trace`, `debug`, `info`, `warn`, `error`) |
 
 ## Tools (31)
 
