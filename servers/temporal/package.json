@@ -25,7 +25,7 @@
     "url": "https://github.com/sapientsai/mcp-servers/issues"
   },
   "bin": {
-    "temporal-mcp-server": "./dist/node.js"
+    "temporal-mcp-server": "dist/node.js"
   },
   "scripts": {
     "validate": "ts-builds validate",

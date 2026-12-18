@@ -23,7 +23,7 @@
     "directory": "servers/oura"
   },
   "bin": {
-    "oura-ring-mcp-server": "./dist/index.js"
+    "oura-ring-mcp-server": "dist/index.js"
   },
   "scripts": {
     "validate": "ts-builds validate",
