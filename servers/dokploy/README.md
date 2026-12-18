@@ -102,9 +102,9 @@ If your workflow needs any of those, use the official server, or run both.
 
 ## Installation
 
-It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/dokploy-mcp-server`.
-
 Needs Node.js 24 or later, and a Dokploy API key (in Dokploy, Settings → Profile → API/CLI Keys; a member sees that card only with the "Access to API/CLI" permission). The key acts as the user who made it, so some actions, such as `infrastructureHealth`, need an owner's or admin's key.
+
+It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/dokploy-mcp-server`.
 
 ### Claude Desktop / Claude Code
 
