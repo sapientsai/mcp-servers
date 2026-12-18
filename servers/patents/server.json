@@ -117,7 +117,7 @@
         },
         {
           "name": "RESOURCE_DIR",
-          "description": "Where downloaded documents are kept (default /tmp/odp-cache)",
+          "description": "Where downloaded documents are kept (default /tmp/odp-cache). Expired downloads are deleted; files with other names are left alone.",
           "isRequired": false,
           "format": "filepath",
           "isSecret": false

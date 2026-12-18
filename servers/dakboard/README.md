@@ -100,12 +100,12 @@ somamcp also registers its built-in `info` tool (server name, version and capabi
 
 ### Environment Variables
 
-| Variable           | Required | Default     | Description                             |
-| ------------------ | -------- | ----------- | --------------------------------------- |
-| `DAKBOARD_API_KEY` | **Yes**  | -           | Your DAKboard API key                   |
-| `TRANSPORT_TYPE`   | No       | `stdio`     | Transport mode: `stdio` or `httpStream` |
-| `PORT`             | No       | `3000`      | Port for HTTP server mode               |
-| `HOST`             | No       | `127.0.0.1` | Host for HTTP server mode               |
+| Variable           | Required | Default     | Description                                          |
+| ------------------ | -------- | ----------- | ---------------------------------------------------- |
+| `DAKBOARD_API_KEY` | **Yes**  | -           | Your DAKboard API key                                |
+| `TRANSPORT_TYPE`   | No       | `stdio`     | Transport mode: `stdio`, or `httpStream` (or `http`) |
+| `PORT`             | No       | `3000`      | Port for HTTP server mode                            |
+| `HOST`             | No       | `127.0.0.1` | Host for HTTP server mode                            |
 
 ### Getting Your API Key
 

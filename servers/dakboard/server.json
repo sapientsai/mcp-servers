@@ -26,7 +26,7 @@
         },
         {
           "name": "TRANSPORT_TYPE",
-          "description": "Transport: 'stdio' (default) or 'httpStream' to serve MCP over HTTP",
+          "description": "Transport: 'stdio' (default), or 'httpStream' (or 'http') to serve MCP over HTTP",
           "isRequired": false,
           "format": "string",
           "isSecret": false
