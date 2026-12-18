@@ -21,7 +21,7 @@ Small [MCP](https://modelcontextprotocol.io) servers built on [somamcp](https://
 
 Every server needs Node.js 24 or later. Each server's README covers installing and configuring it.
 
-Every server except quota is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/<npm package>`, for example `io.github.sapientsai/dokploy-mcp-server`. quota runs on Cloudflare Workers, and its npm package carries only the `quota-hook` helper, so it has nothing to list.
+Every server except quota is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/<npm package>`, for example `io.github.sapientsai/dokploy-mcp-server`. quota has no MCP server command to list: its npm package holds the `quota-hook` helper and a Worker for a deploy repo to import, and the server runs on Cloudflare Workers.
 
 ## Development
 

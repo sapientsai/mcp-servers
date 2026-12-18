@@ -59,7 +59,7 @@ src/
 ├── specs/
 │   └── uspto-odp.yaml          # USPTO ODP OpenAPI spec (local copy)
 ├── resources/
-│   └── index.ts                # 4 MCP resources (CPC, status codes, sources, syntax)
+│   └── index.ts                # 3 MCP resources (status codes, sources, syntax) and 2 templates (CPC, downloaded documents)
 ├── prompts/
 │   └── index.ts                # 6 prompt templates (prior art, FTO, landscape, etc.)
 └── lib/

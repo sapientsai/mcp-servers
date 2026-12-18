@@ -15,7 +15,6 @@ services:
       # it. Override when running behind a reverse proxy or a public hostname.
       - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-http://localhost:3000}
       - USPTO_API_KEY=${USPTO_API_KEY:-}
-      - PATENTSVIEW_API_KEY=${PATENTSVIEW_API_KEY:-}
       - EPO_CONSUMER_KEY=${EPO_CONSUMER_KEY:-}
       - EPO_CONSUMER_SECRET=${EPO_CONSUMER_SECRET:-}
       - GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-}

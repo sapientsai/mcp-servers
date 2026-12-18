@@ -79,19 +79,20 @@ Missing API keys disable related tools gracefully — the server still starts wi
 
 ### Other Settings
 
-| Env Var                             | Default                                                      | What it does                                                                                                      |
-| ----------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `GOOGLE_CREDENTIALS_JSON`           | —                                                            | The GCP service-account key as inline JSON, when no key file can be mounted                                       |
-| `TRANSPORT`                         | `stdio`                                                      | `stdio`, or `httpStream` to serve MCP over HTTP                                                                   |
-| `PORT`                              | `8080`                                                       | HTTP port (httpStream only)                                                                                       |
-| `HOST`                              | `0.0.0.0`                                                    | Interface to bind (httpStream only)                                                                               |
-| `PUBLIC_BASE_URL`                   | `http://127.0.0.1:<PORT>`, or `HOST` when it isn't `0.0.0.0` | Base of the `/resources/{id}.pdf` links `odp-download-document` returns. Set it behind a proxy or public hostname |
-| `LOG_LEVEL`                         | `INFO`                                                       | `DEBUG`, `INFO`, `WARN` or `ERROR`                                                                                |
-| `REQUEST_TIMEOUT`                   | `30000`                                                      | Upstream request timeout, in milliseconds                                                                         |
-| `MAX_RETRIES`                       | `3`                                                          | Retries for a failed upstream request                                                                             |
-| `RETRY_MIN_WAIT` / `RETRY_MAX_WAIT` | `2000` / `10000`                                             | Backoff between retries, in milliseconds                                                                          |
-| `RESOURCE_DIR`                      | `/tmp/odp-cache`                                             | Where downloaded documents are kept                                                                               |
-| `RESOURCE_TTL_SECONDS`              | `600`                                                        | How long a downloaded document is kept                                                                            |
+| Env Var                             | Default                                                                | What it does                                                                                                      |
+| ----------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `GOOGLE_CREDENTIALS_JSON`           | —                                                                      | The GCP service-account key as inline JSON, when no key file can be mounted                                       |
+| `TRANSPORT`                         | `stdio`                                                                | `stdio`, or `httpStream` to serve MCP over HTTP                                                                   |
+| `PORT`                              | `8080`                                                                 | HTTP port (httpStream only)                                                                                       |
+| `HOST`                              | `0.0.0.0`                                                              | Interface to bind (httpStream only)                                                                               |
+| `PUBLIC_BASE_URL`                   | `http://<HOST>:<PORT>`, with `127.0.0.1` in place of `0.0.0.0` or `::` | Base of the `/resources/{id}.pdf` links `odp-download-document` returns. Set it behind a proxy or public hostname |
+| `REQUEST_TIMEOUT`                   | `30000`                                                                | Upstream request timeout, in milliseconds                                                                         |
+| `USPTO_BASE_URL`                    | `https://api.uspto.gov/api/v1/`                                        | USPTO ODP API base URL                                                                                            |
+| `USPTO_TIMEOUT`                     | `30000`                                                                | USPTO ODP request timeout, in milliseconds                                                                        |
+| `MAX_RETRIES`                       | `3`                                                                    | Retries for a failed upstream request                                                                             |
+| `RETRY_MIN_WAIT` / `RETRY_MAX_WAIT` | `2000` / `10000`                                                       | Backoff between retries, in milliseconds                                                                          |
+| `RESOURCE_DIR`                      | `/tmp/odp-cache`                                                       | Where downloaded documents are kept                                                                               |
+| `RESOURCE_TTL_SECONDS`              | `600`                                                                  | How long a downloaded document is kept                                                                            |
 
 ### Credential Management with envpkt
 
@@ -236,7 +237,7 @@ src/
 ├── clients/                    # API clients (base, ODP, EPO, BigQuery)
 ├── generated/                  # Zod schemas from OpenAPI specs (Hey API codegen)
 ├── specs/                      # Local copies of OpenAPI specs
-├── resources/                  # 4 MCP resources and 1 resource template
+├── resources/                  # 3 MCP resources and 2 resource templates
 ├── prompts/                    # 6 prompt templates
 └── lib/                        # Config, retry, errors, patent number normalization
 ```

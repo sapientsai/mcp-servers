@@ -163,14 +163,14 @@ No image is published any more. The images already on `ghcr.io/sapientsai/dokplo
 
 ## Environment Variables
 
-| Variable          | Required | Default   | Description                                                                 |
-| ----------------- | -------- | --------- | --------------------------------------------------------------------------- |
-| `DOKPLOY_URL`     | Yes      | -         | Your Dokploy instance URL                                                   |
-| `DOKPLOY_API_KEY` | Yes      | -         | API key from Settings → Profile → API/CLI Keys                              |
-| `TRANSPORT_TYPE`  | No       | `stdio`   | Transport mode: `stdio` or `httpStream`                                     |
-| `PORT`            | No       | `3000`    | HTTP port (httpStream mode only)                                            |
-| `HOST`            | No       | `0.0.0.0` | HTTP host (httpStream mode only)                                            |
-| `LOG_LEVEL`       | No       | `info`    | Level of the JSON log on stderr (`trace`, `debug`, `info`, `warn`, `error`) |
+| Variable          | Required | Default   | Description                                                                                                |
+| ----------------- | -------- | --------- | ---------------------------------------------------------------------------------------------------------- |
+| `DOKPLOY_URL`     | Yes      | -         | Your Dokploy instance URL                                                                                  |
+| `DOKPLOY_API_KEY` | Yes      | -         | API key from Settings → Profile → API/CLI Keys                                                             |
+| `TRANSPORT_TYPE`  | No       | `stdio`   | Transport mode: `stdio` or `httpStream`                                                                    |
+| `PORT`            | No       | `3000`    | HTTP port (httpStream mode only)                                                                           |
+| `HOST`            | No       | `0.0.0.0` | HTTP host (httpStream mode only)                                                                           |
+| `LOG_LEVEL`       | No       | `info`    | Level of the JSON log on stderr (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, or `silent` for none) |
 
 ## Tools (31)
 
