@@ -102,7 +102,7 @@ If your workflow needs any of those, use the official server, or run both.
 
 ## Installation
 
-Needs Node.js 24 or later, and a Dokploy API key (in Dokploy, Settings → Profile → API/CLI Keys). The key acts as the user who made it, so some actions, such as `infrastructureHealth`, need an owner's or admin's key.
+Needs Node.js 24 or later, and a Dokploy API key (in Dokploy, Settings → Profile → API/CLI Keys; a member sees that card only with the "Access to API/CLI" permission). The key acts as the user who made it, so some actions, such as `infrastructureHealth`, need an owner's or admin's key.
 
 ### Claude Desktop / Claude Code
 
@@ -161,13 +161,13 @@ No image is published any more. The images already on `ghcr.io/sapientsai/dokplo
 
 ## Environment Variables
 
-| Variable          | Required | Default   | Description                              |
-| ----------------- | -------- | --------- | ---------------------------------------- |
-| `DOKPLOY_URL`     | Yes      | -         | Your Dokploy instance URL                |
-| `DOKPLOY_API_KEY` | Yes      | -         | API key from Dokploy Settings > API Keys |
-| `TRANSPORT_TYPE`  | No       | `stdio`   | Transport mode: `stdio` or `httpStream`  |
-| `PORT`            | No       | `3000`    | HTTP port (httpStream mode only)         |
-| `HOST`            | No       | `0.0.0.0` | HTTP host (httpStream mode only)         |
+| Variable          | Required | Default   | Description                                    |
+| ----------------- | -------- | --------- | ---------------------------------------------- |
+| `DOKPLOY_URL`     | Yes      | -         | Your Dokploy instance URL                      |
+| `DOKPLOY_API_KEY` | Yes      | -         | API key from Settings → Profile → API/CLI Keys |
+| `TRANSPORT_TYPE`  | No       | `stdio`   | Transport mode: `stdio` or `httpStream`        |
+| `PORT`            | No       | `3000`    | HTTP port (httpStream mode only)               |
+| `HOST`            | No       | `0.0.0.0` | HTTP host (httpStream mode only)               |
 
 ## Tools (31)
 

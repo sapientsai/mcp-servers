@@ -557,7 +557,7 @@ export function registerComposeTools(server: ToolServer) {
         .regex(/^[a-zA-Z0-9 ._-]{0,500}$/)
         .optional()
         .describe("Filter log lines by substring"),
-      q: z.string().optional().describe("search: freeform query"),
+      q: z.string().optional().describe("search: freeform query; templates: text to match"),
       projectId: z.string().optional().describe("search: filter to a project"),
       limit: z.number().int().min(1).max(100).optional().describe("search: max results (default 20)"),
       offset: z.number().int().min(0).optional().describe("search: pagination offset"),
