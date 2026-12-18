@@ -89,7 +89,7 @@ Missing API keys disable related tools gracefully — the server still starts wi
 | `REQUEST_TIMEOUT`                   | `30000`                                                                | Timeout for USPTO ODP, PTAB, citations, office-action and EPO requests, in milliseconds                           |
 | `MAX_RETRIES`                       | `3`                                                                    | Retries for a failed upstream request                                                                             |
 | `RETRY_MIN_WAIT` / `RETRY_MAX_WAIT` | `2000` / `10000`                                                       | Backoff between retries, in milliseconds                                                                          |
-| `RESOURCE_DIR`                      | `/tmp/odp-cache`                                                       | Where downloaded documents are kept                                                                               |
+| `RESOURCE_DIR`                      | `/tmp/odp-cache`                                                       | Where downloaded documents are kept. Expired downloads are deleted; files with other names are left alone         |
 | `RESOURCE_TTL_SECONDS`              | `600`                                                                  | How long a downloaded document is kept                                                                            |
 
 ### Credential Management with envpkt

@@ -63,7 +63,7 @@
           "name": "OURA_SANDBOX",
           "description": "Use Oura's /sandbox/ demo data instead of real data (true/false, default false)",
           "isRequired": false,
-          "format": "string",
+          "format": "boolean",
           "isSecret": false
         },
         {
@@ -77,7 +77,7 @@
           "name": "PORT",
           "description": "HTTP port for httpStream transport (default 3000)",
           "isRequired": false,
-          "format": "string",
+          "format": "number",
           "isSecret": false
         },
         {
@@ -91,14 +91,14 @@
           "name": "OURA_TELEMETRY_FILE",
           "description": "Write NDJSON telemetry events to this file path (safe under any transport)",
           "isRequired": false,
-          "format": "string",
+          "format": "filepath",
           "isSecret": false
         },
         {
           "name": "OURA_TELEMETRY_CONSOLE",
           "description": "Console telemetry under httpStream transport: true (default) or false",
           "isRequired": false,
-          "format": "string",
+          "format": "boolean",
           "isSecret": false
         }
       ]

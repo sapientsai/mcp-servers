@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, statSync, utimesSync } from "node:fs"
+import { existsSync, mkdtempSync, statSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
@@ -66,5 +66,18 @@ describe("createFileStore", () => {
     expect(existsSync(stalePath)).toBe(false)
     // Directory survives the sweep.
     expect(statSync(dir).isDirectory()).toBe(true)
+  })
+
+  it("sweep leaves files the store didn't write", () => {
+    const { dir, store } = freshStore(600)
+    const others = ["notes.txt", "report.pdf", "3f2b1c4d-backup.pdf"].map((name) => join(dir, name))
+    others.forEach((path) => {
+      writeFileSync(path, "not ours")
+      backdate(path, 601)
+    })
+
+    store.sweep()
+
+    expect(others.filter((path) => !existsSync(path))).toEqual([])
   })
 })
