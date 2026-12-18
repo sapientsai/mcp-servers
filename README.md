@@ -6,7 +6,7 @@ Small [MCP](https://modelcontextprotocol.io) servers built on [somamcp](https://
 
 | Server                             | npm                                                                            | What it does                                                                                                |
 | ---------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| [dokploy](./servers/dokploy)       | [`dokploy-mcp-server`](https://www.npmjs.com/package/dokploy-mcp-server)       | Manage a [Dokploy](https://dokploy.com) instance                                                            |
+| [dokploy](./servers/dokploy)       | [`dokploy-mcp-server`](https://www.npmjs.com/package/dokploy-mcp-server)       | Run a [Dokploy](https://dokploy.com) instance: apps, compose, databases, domains, git sources and servers   |
 | [temporal](./servers/temporal)     | [`temporal-mcp-server`](https://www.npmjs.com/package/temporal-mcp-server)     | Time and timezone tools; hosted at `time.somamcp.com`                                                       |
 | [openfda](./servers/openfda)       | [`openfda-mcp-server`](https://www.npmjs.com/package/openfda-mcp-server)       | FDA data (drugs, devices, recalls, adverse events) from openFDA; hosted at `openfda.somamcp.com`            |
 | [patents](./servers/patents)       | [`patents-mcp-server`](https://www.npmjs.com/package/patents-mcp-server)       | Patent data from USPTO Open Data, PTAB, EPO OPS and BigQuery                                                |
@@ -19,7 +19,7 @@ Small [MCP](https://modelcontextprotocol.io) servers built on [somamcp](https://
 | [ssh-client](./servers/ssh-client) | [`ssh-client-mcp-server`](https://www.npmjs.com/package/ssh-client-mcp-server) | Run shell commands and tmux sessions on one remote host over SSH                                            |
 | [ssh-fleet](./servers/ssh-fleet)   | [`ssh-fleet-mcp-server`](https://www.npmjs.com/package/ssh-fleet-mcp-server)   | Run commands across a fleet of SSH hosts from a TOML config, with audit log and policy                      |
 
-Each server's README covers installing and configuring it.
+Every server needs Node.js 24 or later. Each server's README covers installing and configuring it.
 
 ## Development
 
