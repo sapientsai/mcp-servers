@@ -8,6 +8,8 @@ A Model Context Protocol (MCP) server for managing DAKboard digital dashboards -
 
 ## Quick Start
 
+Needs Node.js 24 or later. It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/dakboard-mcp-server`.
+
 ### Option 1: NPX (No install required)
 
 ```bash
@@ -43,6 +45,8 @@ export DAKBOARD_API_KEY=your_api_key
 ```
 
 ## Tools
+
+somamcp also registers its built-in `info` tool (server name, version and capability counts).
 
 ### Screens
 

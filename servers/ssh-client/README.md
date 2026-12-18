@@ -49,7 +49,7 @@ No global install required — `npx` fetches and runs the latest published versi
 
 - **Single `exec` tool** — runs a shell command on the remote host. A non-zero exit is the failure; a command that exits 0 succeeds even if it wrote to stderr, and its stderr follows stdout under a `[stderr]` marker. A failure reads `exit <code>:` then stderr, then stdout under `[stdout]`; a command a signal ended reads `exit 137 (signal KILL)`.
 - **Four auth modes** — password, key file, key from environment variable (e.g. injected by [envpkt](https://github.com/jordanburke/envpkt), Vault, Doppler), or `SSH_AUTH_SOCK` (system ssh-agent, 1Password, Bitwarden Desktop, KeePassXC).
-- **Smart path expansion** — `--key` supports `~`, `$VAR`, `${VAR}`, and relative paths via [`functype-os`](https://github.com/jordanburke/functype-os). Unresolved variables fail fast with a typed error.
+- **Smart path expansion** — `--key` supports `~`, `$VAR`, `${VAR}`, and relative paths via [`functype-os`](https://github.com/jordanburke/functype/tree/main/packages/functype-os). Unresolved variables fail fast with a typed error.
 - **OS-user fallback** — `--user` defaults to the current OS username when omitted.
 - **Fail-fast auth** — the SSH key is loaded and validated at server startup, not on the first `exec` call.
 - **Introspection out-of-the-box** — an `info` tool, auto-registered by somamcp, reports the server's name, version, runtime, and tool counts.
@@ -79,6 +79,8 @@ They need a POSIX login shell, such as sh, bash or zsh, for the SSH account: ssh
 
 ## Installation
 
+Needs Node.js 24 or later. It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/ssh-client-mcp-server`.
+
 ### Run via `npx` (recommended)
 
 No install step — your MCP client launches it on demand. See [Client Setup](#client-setup).
@@ -105,15 +107,16 @@ pnpm build
 
 The server reads SSH connection info from CLI flags:
 
-| Flag         | Required | Default     | Description                                                                                       |
-| ------------ | -------- | ----------- | ------------------------------------------------------------------------------------------------- |
-| `--host`     | yes      | —           | Hostname or IP of the remote SSH server.                                                          |
-| `--user`     | no       | OS username | SSH username. Falls back to the local OS user (`whoami`) when omitted.                            |
-| `--port`     | no       | `22`        | SSH port.                                                                                         |
-| `--password` | no\*     | —           | SSH password.                                                                                     |
-| `--key`      | no\*     | —           | Path to a private SSH key. Supports `~`, `$VAR`, `${VAR}`, and relative paths.                    |
-| `--key-env`  | no\*     | —           | Name of an env var holding the private key PEM (e.g. injected by envpkt, Vault, Doppler).         |
-| `--agent`    | no\*     | —           | Set to `true` to use `SSH_AUTH_SOCK` (system ssh-agent, 1Password, Bitwarden Desktop, KeePassXC). |
+| Flag             | Required | Default     | Description                                                                                       |
+| ---------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------- |
+| `--host`         | yes      | —           | Hostname or IP of the remote SSH server.                                                          |
+| `--user`         | no       | OS username | SSH username. Falls back to the local OS user (`whoami`) when omitted.                            |
+| `--port`         | no       | `22`        | SSH port.                                                                                         |
+| `--password`     | no\*     | —           | SSH password.                                                                                     |
+| `--key`          | no\*     | —           | Path to a private SSH key. Supports `~`, `$VAR`, `${VAR}`, and relative paths.                    |
+| `--key-env`      | no\*     | —           | Name of an env var holding the private key PEM (e.g. injected by envpkt, Vault, Doppler).         |
+| `--agent`        | no\*     | —           | Set to `true` to use `SSH_AUTH_SOCK` (system ssh-agent, 1Password, Bitwarden Desktop, KeePassXC). |
+| `--tmux-session` | no       | `agent`     | Default tmux session name for the `tmux_*` tools.                                                 |
 
 \*Auth precedence is `--password` → `--key` → `--key-env` → `--agent`. If none are set the server starts but ssh2 will fail to authenticate on first `exec`.
 
@@ -200,7 +203,7 @@ pnpm dev           # tsdown watch mode to lib/
 pnpm inspect       # build + launch MCP Inspector
 ```
 
-Pure helpers (`parseArgv`, `validateConfig`, `resolveAuth`, `effectiveUser`) live in `src/config.ts` and are covered by `test/config.spec.ts` (18 cases, including tempfile-backed key reads and env-var expansion).
+Pure helpers (`parseArgv`, `validateConfig`, `resolveAuth`, `effectiveUser`) live in `src/config.ts` and are covered by `test/config.spec.ts` (including tempfile-backed key reads and env-var expansion).
 
 ## Disclaimer
 

@@ -11,8 +11,11 @@ This MCP server provides the following tools:
 - **trademark_status**: Get comprehensive status information for a trademark (HTML format)
 - **trademark_image**: Retrieve trademark image URLs
 - **trademark_documents**: Get document bundle URLs for a trademark
+- **info**: somamcp's built-in tool (server name, version and capability counts)
 
 ## Installation
+
+Needs Node.js 24 or later. It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/trademark-mcp-server`.
 
 ### From source
 
@@ -60,14 +63,6 @@ If you have the package installed locally:
 pnpm start
 # or directly
 node dist/bin.js
-```
-
-### Using the Shell Script
-
-A convenience shell script is provided:
-
-```bash
-./start-mcp-server.sh
 ```
 
 ### As an HTTP Server
@@ -133,7 +128,7 @@ This server uses the USPTO TSDR (Trademark Status & Document Retrieval) API:
 
 - Base URL: `https://tsdrapi.uspto.gov/ts/cd`
 - **Status Info (JSON)**: `/casestatus/sn[SERIAL]/info.json` or `/casestatus/rn[REGISTRATION]/info.json`
-- **Status Info (HTML)**: `/casestatus/sn[SERIAL]/content.html`
+- **Status Info (HTML)**: `/casestatus/sn[SERIAL]/content`
 - **Trademark Images**: `/rawImage/[SERIAL]`
 - **Document Bundles**: `/casedocs/bundle.pdf?sn=[SERIAL]`
 
@@ -228,23 +223,6 @@ If you have the package installed locally:
     "trademark-mcp-server": {
       "command": "node",
       "args": ["/path/to/trademark-mcp-server/dist/bin.js"],
-      "env": {
-        "USPTO_API_KEY": "your_api_key_here"
-      }
-    }
-  }
-}
-```
-
-### Using Shell Script
-
-You can also use the provided shell script:
-
-```json
-{
-  "mcpServers": {
-    "trademark-mcp-server": {
-      "command": "/path/to/trademark-mcp-server/start-mcp-server.sh",
       "env": {
         "USPTO_API_KEY": "your_api_key_here"
       }

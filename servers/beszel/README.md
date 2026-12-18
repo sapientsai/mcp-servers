@@ -34,6 +34,8 @@ Ranges are `1h`, `12h`, `24h`, `7d` and `30d`. Each reads the interval Beszel ke
 
 ## Quick Start
 
+Needs Node.js 24 or later. It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/beszel-mcp-server`.
+
 ### Option 1: NPX (no install)
 
 Add it to your MCP config (Claude Desktop, Cursor, etc.):

@@ -4,15 +4,18 @@ An MCP (Model Context Protocol) server that provides access to U.S. FDA public d
 
 ## Features
 
-- **10 FDA Tools**: Query drug and device databases through a standardized MCP interface
+- **14 FDA Tools**: Query drug and device databases through a standardized MCP interface
 - **Drug Tools**: Adverse events (FAERS), labels, NDC directory, recalls, Drugs@FDA, shortages
 - **Device Tools**: 510(k) clearances, classifications, adverse events (MDR), recalls
+- **Orange Book and Purple Book Tools**: approved drugs with therapeutic equivalence codes, their patents, licensed biologics, and one view of patent and exclusivity expiry
 - **Individual Record Lookup**: Retrieve specific reports by ID (safety report ID, set ID, MDR report number)
 - **Advanced Filtering**: Filter drug labels by boxed warnings, request specific label sections
-- **Rate Limit Aware**: Supports authenticated requests for higher rate limits (120k/hour vs 1k/hour)
+- **Rate Limit Aware**: Supports authenticated requests for higher rate limits (120,000 requests a day with a key, 1,000 without)
 - **TypeScript**: Fully typed with Zod schema validation
 
 ## Installation
+
+Needs Node.js 24 or later. It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/openfda-mcp-server`.
 
 ```bash
 # Install globally
@@ -44,9 +47,10 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
 
 ### Environment Variables
 
-| Variable          | Description                        | Default                   |
-| ----------------- | ---------------------------------- | ------------------------- |
-| `OPENFDA_API_KEY` | FDA API key for higher rate limits | None (uses public limits) |
+| Variable          | Description                                         | Default                   |
+| ----------------- | --------------------------------------------------- | ------------------------- |
+| `OPENFDA_API_KEY` | FDA API key for higher rate limits                  | None (uses public limits) |
+| `DEBUG`           | Turns on debug logs on stderr, e.g. `openfda-mcp:*` | Off                       |
 
 Get a free API key at: https://open.fda.gov/apis/authentication/
 
@@ -71,6 +75,15 @@ Get a free API key at: https://open.fda.gov/apis/authentication/
 | `search_device_classifications` | Search device classification database                                         |
 | `search_device_adverse_events`  | Search MDR adverse event reports. Retrieve specific report by `reportNumber`. |
 | `search_device_recalls`         | Search device recall enforcement reports                                      |
+
+### Orange Book and Purple Book Tools
+
+| Tool                             | Description                                                                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_fda_orange_book`         | Search approved drug products with therapeutic equivalence evaluations, by trade name, ingredient, applicant, application number or TE code |
+| `search_fda_orange_book_patents` | Search Orange Book patent data by drug name, application number or patent number                                                            |
+| `search_fda_purple_book`         | Search licensed biological products by product name, applicant, BLA number or license type (351(a)/351(k))                                  |
+| `search_fda_drug_patent_expiry`  | One view of patent and exclusivity expiry across the Orange Book, and optionally the Purple Book                                            |
 
 ### Built-in Tools
 
@@ -185,6 +198,9 @@ openfda-mcp-server
 
 # Start with HTTP transport
 openfda-mcp-server --transport http --port 3000
+
+# Listen on every interface instead of localhost (the default)
+openfda-mcp-server --transport http --port 3000 --host 0.0.0.0
 ```
 
 ## Docker

@@ -26,6 +26,8 @@ A Model Context Protocol (MCP) server for RescueTime - access productivity data,
 
 ## Quick Start
 
+Needs Node.js 24 or later. It is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.sapientsai/rescuetime-mcp-server`.
+
 ### Option 1: NPX (No install required)
 
 ```bash
@@ -110,7 +112,7 @@ Start a RescueTime Focus Session that blocks distracting websites and apps.
 
 **Parameters:**
 
-- `duration` — Minutes (must be a multiple of 5, or -1 for until end of day)
+- `duration` — Minutes: a multiple of 5 from 5 to 480, or -1 for until end of day
 
 ### get_recent_activity
 
