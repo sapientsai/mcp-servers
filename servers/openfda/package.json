@@ -1,5 +1,6 @@
 {
   "name": "openfda-mcp-server",
+  "mcpName": "io.github.sapientsai/openfda-mcp-server",
   "version": "3.0.1",
   "description": "MCP server for querying U.S. FDA public datasets - drugs, devices, adverse events, recalls, and more",
   "keywords": [
@@ -38,7 +39,10 @@
     "dev": "ts-builds dev",
     "serve:test": "tsx src/index.ts",
     "serve:test:http": "tsx src/index.ts --transport http",
-    "prepublishOnly": "pnpm run ci"
+    "prepublishOnly": "pnpm run ci",
+    "sync:server-json": "node scripts/sync-server-json.mjs",
+    "check:server-json": "node scripts/sync-server-json.mjs --check",
+    "version": "node scripts/sync-server-json.mjs && git add server.json"
   },
   "dependencies": {
     "commander": "^15.1.0",

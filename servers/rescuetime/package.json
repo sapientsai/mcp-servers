@@ -40,6 +40,9 @@
     "build": "NODE_ENV=production ts-builds build",
     "dev": "ts-builds dev",
     "prepublishOnly": "pnpm run ci",
+    "sync:server-json": "node scripts/sync-server-json.mjs",
+    "check:server-json": "node scripts/sync-server-json.mjs --check",
+    "version": "node scripts/sync-server-json.mjs && git add server.json",
     "inspect": "pnpm build && npx @modelcontextprotocol/inspector dist/index.js",
     "start": "pnpm build && npx rescuetime-mcp-server",
     "serve": "pnpm build && node dist/index.js"
