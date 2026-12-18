@@ -45,13 +45,13 @@
     "fflate": "^0.8.4",
     "functype": "^2.6.0",
     "functype-log": "^2.6.0",
-    "somamcp": "^2.15.0",
+    "somamcp": "^2.17.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "esbuild": "^0.28.2",
-    "miniflare": "^5.20261210.0",
+    "miniflare": "^5.20261210.1",
     "ts-builds": "^5.0.0",
     "tsdown": "^0.23.10",
     "tsx": "^4.23.16"

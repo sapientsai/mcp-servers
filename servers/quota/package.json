@@ -49,12 +49,12 @@
     "version": "node scripts/sync-version.mjs && git add src/version.ts"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "esbuild": "^0.28.2",
-    "miniflare": "^5.20261210.0",
+    "miniflare": "^5.20261210.1",
     "ts-builds": "^5.0.0",
     "tsdown": "^0.23.10",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.175.0"
   },
   "type": "module",
   "main": "./dist/index.js",
@@ -81,7 +81,7 @@
   "prettier": "ts-builds/prettier",
   "dependencies": {
     "functype": "^2.6.0",
-    "somamcp": "^2.15.0",
+    "somamcp": "^2.17.0",
     "zod": "^4.6.7"
   }
 }
