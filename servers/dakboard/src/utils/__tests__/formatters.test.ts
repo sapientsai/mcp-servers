@@ -236,12 +236,29 @@ describe("formatters", () => {
       expect(result).toContain("temperature")
     })
 
+    it("lists the bare names DAKboard's reference shows", () => {
+      const result = formatMetricList(["My Metrics Data", "Other Metrics Data"])
+      expect(result).toContain("- **My Metrics Data**")
+      expect(result).not.toContain("undefined")
+    })
+
+    it("reads a metric that comes back as a bare array of points", () => {
+      const result = formatMetricDetail("outside_temp", [
+        { timestamp: "2023-01-01 00:00:00", value: 123.456, expires: "2023-02-01 00:00:00" },
+        { timestamp: 1672531260, value: 234.567 },
+      ])
+      expect(result).toContain("# Metric: outside_temp")
+      expect(result).toContain("Data Points (2)")
+      expect(result).toContain("1672531260: 234.567")
+      expect(result).not.toContain("undefined")
+    })
+
     it("should format empty metric list", () => {
       expect(formatMetricList([])).toBe("No metrics found.")
     })
 
     it("should format metric detail with data points", () => {
-      const result = formatMetricDetail(metricDetail)
+      const result = formatMetricDetail("temperature", metricDetail)
       expect(result).toContain("temperature")
       expect(result).toContain("Data Points (2)")
       expect(result).toContain("72")
@@ -251,7 +268,7 @@ describe("formatters", () => {
 
     it("should format metric detail without data points", () => {
       const empty: DakboardMetricDetail = { ...metric, data_points: [] }
-      const result = formatMetricDetail(empty)
+      const result = formatMetricDetail("temperature", empty)
       expect(result).toContain("No data points")
     })
   })

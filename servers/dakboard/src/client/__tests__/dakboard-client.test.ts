@@ -141,6 +141,17 @@ describe("dakboard-client", () => {
     expect(String(options?.body)).not.toContain("[object Object]")
   })
 
+  it("encodes a metric name in the path", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("[]", { status: 200 }))
+
+    const client = getDakboardClient().orThrow()
+    const { MetricName } = await import("../../brands")
+    await client.getMetric(MetricName("My Metrics?#1"))
+
+    const [url] = fetchSpy.mock.calls[0]
+    expect(String(url)).toContain("/metrics/My%20Metrics%3F%231?api_key=")
+  })
+
   it("sends a JSON Content-Type on DELETE even with no body", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("", { status: 200 }))
 
@@ -153,6 +164,7 @@ describe("dakboard-client", () => {
     expect(whole?.method).toBe("DELETE")
     expect((whole?.headers as Record<string, string>)["Content-Type"]).toBe("application/json")
     expect(whole?.body).toBeUndefined()
+    expect((one?.headers as Record<string, string>)["Content-Type"]).toBe("application/json")
     expect(JSON.parse(String(one?.body))).toEqual({ timestamp: 1672531260 })
   })
 

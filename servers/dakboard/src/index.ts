@@ -235,7 +235,8 @@ server.addTool({
 })
 
 /** DAKboard takes a time as text, such as "2023-01-01 00:00:00", or as Unix seconds. */
-const DAKBOARD_TIME = z.union([z.string(), z.number().int()])
+// Never empty: a delete with no timestamp removes the whole metric.
+const DAKBOARD_TIME = z.union([z.string().min(1), z.number().int()])
 
 server.addTool({
   name: "create_metric_data_points",

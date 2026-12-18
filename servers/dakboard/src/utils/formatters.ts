@@ -160,7 +160,9 @@ ${devices.map(formatDeviceSummary).join("\n")}`
 }
 
 export const formatMetricSummary = (metric: DakboardMetric): string =>
-  `- **${metric.metric_name}** (updated: ${metric.updated_at})`
+  typeof metric === "string"
+    ? `- **${metric}**`
+    : `- **${metric.metric_name}**${metric.updated_at ? ` (updated: ${metric.updated_at})` : ""}`
 
 export const formatDataPoint = (dp: DakboardDataPoint): string => {
   const ts = Option(dp.timestamp)
@@ -180,18 +182,19 @@ export const formatDataPoint = (dp: DakboardDataPoint): string => {
   return `  - ${ts}${dp.value}${expires}`
 }
 
-export const formatMetricDetail = (metric: DakboardMetricDetail): string => {
-  const dataPoints =
-    metric.data_points.length > 0 ? metric.data_points.map(formatDataPoint).join("\n") : "  No data points"
+export const formatMetricDetail = (name: string, metric: DakboardMetricDetail): string => {
+  const points = Array.isArray(metric)
+    ? metric
+    : ((metric as { data_points?: ReadonlyArray<DakboardDataPoint> }).data_points ?? [])
+  const record = Array.isArray(metric) ? {} : (metric as { created_at?: string; updated_at?: string })
+  const dataPoints = points.length > 0 ? points.map(formatDataPoint).join("\n") : "  No data points"
 
-  return `# Metric: ${metric.metric_name}
+  return `# Metric: ${name}
 
 ## Details
-- Name: ${metric.metric_name}
-- Created: ${metric.created_at}
-- Updated: ${metric.updated_at}
+- Name: ${name}${optField(record.created_at, "Created")}${optField(record.updated_at, "Updated")}
 
-## Data Points (${metric.data_points.length})
+## Data Points (${points.length})
 ${dataPoints}`
 }
 

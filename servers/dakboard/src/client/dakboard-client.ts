@@ -180,22 +180,22 @@ const createDakboardClient = (apiKey: ApiKey) => {
   const listMetrics = (): Promise<Either<DakboardApiError, ReadonlyArray<DakboardMetric>>> => request("GET", "/metrics")
 
   const getMetric = (name: MetricName): Promise<Either<DakboardApiError, DakboardMetricDetail>> =>
-    request("GET", `/metrics/${name}`)
+    request("GET", `/metrics/${encodeURIComponent(name)}`)
 
   const createMetricDataPoints = (
     name: MetricName,
     dataPoints: ReadonlyArray<CreateDataPointParams>,
   ): Promise<Either<DakboardApiError, ReadonlyArray<DakboardDataPoint>>> =>
-    request("POST", `/metrics/${name}`, dataPoints, "json")
+    request("POST", `/metrics/${encodeURIComponent(name)}`, dataPoints, "json")
 
   const deleteMetric = (name: MetricName): Promise<Either<DakboardApiError, unknown>> =>
-    request("DELETE", `/metrics/${name}`)
+    request("DELETE", `/metrics/${encodeURIComponent(name)}`)
 
   const deleteMetricDataPoints = (
     name: MetricName,
     params: DeleteDataPointsParams,
   ): Promise<Either<DakboardApiError, unknown>> =>
-    request("DELETE", `/metrics/${name}`, params as Record<string, unknown>)
+    request("DELETE", `/metrics/${encodeURIComponent(name)}`, params as Record<string, unknown>)
 
   return Object.freeze({
     listScreens,
