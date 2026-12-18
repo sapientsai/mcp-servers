@@ -8,7 +8,7 @@ A [Model Context Protocol](https://modelcontextprotocol.io) server for the
 [Oura Ring API v2](https://cloud.ouraring.com/v2/docs). Point Claude (or any MCP client)
 at your Oura data and ask about your sleep, readiness, activity, heart rate, workouts, and more.
 
-Built with [`somamcp`](https://github.com/sapientsai/SomaMCP) (telemetry + introspection),
+Built with [`somamcp`](https://github.com/sapientsai/SomaMCP) (telemetry, and the built-in `info` introspection tool),
 [`functype`](https://functype.org) (typed error handling), and `zod`.
 
 ## Design
