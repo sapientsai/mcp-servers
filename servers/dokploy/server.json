@@ -7,12 +7,12 @@
     "subfolder": "servers/dokploy",
     "source": "github"
   },
-  "version": "1.14.0",
+  "version": "1.15.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "dokploy-mcp-server",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "transport": {
         "type": "stdio"
       },
