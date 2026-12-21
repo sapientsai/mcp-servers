@@ -73,7 +73,7 @@ src/
 │   ├── vault-provider-tools.ts      # 1 tool (7 actions) - external secret managers; names never values
 │   ├── domain-tools.ts              # 1 tool (10 actions) - domain/DNS management
 │   ├── redirects-tools.ts           # 1 tool (4 actions) - URL redirect rules on applications
-│   ├── server-tools.ts              # 1 tool (14 actions) - remote server management + services on a server + Swarm views
+│   ├── server-tools.ts              # 1 tool (15 actions) - remote server management + metrics + services on a server + Swarm views
 │   ├── server-security-tools.ts     # 1 tool (12 actions) - fail2ban, SSH settings, ports, sessions
 │   ├── telemetry-provider-tools.ts  # 1 tool (10 actions) - ship logs/metrics out; never echoes credentials
 │   ├── sandbox-tools.ts             # 1 tool (11 actions) - short-lived containers: exec + files
@@ -92,7 +92,8 @@ src/
 │   └── destination-tools.ts         # 1 tool (6 actions) - S3-compatible backup destinations
 ├── types.ts                    # TypeScript types + DB type constants
 └── utils/
-    └── formatters.ts           # Markdown output formatters
+    ├── formatters.ts           # Markdown output formatters
+    └── metrics.ts              # Monitoring agent responses → tables
 ```
 
 ### Key Design Patterns
@@ -144,7 +145,7 @@ src/
 
 ## Tracking a Dokploy release
 
-1. Refresh `openapi.json` with `pnpm openapi:update` against an instance on the new version. Without one, run Dokploy's own `settings.getOpenApiDocument` handler from a checkout of the tag; `openapi.json` for v0.31.12 was made that way.
+1. Refresh `openapi.json` with `pnpm openapi:update` against an instance on the new version. Without one, install Dokploy from a checkout of the tag, run its own `pnpm generate:openapi`, and take `paths` and `components.schemas` from the result; `openapi.json` for v0.31.13 was made that way. That script writes its own header, so keep ours (`info`, `servers`, `security`, `externalDocs`, `securitySchemes`), set `info.version`, and add any new tag. The `openapi.json` committed in Dokploy's repo is out of date.
 2. Run the tests. The contract checks name each field or endpoint Dokploy dropped, renamed or retyped, and each field it now requires or fills in with a default.
 3. Diff the endpoints for additions. Read the route in Dokploy's source before adding an action: what an API key may call, and whether the response can carry secrets.
 4. Update the README's "Tracks Dokploy" line and "Tracking Dokploy releases" section.

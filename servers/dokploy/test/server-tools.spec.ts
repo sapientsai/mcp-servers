@@ -23,12 +23,21 @@ type ServerArgs = {
   sshKeyId?: string
   serverType?: string
   description?: string
-  url?: string
-  token?: string
-  dataPoints?: string
+  range?: string
 }
 
 const tool = captureTool<ServerArgs>(registerServerTools)
+
+const GB = 1024 ** 3
+const usage = { cpu: 6.21, memUsed: 4 * GB, netRx: 2048, netTx: 512, diskRead: 0, diskWrite: 0 }
+const hostMetrics = {
+  enabled: true,
+  ip: null,
+  info: null,
+  points: [
+    { ...usage, timestamp: Date.UTC(2026, 11, 19, 12), memTotal: 8 * GB, diskUsed: 50 * GB, diskTotal: 100 * GB },
+  ],
+}
 
 beforeEach(() => {
   getMock.mockReset()
@@ -125,19 +134,57 @@ describe("dokploy_server", () => {
     expect(result).toBe("Public IP: 1.2.3.4")
   })
 
-  it("getMetrics passes url+token+optional dataPoints", async () => {
-    getMock.mockReturnValueOnce(IO.succeed({ cpu: [] }))
-    await tool.execute({
-      action: "getMetrics",
-      url: "http://metrics",
-      token: "tok",
-      dataPoints: "60",
-    })
-    expect(getMock).toHaveBeenCalledWith("server.getServerMetrics", {
-      url: "http://metrics",
-      token: "tok",
-      dataPoints: "60",
-    })
+  it("getMetrics reads the Dokploy host for the last hour by default", async () => {
+    getMock.mockReturnValueOnce(IO.succeed(hostMetrics))
+    const out = (await tool.execute({ action: "getMetrics" })) as string
+    expect(getMock).toHaveBeenCalledWith("server.getAgentMetrics", { range: "1h" })
+    expect(out).toContain("# Metrics of the Dokploy host, last 1h")
+    expect(out).toContain("| 2026-12-19 12:00 | 6.2% | 4.0 GB / 8.0 GB | 50.0 GB / 100.0 GB | 2.0 KB/s | 512 B/s |")
+  })
+
+  it("getMetrics takes a server and a range", async () => {
+    getMock.mockReturnValueOnce(IO.succeed(hostMetrics))
+    await tool.execute({ action: "getMetrics", serverId: "s1", range: "7d" })
+    expect(getMock).toHaveBeenCalledWith("server.getAgentMetrics", { serverId: "s1", range: "7d" })
+  })
+
+  it("getMetrics tells a missing agent from one with no data yet", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ enabled: false, points: [] }))
+    expect(await tool.execute({ action: "getMetrics" })).toContain("isn't set up on the Dokploy host")
+    getMock.mockReturnValueOnce(IO.succeed({ enabled: true, points: [] }))
+    expect(await tool.execute({ action: "getMetrics" })).toContain("No metrics for the Dokploy host in the last 1h")
+  })
+
+  it("containerMetrics lists the latest usage per container", async () => {
+    getMock.mockReturnValueOnce(
+      IO.succeed({
+        timestamp: Date.UTC(2026, 11, 19, 12),
+        containers: [
+          { ...usage, name: "web.1.x", image: "nginx", state: "running", health: "healthy", memLimit: 8 * GB },
+        ],
+      }),
+    )
+    const out = (await tool.execute({ action: "containerMetrics", serverId: "s1" })) as string
+    expect(getMock).toHaveBeenCalledWith("server.getAgentLatestContainers", { serverId: "s1" })
+    expect(out).toContain("| web.1.x | nginx | running (healthy) | 6.2% | 4.0 GB / 8.0 GB |")
+  })
+
+  it("containerMetrics leaves out an unknown memory limit", async () => {
+    const container = { ...usage, name: "web", image: "nginx", state: "running", memLimit: 0 }
+    getMock.mockReturnValueOnce(IO.succeed({ timestamp: Date.UTC(2026, 11, 19, 12), containers: [container] }))
+    expect(await tool.execute({ action: "containerMetrics" })).toContain("| running | 6.2% | 4.0 GB | 2.0 KB/s |")
+  })
+
+  it("containerMetrics says when no container was running", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ timestamp: Date.UTC(2026, 11, 19, 12), containers: [] }))
+    expect(await tool.execute({ action: "containerMetrics" })).toContain(
+      "No containers were running on the Dokploy host at 2026-12-19 12:00 UTC",
+    )
+  })
+
+  it("containerMetrics says when nothing has been reported", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ timestamp: null, containers: [] }))
+    expect(await tool.execute({ action: "containerMetrics" })).toContain("No container metrics for the Dokploy host")
   })
 })
 

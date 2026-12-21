@@ -6,7 +6,7 @@ A comprehensive [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
 
 ## Why This Server?
 
-> **Tracks Dokploy v0.31.12** (700 API paths). The official `@dokploy/mcp` is still at 0.30.7, built for Dokploy v0.30.x. The comparison below was measured on 2026-12-17.
+> **Tracks Dokploy v0.31.13** (711 API paths). The official `@dokploy/mcp` is still at 0.30.7, built for Dokploy v0.30.x. The official server below was measured on 2026-12-17, and this one on 2026-12-21. On an older Dokploy, the metrics actions, Azure DevOps and S3 without keys don't work; `dokploy-mcp-server@1.14.0` has the metrics actions for v0.31.12.
 
 The [official Dokploy MCP](https://github.com/Dokploy/mcp) generates one tool per API endpoint. Its latest release, `@dokploy/mcp@0.30.7` (published 2026-09-18), exposes 604 tools, one per path in Dokploy's v0.30.x OpenAPI spec. Every one of those schemas loads into the model's context before you ask your first question.
 
@@ -14,32 +14,34 @@ This server hand-curates the same API into **31 tools** (one per category, each 
 
 ### Context cost
 
-|                                    | Official `@dokploy/mcp@0.30.7` | This server `1.14.x` |
+|                                    | Official `@dokploy/mcp@0.30.7` | This server `1.15.x` |
 | ---------------------------------- | ------------------------------ | -------------------- |
 | Tools exposed                      | 604                            | 32 (31 + `info`)     |
-| `tools/list` schema payload        | 319,143 bytes                  | 72,495 bytes         |
+| `tools/list` schema payload        | 319,143 bytes                  | 73,737 bytes         |
 | Approximate tokens loaded up front | **~80k**                       | **~18k**             |
-| Median tool schema                 | 387 bytes                      | 1,697 bytes          |
+| Median tool schema                 | 387 bytes                      | 1,726 bytes          |
 
-Both servers were measured on 2026-12-17, the official one at `@dokploy/mcp@0.30.7` (still the latest published). Each server was started over stdio, sent `tools/list`, and its serialized tool array counted in bytes (divided by 4 for a rough token estimate).
+The official server was measured on 2026-12-17 at `@dokploy/mcp@0.30.7` (still the latest published), and this one on 2026-12-21. Each server was started over stdio, sent `tools/list`, and its serialized tool array counted in bytes (divided by 4 for a rough token estimate).
 
 On a 200k-token context window, the official server spends about 40% of it before you ask anything; this server spends about 9%. The larger median schema here is deliberate: descriptions carry the workflow knowledge that prevents failed calls, such as which service id pairs with which `databaseType`.
 
 ### Tracking Dokploy releases
 
-This server updates its tools with each Dokploy release. Against Dokploy v0.31.12, `@dokploy/mcp@0.30.7`:
+This server updates its tools with each Dokploy release. Against Dokploy v0.31.13, `@dokploy/mcp@0.30.7`:
 
-- **has no tools for the 98 endpoints added since v0.30.7**, such as server security, telemetry providers, sandboxes and high availability
-- **still offers `ai-get` and `stripe-startFreeTrial`**, whose endpoints Dokploy has removed
+- **has no tools for the 115 endpoints added since v0.30.7**, such as server security, telemetry providers, sandboxes, high availability and Azure DevOps
+- **still offers 8 tools whose endpoints Dokploy has removed**, such as `application-readAppMonitoring`, `server-getServerMetrics` and `ai-get`
 - **still offers inputs Dokploy dropped**, such as `appName` on `schedule-create` and `serviceType` on `mounts-update`. Dokploy discards unknown fields without an error, so those values are lost silently
 
 The test suite runs every action against Dokploy's own API spec, with every argument and with each optional one left out. An endpoint or field that Dokploy renames, drops or retypes fails the build once the spec is refreshed. A change to a string's format or allowed values doesn't.
 
-Of those 98 endpoints, this server covers the 50 for running servers and services. It leaves out:
+Of those 115 endpoints, this server covers the 57 for running servers and services. It leaves out:
 
 - **Project export and import.** The bundle holds the project's secrets and can be megabytes, and both it and its passphrase would pass through the model's context. Use the Dokploy UI.
 - **The one-command server connect flow.** It returns a login token that the Dokploy UI turns into a command. Add a server with `dokploy_server` `create` instead.
 - **Dokploy Cloud servers**, which are bought and billed, and endpoints for the signed-in browser user: account deletion, ownership transfer, sign-in requirements, identity checks, analytics and onboarding.
+- **One-time admin setup**: adding an Azure DevOps provider, the monitoring agent (its settings hold a token), and allowing S3 without keys. Do these in the Dokploy UI.
+- **Hiding repositories from a git provider**, which needs a Dokploy enterprise license.
 - **The audit log export**, which is `dokploy_audit_log` `list` with a higher row limit, and settings inside categories this server doesn't cover, such as forward auth.
 
 ### Feature Comparison
@@ -62,7 +64,7 @@ Tool counts for the official server are per category, taken from its live `tools
 | Vault Providers     | 7 tools                       | 1 tool (7 actions)            |
 | Domains             | 10 tools                      | 1 tool (10 actions)           |
 | Redirects           | 4 tools                       | 1 tool (4 actions)            |
-| Servers             | 23 tools (incl. Swarm)        | 1 tool (14 actions)           |
+| Servers             | 23 tools (incl. Swarm)        | 1 tool (15 actions)           |
 | Server Security     | None                          | 1 tool (12 actions)           |
 | Telemetry Providers | None                          | 1 tool (10 actions)           |
 | Sandbox             | None                          | 1 tool (11 actions)           |
@@ -188,7 +190,7 @@ Manage projects. `list` and `get` return nested environments with their applicat
 
 Actions: `create | get | update | move | deploy | start | stop | delete | markRunning | refreshToken | cleanQueues | killBuild | cancelDeployment | reload | saveEnvironment | setEnvVars | getEnvKeys | getEnvValuesUnsafe | saveBuildType | traefikConfig | readMonitoring | readLogs | search | deployNginxQuickstart | highAvailabilityStatus | highAvailabilityReplicas | setHighAvailability | rebalanceHighAvailability | setSource | disconnectSource | clearDeployments`
 
-Full application lifecycle. Most actions require `applicationId`. `create` requires `name` + `environmentId`. `deploy` supports `redeploy` flag. `readMonitoring` requires `appName`. `search` finds applications by `q`/`name`/`appName`/`repository`/`owner`/`dockerImage`/`projectId`/`environmentId`, with `limit` (1–100, default 20) and `offset`; the reply flags a truncated page. `deployNginxQuickstart` takes `environmentId` (+ optional `serverId`) and creates and deploys a "Hello World" nginx demo app on a generated traefik.me domain — Dokploy's onboarding smoke test.
+Full application lifecycle. Most actions require `applicationId`. `create` requires `name` + `environmentId`. `deploy` supports `redeploy` flag. `readMonitoring` requires `applicationId`, takes an optional `range` (`1h | 12h | 24h | 7d | 30d`, default `1h`), and needs Dokploy v0.31.13+ with its monitoring agent set up. `search` finds applications by `q`/`name`/`appName`/`repository`/`owner`/`dockerImage`/`projectId`/`environmentId`, with `limit` (1–100, default 20) and `offset`; the reply flags a truncated page. `deployNginxQuickstart` takes `environmentId` (+ optional `serverId`) and creates and deploys a "Hello World" nginx demo app on a generated traefik.me domain — Dokploy's onboarding smoke test.
 
 **Env handling.** `get` returns a masked env summary (count only) — never the values. Three actions cover the rest:
 
@@ -201,7 +203,7 @@ Full application lifecycle. Most actions require `applicationId`. `create` requi
 
 **Where it builds from.** `setSource` takes `sourceType` and one set of names for every git provider, and maps them onto that provider's fields:
 
-- `github` / `gitlab` / `bitbucket` / `gitea` → `owner` + `repository` + `branch` + `providerId`. GitLab also needs `gitlabProjectId` + `gitlabPathNamespace`; Bitbucket takes `repositorySlug`. `dokploy_git_provider` lists all of these.
+- `github` / `gitlab` / `bitbucket` / `gitea` / `azure-devops` → `owner` + `repository` + `branch` + `providerId`. On Azure DevOps (Dokploy v0.31.13+) `owner` is the project. GitLab also needs `gitlabProjectId` + `gitlabPathNamespace`; Bitbucket takes `repositorySlug`. `dokploy_git_provider` lists all of these.
 - `git` → `customGitUrl` + `branch` (+ `customGitSSHKeyId` for a private repo)
 - `docker` → `dockerImage` (+ `registryUsername`, `registryPassword`, `registryUrl` for a private image; the password is never echoed)
 
@@ -225,7 +227,7 @@ Docker Compose management. Most actions require `composeId`. `create` requires `
 
 **Env handling.** Same shape as `dokploy_application`: `get` returns a masked summary, `setEnvVars` merges, `getEnvKeys` lists key names, `getEnvValuesUnsafe` is the escape hatch, `saveEnvironment` full-replaces. `saveEnvironment` without `env` keeps the stored env, so it can change `createEnvFile` alone; `env: ""` clears it.
 
-**Where it builds from.** `setSource` works as on `dokploy_application`, for `github | gitlab | bitbucket | gitea | git`, with `composePath` in place of `buildPath`. For an inline file, `update` with `sourceType: raw` and `composeFile`. `disconnectSource` (refused for an inline file) and `clearDeployments` work as on applications.
+**Where it builds from.** `setSource` works as on `dokploy_application`, for `github | gitlab | bitbucket | gitea | azure-devops | git`, with `composePath` in place of `buildPath`. For an inline file, `update` with `sourceType: raw` and `composeFile`. `disconnectSource` (refused for an inline file) and `clearDeployments` work as on applications.
 
 **Templates.** `templates` lists Dokploy's ready-made services, filtered by `q` or `tag` (50 lines unless you pass `limit`). `deployTemplate` takes `templateId` + `environmentId` (+ `serverId`) and creates the service with the template's generated env, mounts and domains; it doesn't deploy it, and its env stays out of the reply.
 
@@ -235,7 +237,7 @@ Docker Compose management. Most actions require `composeId`. `create` requires `
 
 Actions: `list | repositories | branches | testConnection | remove`
 
-The GitHub, GitLab, Bitbucket and Gitea providers connected to Dokploy, for finding what `setSource` needs. Connecting a provider happens in Dokploy's UI, because each one is an OAuth app or a GitHub App.
+The GitHub, GitLab, Bitbucket, Gitea and Azure DevOps (Dokploy v0.31.13+) providers connected to Dokploy, for finding what `setSource` needs. Connecting a provider happens in Dokploy's UI, because each one needs an OAuth app, a GitHub App or an access token.
 
 - `list` shows each provider's name, type, `providerId` (for `setSource`) and `gitProviderId` (for `remove`), and whether it is set up. Dokploy leaves the tokens out of this answer.
 - `repositories` takes `providerType` + `providerId`, and optionally `q` and `limit` (default 100). Each line gives `owner` and `repository`, plus `gitlabProjectId` and `gitlabPathNamespace` for GitLab and `repositorySlug` for Bitbucket.
@@ -281,11 +283,13 @@ Actions: `create | get | list | update | remove | duplicate`
 
 Project environment management. `create` requires `projectId` + `name`. `list` requires `projectId`.
 
-### `dokploy_server` (14 actions)
+### `dokploy_server` (15 actions)
 
-Actions: `list | get | create | update | remove | count | publicIp | getMetrics | getServices | setupLog | swarmNodes | swarmNodeInfo | swarmServices | swarmContainerStats`
+Actions: `list | get | create | update | remove | count | publicIp | getMetrics | containerMetrics | getServices | setupLog | swarmNodes | swarmNodeInfo | swarmServices | swarmContainerStats`
 
-Server management. `create` requires `name` + `ipAddress` + `port` + `username` + `sshKeyId` + `serverType` (`deploy | build`). `getMetrics` requires `url` + `token`. `getServices` requires `serverId` and lists the applications, compose services and databases deployed there — check it before removing a server. `update` requires `serverId` + only the fields to change. `setupLog` requires `serverId` and returns the status and output of its last setup run, with Swarm join tokens removed.
+Server management. `create` requires `name` + `ipAddress` + `port` + `username` + `sshKeyId` + `serverType` (`deploy | build`). `getServices` requires `serverId` and lists the applications, compose services and databases deployed there — check it before removing a server. `update` requires `serverId` + only the fields to change. `setupLog` requires `serverId` and returns the status and output of its last setup run, with Swarm join tokens removed.
+
+**Metrics**, from Dokploy's monitoring agent (Dokploy v0.31.13+; set it up in the Dokploy UI). `getMetrics` shows a server's CPU, memory, disk and network over a `range` (`1h | 12h | 24h | 7d | 30d`, default `1h`). `containerMetrics` shows the latest usage of every container there. Both take an optional `serverId` and otherwise read Dokploy's own host.
 
 **Swarm**, read-only. Each takes an optional `serverId` and otherwise reads Dokploy's own host. `swarmNodes` lists the nodes with their role, state and availability, and `swarmNodeInfo` inspects one by `nodeId`. `swarmServices` lists the services the Swarm runs, and `swarmContainerStats` shows CPU, memory and network per container. Adding and removing nodes is left to the Dokploy UI.
 
@@ -445,7 +449,7 @@ Container registries for pulling private images. `create` requires `registryName
 
 Actions: `list | get | create | update | remove | test`
 
-S3-compatible destinations that backups are written to. `create` requires `name` + `accessKey` + `bucket` + `region` + `endpoint` + `secretAccessKey`, and accepts `provider` and `additionalFlags` (passed to rclone). `encryptionEnabled` + `encryptionKey` (16 characters or more) encrypt the backups. Dokploy won't change the key once it is set, and the backups can't be read without it, so keep a copy. `get`/`remove` require `destinationId`, `update` takes `destinationId` + only the fields to change. `test` validates the same fields as `create` without saving.
+S3-compatible destinations that backups are written to. `create` requires `name` + `bucket` + `region` + `endpoint`, and `accessKey` + `secretAccessKey`. On a self-hosted Dokploy v0.31.13+, the organization owner can leave both keys out to use the server's own IAM role, once that is allowed in Dokploy's S3 destination settings. It accepts `provider` and `additionalFlags` (passed to rclone). `encryptionEnabled` + `encryptionKey` (16 characters or more) encrypt the backups. Dokploy won't change the key once it is set, and the backups can't be read without it, so keep a copy. `get`/`remove` require `destinationId`, `update` takes `destinationId` + only the fields to change. `test` validates the same fields as `create` without saving.
 
 ### `dokploy_audit_log` (1 action)
 
@@ -485,7 +489,7 @@ Watch the overloaded field name: `infisical.projectId` and `scaleway.projectId` 
 
 Actions: `health | version | ip | clean | reload | traefikOverview | updateTraefik | certificateConflicts | fixCertificateConflicts | panelPortStatus | setPanelPort | infrastructureHealth`
 
-System settings. `clean` uses `cleanType` — server-scoped: `all | images | volumes | stoppedContainers | dockerBuilder | dockerPrune` (honor `serverId`); global: `monitoring | deploymentQueue | sshPrivateKey`. `reload` uses `reloadTarget` (`server | traefik`); `serverId` is honored for `traefik`.
+System settings. `clean` uses `cleanType` — server-scoped: `all | images | volumes | stoppedContainers | dockerBuilder | dockerPrune` (honor `serverId`); global: `deploymentQueue | sshPrivateKey`. `reload` uses `reloadTarget` (`server | traefik`); `serverId` is honored for `traefik`.
 
 - **Traefik.** `traefikOverview` shows its version, state and any running or failed update. `updateTraefik` moves an outdated one to Dokploy's recommended version and restarts it. Both take an optional `serverId`.
 - **Certificates.** `certificateConflicts` lists hosts whose old Let's Encrypt certificate hides the one configured now. `fixCertificateConflicts` deletes those old certificates for the `hosts` you name and restarts Traefik, which drops open connections.

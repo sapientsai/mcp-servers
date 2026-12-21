@@ -5,7 +5,7 @@ import { z } from "zod"
  * provider's fields differently (gitlabBranch, giteaOwner, customGitBranch...),
  * so setSource takes one set of names and this maps them per provider.
  */
-export const GIT_SOURCES = ["github", "gitlab", "bitbucket", "gitea", "git"] as const
+export const GIT_SOURCES = ["github", "gitlab", "bitbucket", "gitea", "azure-devops", "git"] as const
 export type GitSource = (typeof GIT_SOURCES)[number]
 
 export type GitSourceArgs = {
@@ -33,6 +33,7 @@ export const SOURCE_REQUIRED: Record<GitSource, ReadonlyArray<Field>> = {
   gitlab: ["owner", "repository", "branch", "providerId", "gitlabProjectId", "gitlabPathNamespace"],
   bitbucket: ["owner", "repository", "branch", "providerId"],
   gitea: ["owner", "repository", "branch", "providerId"],
+  "azure-devops": ["owner", "repository", "branch", "providerId"],
   git: ["customGitUrl", "branch"],
 }
 
@@ -68,6 +69,14 @@ const WIRE: Record<GitSource, Partial<Record<Field, string>>> = {
     branch: "giteaBranch",
     buildPath: "giteaBuildPath",
     providerId: "giteaId",
+  },
+  // Azure DevOps keeps repositories in a project, which takes the owner's place.
+  "azure-devops": {
+    repository: "azureDevopsRepository",
+    owner: "azureDevopsProject",
+    branch: "azureDevopsBranch",
+    buildPath: "azureDevopsBuildPath",
+    providerId: "azureDevopsId",
   },
   git: {
     customGitUrl: "customGitUrl",
@@ -114,7 +123,9 @@ export const GIT_SOURCE_PARAMS = {
   providerId: z
     .string()
     .optional()
-    .describe("setSource: the provider's githubId/gitlabId/bitbucketId/giteaId, as dokploy_git_provider list shows it"),
+    .describe(
+      "setSource: the provider's githubId/gitlabId/bitbucketId/giteaId/azureDevopsId, as dokploy_git_provider list shows it",
+    ),
   gitlabProjectId: z
     .number()
     .int()

@@ -7,6 +7,8 @@ import type { ApiError } from "../client/errors"
 import { formatApiError, ValidationError } from "../client/errors"
 import type { DokployServer } from "../types"
 import { formatServer, formatServerList } from "../utils/formatters"
+import type { HostMetrics, LatestContainers, MetricRange } from "../utils/metrics"
+import { DEFAULT_RANGE, formatHostMetrics, formatLatestContainers, METRIC_RANGES } from "../utils/metrics"
 import { capText, jsonSection, pickDefined, saveWhole, withArgs } from "./tool-utils"
 import type { ToolServer } from "./types"
 
@@ -19,6 +21,7 @@ const ACTIONS = [
   "count",
   "publicIp",
   "getMetrics",
+  "containerMetrics",
   "getServices",
   "setupLog",
   "swarmNodes",
@@ -58,11 +61,11 @@ type ServerArgs = {
   serverType?: "deploy" | "build"
   enableDockerCleanup?: boolean
   description?: string
-  url?: string
-  token?: string
-  dataPoints?: string
+  range?: MetricRange
   nodeId?: string
 }
+
+const hostLabel = (serverId: string | undefined): string => (serverId ? `server ${serverId}` : "the Dokploy host")
 
 /** Node details can carry a join token in some Docker versions, so it is cut here too. */
 const swarmSection = (title: string, value: unknown): string =>
@@ -125,14 +128,18 @@ export function buildServerProgram(
     )
     .case("count", () => client.get<number>("server.count").map((count) => `Total servers: ${count}`))
     .case("publicIp", () => client.get<string>("server.publicIp").map((ip) => `Public IP: ${ip}`))
-    .case("getMetrics", () =>
+    .case("getMetrics", () => {
+      const range = args.range ?? DEFAULT_RANGE
+      return client
+        .get<HostMetrics>("server.getAgentMetrics", { ...(args.serverId && { serverId: args.serverId }), range })
+        .map((metrics) => capText(formatHostMetrics(metrics, hostLabel(args.serverId), range)))
+    })
+    .case("containerMetrics", () =>
       client
-        .get<unknown>("server.getServerMetrics", {
-          url: args.url!,
-          token: args.token!,
-          ...(args.dataPoints && { dataPoints: args.dataPoints }),
+        .get<LatestContainers>("server.getAgentLatestContainers", {
+          ...(args.serverId && { serverId: args.serverId }),
         })
-        .map((metrics) => `# Server Metrics\n\n\`\`\`json\n${JSON.stringify(metrics, null, 2)}\n\`\`\``),
+        .map((latest) => capText(formatLatestContainers(latest, hostLabel(args.serverId)))),
     )
     .case("getServices", () => {
       if (!args.serverId) return IO.fail<ApiError>(ValidationError("getServices requires serverId"))
@@ -171,7 +178,7 @@ export function registerServerTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_server",
     description:
-      "Manage servers. list/count/publicIp: no params. get: serverId. create: name+ipAddress+port+username+sshKeyId+serverType. update: serverId + only the fields to change. remove: serverId. getMetrics: url+token. getServices: serverId — the applications, compose services and databases deployed on that server, with their projects (check before removing a server). setupLog: serverId — status and output of that server's last setup run, with Swarm join tokens removed. Swarm, read-only, serverId? (Dokploy's own host if left out): swarmNodes (each node's id, role, state and availability), swarmNodeInfo (nodeId — docker node inspect), swarmServices (the services the Swarm runs, with replicas), swarmContainerStats (CPU, memory and network per container).",
+      "Manage servers. list/count/publicIp: no params. get: serverId. create: name+ipAddress+port+username+sshKeyId+serverType. update: serverId + only the fields to change. remove: serverId. getMetrics: serverId? (Dokploy's own host if left out), range? (1h|12h|24h|7d|30d, default 1h) — CPU, memory, disk and network over time. containerMetrics: serverId? — the latest CPU, memory, network and disk use of every container there. Both need Dokploy v0.31.13+ and its monitoring agent, set up in Dokploy's UI. getServices: serverId — the applications, compose services and databases deployed on that server, with their projects (check before removing a server). setupLog: serverId — status and output of that server's last setup run, with Swarm join tokens removed. Swarm, read-only, serverId? (Dokploy's own host if left out): swarmNodes (each node's id, role, state and availability), swarmNodeInfo (nodeId — docker node inspect), swarmServices (the services the Swarm runs, with replicas), swarmContainerStats (CPU, memory and network per container).",
     parameters: z.object({
       action: z.enum(ACTIONS),
       serverId: z.string().optional(),
@@ -186,9 +193,7 @@ export function registerServerTools(server: ToolServer) {
         .boolean()
         .optional()
         .describe("create/update: prune unused Docker data on a schedule. On by default for a new server"),
-      url: z.string().optional(),
-      token: z.string().optional(),
-      dataPoints: z.string().optional(),
+      range: z.enum(METRIC_RANGES).optional().describe("getMetrics: how far back (default 1h)"),
       nodeId: z.string().optional().describe("swarmNodeInfo: from swarmNodes"),
     }),
     execute: async (args) => {

@@ -25,7 +25,6 @@ type SettingsArgs = {
     | "stoppedContainers"
     | "dockerBuilder"
     | "dockerPrune"
-    | "monitoring"
     | "deploymentQueue"
     | "sshPrivateKey"
   reloadTarget?: "server" | "traefik"
@@ -83,7 +82,6 @@ describe("dokploy_settings clean", () => {
   })
 
   it.each([
-    ["monitoring", "settings.cleanMonitoring"],
     ["deploymentQueue", "settings.cleanAllDeploymentQueue"],
     ["sshPrivateKey", "settings.cleanSSHPrivateKey"],
   ] as const)("non-server-scoped cleanType=%s ignores serverId", async (cleanType, endpoint) => {

@@ -102,7 +102,7 @@ Available capabilities:
 - Projects: list, create, update, remove, duplicate
 - Applications: create, deploy, redeploy, start, stop, delete, read logs, configure builds, point at a git provider or image, manage environment variables, search
 - Docker Compose: create, deploy, start, stop, read logs, manage services, point at a git provider, deploy ready-made templates, search
-- Git Providers: list connected GitHub, GitLab, Bitbucket and Gitea providers, their repositories and branches
+- Git Providers: list connected GitHub, GitLab, Bitbucket, Gitea and Azure DevOps providers, their repositories and branches
 - Databases: unified tools for postgres, mysql, mariadb, mongo, redis, libsql (create, deploy, start, stop, read logs, manage, search)
 - Domains: create, configure, enable/disable, validate DNS, generate traefik.me domains
 - Redirects: URL redirect rules on applications (Traefik regex → replacement, 301/302)

@@ -468,12 +468,59 @@ describe("dokploy_application traefikConfig / readMonitoring", () => {
     expect(getMock).not.toHaveBeenCalled()
   })
 
-  it("readMonitoring GETs application.readAppMonitoring by appName", async () => {
-    getMock.mockReturnValueOnce(IO.succeed({ cpu: 0.5, memory: 100 }))
-    const result = (await tool.execute({ action: "readMonitoring", appName: "my-app" })) as string
-    expect(getMock).toHaveBeenCalledWith("application.readAppMonitoring", { appName: "my-app" })
-    expect(result).toContain("Monitoring: my-app")
-    expect(result).toContain("cpu")
+  it("readMonitoring looks up the app name and reads its service's metrics", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ applicationId: "a1", appName: "my-app" }))
+    getMock.mockReturnValueOnce(
+      IO.succeed({
+        enabled: true,
+        points: [
+          {
+            timestamp: Date.UTC(2026, 11, 19, 12),
+            replicas: 2,
+            cpu: 120,
+            memUsed: 1024 ** 2,
+            memLimit: 1024 ** 3,
+            netRx: 0,
+            netTx: 0,
+            diskRead: 0,
+            diskWrite: 0,
+          },
+        ],
+      }),
+    )
+    const result = (await tool.execute({ action: "readMonitoring", applicationId: "a1", range: "24h" })) as string
+    expect(getMock).toHaveBeenNthCalledWith(1, "application.one", { applicationId: "a1" })
+    expect(getMock).toHaveBeenNthCalledWith(2, "server.getAgentContainerMetrics", {
+      serviceId: "a1",
+      appName: "my-app",
+      range: "24h",
+    })
+    expect(result).toContain("# Monitoring: my-app, last 24h")
+    expect(result).toContain("| 2026-12-19 12:00 | 2 | 120.0% | 1.0 MB / 1.0 GB |")
+  })
+
+  it("readMonitoring ignores a passed appName, which could be stale and hide the data", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ applicationId: "a1", appName: "my-app" }))
+    getMock.mockReturnValueOnce(IO.succeed({ enabled: true, points: [] }))
+    const result = await tool.execute({ action: "readMonitoring", applicationId: "a1", appName: "old-name" })
+    expect(getMock).toHaveBeenLastCalledWith("server.getAgentContainerMetrics", {
+      serviceId: "a1",
+      appName: "my-app",
+      range: "1h",
+    })
+    expect(result).toContain("It may not have been running")
+  })
+
+  it("readMonitoring says when the app's server has no agent", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ applicationId: "a1", appName: "my-app" }))
+    getMock.mockReturnValueOnce(IO.succeed({ enabled: false, points: [] }))
+    const result = await tool.execute({ action: "readMonitoring", applicationId: "a1" })
+    expect(result).toContain("isn't set up on the server my-app runs on")
+  })
+
+  it("readMonitoring needs applicationId, since a name alone can't say which server", async () => {
+    await expect(tool.execute({ action: "readMonitoring", appName: "my-app" })).rejects.toThrow("applicationId")
+    expect(getMock).not.toHaveBeenCalled()
   })
 })
 

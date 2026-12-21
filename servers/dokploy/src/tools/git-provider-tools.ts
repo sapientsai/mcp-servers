@@ -12,7 +12,7 @@ import type { ToolServer } from "./types"
 
 const ACTIONS = ["list", "repositories", "branches", "testConnection", "remove"] as const
 
-const PROVIDER_TYPES = ["github", "gitlab", "bitbucket", "gitea"] as const
+const PROVIDER_TYPES = ["github", "gitlab", "bitbucket", "gitea", "azure-devops"] as const
 type ProviderType = (typeof PROVIDER_TYPES)[number]
 
 type GitProviderArgs = {
@@ -34,6 +34,7 @@ const ID_FIELD: Record<ProviderType, string> = {
   gitlab: "gitlabId",
   bitbucket: "bitbucketId",
   gitea: "giteaId",
+  "azure-devops": "azureDevopsId",
 }
 
 const REPOSITORIES: Record<ProviderType, string> = {
@@ -41,6 +42,7 @@ const REPOSITORIES: Record<ProviderType, string> = {
   gitlab: "gitlab.getGitlabRepositories",
   bitbucket: "bitbucket.getBitbucketRepositories",
   gitea: "gitea.getGiteaRepositories",
+  "azure-devops": "azureDevops.getRepositories",
 }
 
 const TEST_CONNECTION: Record<ProviderType, string> = {
@@ -48,6 +50,7 @@ const TEST_CONNECTION: Record<ProviderType, string> = {
   gitlab: "gitlab.testConnection",
   bitbucket: "bitbucket.testConnection",
   gitea: "gitea.testConnection",
+  "azure-devops": "azureDevops.testConnection",
 }
 
 /** Branch routes name the repository differently: gitea takes repositoryName, GitLab also the project id. */
@@ -79,6 +82,10 @@ function branchRequest(
       path: "gitea.getGiteaBranches",
       params: { owner: args.owner!, repositoryName: args.repository!, ...id },
     }))
+    .case("azure-devops", () => ({
+      path: "azureDevops.getBranches",
+      params: { project: args.owner!, repository: args.repository!, ...id },
+    }))
     .exhaustive()
 }
 
@@ -96,6 +103,7 @@ type ProviderRecord = Wire<{
   gitlab?: { gitlabId: string; gitlabUrl?: string; isConfigured?: boolean } | null
   bitbucket?: { bitbucketId: string; bitbucketUsername?: string | null; isDeprecated?: boolean } | null
   gitea?: { giteaId: string; giteaUrl?: string; isConfigured?: boolean } | null
+  azureDevops?: { azureDevopsId: string; organizationUrl?: string } | null
 }>
 
 type Listed<T> = Wire<ReadonlyArray<T> | null>
@@ -113,7 +121,9 @@ function formatProviders(providers: Listed<ProviderRecord>): string {
         ? { id: p.gitlab.gitlabId, where: p.gitlab.gitlabUrl, ready: p.gitlab.isConfigured }
         : p.gitea
           ? { id: p.gitea.giteaId, where: p.gitea.giteaUrl, ready: p.gitea.isConfigured }
-          : { id: p.bitbucket?.bitbucketId, where: p.bitbucket?.bitbucketUsername ?? undefined, ready: undefined }
+          : p.azureDevops
+            ? { id: p.azureDevops.azureDevopsId, where: p.azureDevops.organizationUrl, ready: undefined }
+            : { id: p.bitbucket?.bitbucketId, where: p.bitbucket?.bitbucketUsername ?? undefined, ready: undefined }
     const notes = present(
       detail.where,
       p.sharedWithOrganization && "shared",
@@ -135,17 +145,21 @@ type Repository = {
   default_branch?: string
   private?: boolean
   owner?: { username?: string; login?: string }
+  /** Azure DevOps, which has no owner. */
+  project?: string
 }
 
 function formatRepositories(type: ProviderType, repos: Listed<Repository>, args: GitProviderArgs): string {
   const all = repos ?? []
   const q = args.q?.toLowerCase()
-  const matches = q ? all.filter((r) => [r.name, r.full_name, r.url].some((x) => x?.toLowerCase().includes(q))) : all
+  const matches = q
+    ? all.filter((r) => [r.name, r.full_name, r.url, r.project].some((x) => x?.toLowerCase().includes(q)))
+    : all
   if (matches.length === 0)
     return all.length === 0 ? "The provider returned no repositories." : "No repositories match."
   const limit = args.limit ?? 100
   const lines = matches.slice(0, limit).map((r) => {
-    const owner = r.owner?.username ?? r.owner?.login ?? "?"
+    const owner = r.owner?.username ?? r.owner?.login ?? r.project ?? "?"
     const extra = present(
       type === "gitlab" && `gitlabProjectId: ${r.id}, gitlabPathNamespace: ${r.url}`,
       type === "bitbucket" && r.slug && `repositorySlug: ${r.slug}`,
@@ -200,9 +214,16 @@ export function buildGitProviderProgram(
     .case("testConnection", () =>
       withArgs(args, ["providerType", "providerId"], () => {
         const type = args.providerType!
-        return client
-          .post<string | null>(TEST_CONNECTION[type], { [ID_FIELD[type]]: args.providerId! })
-          .map((result) => `Connection to ${type} provider ${args.providerId} works. ${result ?? ""}`.trim())
+        const id = { [ID_FIELD[type]]: args.providerId! }
+        const test = (body: Record<string, string>) => client.post<Wire<string | null>>(TEST_CONNECTION[type], body)
+        // Azure's route wants the organization URL too and sends it the stored token, so only the stored URL will do.
+        const tested =
+          type === "azure-devops"
+            ? client
+                .get<{ organizationUrl: string }>("azureDevops.one", id)
+                .flatMap(({ organizationUrl }) => test({ ...id, organizationUrl }))
+            : test(id)
+        return tested.map((result) => `Connection to ${type} provider ${args.providerId} works. ${result ?? ""}`.trim())
       }),
     )
     .case("remove", () =>
@@ -221,11 +242,11 @@ export function registerGitProviderTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_git_provider",
     description:
-      "Git providers (GitHub, GitLab, Bitbucket, Gitea) connected to Dokploy, for pointing a service at a repo with setSource on dokploy_application or dokploy_compose. Connecting a new provider is done in Dokploy's UI. list: no params — names, providerId and gitProviderId; never tokens. repositories: providerType+providerId, q? (filter by name), limit? (default 100) — owner and repository for setSource, plus gitlabProjectId/gitlabPathNamespace for GitLab and repositorySlug for Bitbucket. branches: providerType+providerId+owner+repository, plus gitlabProjectId for GitLab and repositorySlug? for Bitbucket. testConnection: providerType+providerId. remove: gitProviderId — services using it can no longer pull from it.",
+      "Git providers (GitHub, GitLab, Bitbucket, Gitea, Azure DevOps) connected to Dokploy, for pointing a service at a repo with setSource on dokploy_application or dokploy_compose. Connecting a new provider is done in Dokploy's UI. list: no params — names, providerId and gitProviderId; never tokens. repositories: providerType+providerId, q? (filter by name), limit? (default 100) — owner and repository for setSource, plus gitlabProjectId/gitlabPathNamespace for GitLab and repositorySlug for Bitbucket (on Azure DevOps the owner is the project). branches: providerType+providerId+owner+repository, plus gitlabProjectId for GitLab and repositorySlug? for Bitbucket. testConnection: providerType+providerId (Azure DevOps: only with the API key of the provider's owner or an admin, or Dokploy answers that a token is required). remove: gitProviderId — services using it can no longer pull from it.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       providerType: z.enum(PROVIDER_TYPES).optional(),
-      providerId: z.string().optional().describe("githubId/gitlabId/bitbucketId/giteaId, from list"),
+      providerId: z.string().optional().describe("githubId/gitlabId/bitbucketId/giteaId/azureDevopsId, from list"),
       gitProviderId: z.string().optional().describe("remove: from list"),
       owner: z.string().optional().describe("branches: repository owner, from repositories"),
       repository: z.string().optional().describe("branches: repository name, from repositories"),
