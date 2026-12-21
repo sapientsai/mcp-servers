@@ -101,7 +101,7 @@ export function registerDestinationTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_destination",
     description:
-      "Manage S3-compatible backup destinations. list. get: destinationId. create: name+accessKey+bucket+region+endpoint+secretAccessKey, provider?, additionalFlags? (rclone flags), encryptionEnabled?+encryptionKey? (encrypt backups; the key can't be changed once set, and backups can't be read without it, so store it somewhere safe). update: destinationId + only the fields to change. remove: destinationId. test: same fields as create (without persisting).",
+      "Manage S3-compatible backup destinations. list. get: destinationId. create: name+bucket+region+endpoint, accessKey+secretAccessKey (both, or neither to use the server's own IAM role or environment: self-hosted v0.31.13+ only, by the organization owner, once it is allowed in Dokploy's settings), provider?, additionalFlags? (rclone flags), encryptionEnabled?+encryptionKey? (encrypt backups; the key can't be changed once set, and backups can't be read without it, so store it somewhere safe). update: destinationId + only the fields to change; accessKey and secretAccessKey both \"\" switch it to the IAM role. remove: destinationId. test: same fields as create (without persisting).",
     parameters: z.object({
       action: z.enum(ACTIONS),
       destinationId: z.string().optional(),

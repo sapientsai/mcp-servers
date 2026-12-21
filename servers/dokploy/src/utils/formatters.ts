@@ -140,6 +140,7 @@ export function formatApplication(app: DokployApplication): string {
         ["GitLab", app.gitlabOwner, app.gitlabRepository, app.gitlabBranch],
         ["Bitbucket", app.bitbucketOwner, app.bitbucketRepository, app.bitbucketBranch],
         ["Gitea", app.giteaOwner, app.giteaRepository, app.giteaBranch],
+        ["Azure DevOps", app.azureDevopsProject, app.azureDevopsRepository, app.azureDevopsBranch],
       ] as const
     ).map(
       ([label, owner, repo, branch]) =>

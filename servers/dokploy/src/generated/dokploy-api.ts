@@ -13,8 +13,23 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["admin-setupMonitoring"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/admin.getAgentSettings": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["admin-getAgentSettings"]
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -30,7 +45,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-create"]
     delete?: never
     options?: never
@@ -47,7 +61,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-deployNginxQuickstart"]
     delete?: never
     options?: never
@@ -62,7 +75,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["application-one"]
     put?: never
     post?: never
@@ -81,7 +93,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-reload"]
     delete?: never
     options?: never
@@ -98,7 +109,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-delete"]
     delete?: never
     options?: never
@@ -115,7 +125,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-stop"]
     delete?: never
     options?: never
@@ -132,7 +141,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-start"]
     delete?: never
     options?: never
@@ -149,7 +157,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-redeploy"]
     delete?: never
     options?: never
@@ -166,7 +173,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-saveEnvironment"]
     delete?: never
     options?: never
@@ -183,7 +189,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-saveBuildType"]
     delete?: never
     options?: never
@@ -200,7 +205,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-saveGithubProvider"]
     delete?: never
     options?: never
@@ -217,7 +221,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-saveGitlabProvider"]
     delete?: never
     options?: never
@@ -234,7 +237,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-saveBitbucketProvider"]
     delete?: never
     options?: never
@@ -251,8 +253,23 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-saveGiteaProvider"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/application.saveAzureDevopsProvider": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["application-saveAzureDevopsProvider"]
     delete?: never
     options?: never
     head?: never
@@ -268,7 +285,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-saveDockerProvider"]
     delete?: never
     options?: never
@@ -285,7 +301,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-saveGitProvider"]
     delete?: never
     options?: never
@@ -302,7 +317,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-disconnectGitProvider"]
     delete?: never
     options?: never
@@ -319,7 +333,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-markRunning"]
     delete?: never
     options?: never
@@ -336,7 +349,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-update"]
     delete?: never
     options?: never
@@ -353,7 +365,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-refreshToken"]
     delete?: never
     options?: never
@@ -370,7 +381,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-deploy"]
     delete?: never
     options?: never
@@ -387,7 +397,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-cleanQueues"]
     delete?: never
     options?: never
@@ -404,7 +413,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-clearDeployments"]
     delete?: never
     options?: never
@@ -421,7 +429,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-killBuild"]
     delete?: never
     options?: never
@@ -436,7 +443,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["application-highAvailabilityStatus"]
     put?: never
     post?: never
@@ -453,7 +459,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["application-highAvailabilityReplicas"]
     put?: never
     post?: never
@@ -472,7 +477,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-setHighAvailability"]
     delete?: never
     options?: never
@@ -489,7 +493,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-rebalanceHighAvailability"]
     delete?: never
     options?: never
@@ -504,7 +507,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["application-readTraefikConfig"]
     put?: never
     post?: never
@@ -523,7 +525,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-dropDeployment"]
     delete?: never
     options?: never
@@ -540,25 +541,7 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-updateTraefikConfig"]
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  "/application.readAppMonitoring": {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description null */
-    get: operations["application-readAppMonitoring"]
-    put?: never
-    post?: never
     delete?: never
     options?: never
     head?: never
@@ -574,7 +557,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-move"]
     delete?: never
     options?: never
@@ -591,7 +573,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["application-cancelDeployment"]
     delete?: never
     options?: never
@@ -606,7 +587,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["application-search"]
     put?: never
     post?: never
@@ -623,7 +603,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["application-readLogs"]
     put?: never
     post?: never
@@ -642,7 +621,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["backup-create"]
     delete?: never
     options?: never
@@ -657,7 +635,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["backup-one"]
     put?: never
     post?: never
@@ -676,7 +653,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["backup-update"]
     delete?: never
     options?: never
@@ -693,7 +669,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["backup-remove"]
     delete?: never
     options?: never
@@ -710,7 +685,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["backup-manualBackupPostgres"]
     delete?: never
     options?: never
@@ -727,7 +701,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["backup-manualBackupMySql"]
     delete?: never
     options?: never
@@ -744,7 +717,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["backup-manualBackupMariadb"]
     delete?: never
     options?: never
@@ -761,7 +733,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["backup-manualBackupCompose"]
     delete?: never
     options?: never
@@ -778,7 +749,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["backup-manualBackupMongo"]
     delete?: never
     options?: never
@@ -795,7 +765,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["backup-manualBackupLibsql"]
     delete?: never
     options?: never
@@ -812,7 +781,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["backup-manualBackupWebServer"]
     delete?: never
     options?: never
@@ -827,7 +795,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["backup-listBackupFiles"]
     put?: never
     post?: never
@@ -844,7 +811,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["backup-listBackupFilesByBackupId"]
     put?: never
     post?: never
@@ -863,7 +829,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["backup-getDownloadUrl"]
     delete?: never
     options?: never
@@ -880,7 +845,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["bitbucket-create"]
     delete?: never
     options?: never
@@ -895,7 +859,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["bitbucket-one"]
     put?: never
     post?: never
@@ -912,7 +875,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["bitbucket-bitbucketProviders"]
     put?: never
     post?: never
@@ -929,7 +891,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["bitbucket-getBitbucketRepositories"]
     put?: never
     post?: never
@@ -946,7 +907,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["bitbucket-getBitbucketBranches"]
     put?: never
     post?: never
@@ -965,7 +925,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["bitbucket-testConnection"]
     delete?: never
     options?: never
@@ -982,7 +941,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["bitbucket-update"]
     delete?: never
     options?: never
@@ -997,7 +955,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["network-all"]
     put?: never
     post?: never
@@ -1014,7 +971,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["network-one"]
     put?: never
     post?: never
@@ -1033,7 +989,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["network-create"]
     delete?: never
     options?: never
@@ -1048,7 +1003,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["network-networksToSync"]
     put?: never
     post?: never
@@ -1067,7 +1021,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["network-import"]
     delete?: never
     options?: never
@@ -1082,7 +1035,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["network-inspect"]
     put?: never
     post?: never
@@ -1101,7 +1053,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["network-recreate"]
     delete?: never
     options?: never
@@ -1118,7 +1069,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["network-resync"]
     delete?: never
     options?: never
@@ -1135,7 +1085,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["network-remove"]
     delete?: never
     options?: never
@@ -1152,7 +1101,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["certificates-create"]
     delete?: never
     options?: never
@@ -1167,7 +1115,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["certificates-one"]
     put?: never
     post?: never
@@ -1186,7 +1133,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["certificates-remove"]
     delete?: never
     options?: never
@@ -1201,7 +1147,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["certificates-all"]
     put?: never
     post?: never
@@ -1220,7 +1165,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["certificates-update"]
     delete?: never
     options?: never
@@ -1235,7 +1179,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cluster-getNodes"]
     put?: never
     post?: never
@@ -1254,7 +1197,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["cluster-removeWorker"]
     delete?: never
     options?: never
@@ -1269,7 +1211,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cluster-addWorker"]
     put?: never
     post?: never
@@ -1286,7 +1227,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cluster-addManager"]
     put?: never
     post?: never
@@ -1305,7 +1245,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-create"]
     delete?: never
     options?: never
@@ -1320,7 +1259,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["compose-one"]
     put?: never
     post?: never
@@ -1339,7 +1277,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-update"]
     delete?: never
     options?: never
@@ -1356,7 +1293,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-saveEnvironment"]
     delete?: never
     options?: never
@@ -1373,7 +1309,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-delete"]
     delete?: never
     options?: never
@@ -1390,7 +1325,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-cleanQueues"]
     delete?: never
     options?: never
@@ -1407,7 +1341,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-clearDeployments"]
     delete?: never
     options?: never
@@ -1424,7 +1357,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-killBuild"]
     delete?: never
     options?: never
@@ -1439,7 +1371,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["compose-loadServices"]
     put?: never
     post?: never
@@ -1456,7 +1387,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["compose-loadMountsByService"]
     put?: never
     post?: never
@@ -1475,7 +1405,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-fetchSourceType"]
     delete?: never
     options?: never
@@ -1492,7 +1421,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-randomizeCompose"]
     delete?: never
     options?: never
@@ -1509,7 +1437,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-isolatedDeployment"]
     delete?: never
     options?: never
@@ -1524,7 +1451,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["compose-getConvertedCompose"]
     put?: never
     post?: never
@@ -1543,7 +1469,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-deploy"]
     delete?: never
     options?: never
@@ -1560,7 +1485,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-redeploy"]
     delete?: never
     options?: never
@@ -1577,7 +1501,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-stop"]
     delete?: never
     options?: never
@@ -1594,7 +1517,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-start"]
     delete?: never
     options?: never
@@ -1609,7 +1531,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["compose-getDefaultCommand"]
     put?: never
     post?: never
@@ -1628,7 +1549,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-refreshToken"]
     delete?: never
     options?: never
@@ -1645,7 +1565,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-deployTemplate"]
     delete?: never
     options?: never
@@ -1660,7 +1579,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["compose-templates"]
     put?: never
     post?: never
@@ -1677,7 +1595,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["compose-getTags"]
     put?: never
     post?: never
@@ -1696,7 +1613,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-disconnectGitProvider"]
     delete?: never
     options?: never
@@ -1713,7 +1629,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-move"]
     delete?: never
     options?: never
@@ -1730,7 +1645,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-processTemplate"]
     delete?: never
     options?: never
@@ -1747,7 +1661,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-previewTemplate"]
     delete?: never
     options?: never
@@ -1764,7 +1677,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-import"]
     delete?: never
     options?: never
@@ -1781,7 +1693,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["compose-cancelDeployment"]
     delete?: never
     options?: never
@@ -1796,7 +1707,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["compose-search"]
     put?: never
     post?: never
@@ -1813,7 +1723,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["compose-readLogs"]
     put?: never
     post?: never
@@ -1830,7 +1739,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["deployment-all"]
     put?: never
     post?: never
@@ -1847,7 +1755,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["deployment-allByCompose"]
     put?: never
     post?: never
@@ -1864,7 +1771,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["deployment-allByServer"]
     put?: never
     post?: never
@@ -1881,7 +1787,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["deployment-allCentralized"]
     put?: never
     post?: never
@@ -1898,7 +1803,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["deployment-queueList"]
     put?: never
     post?: never
@@ -1915,7 +1819,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["deployment-allByType"]
     put?: never
     post?: never
@@ -1934,7 +1837,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["deployment-killProcess"]
     delete?: never
     options?: never
@@ -1951,7 +1853,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["deployment-removeDeployment"]
     delete?: never
     options?: never
@@ -1966,7 +1867,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["deployment-readLogs"]
     put?: never
     post?: never
@@ -1985,7 +1885,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["destination-create"]
     delete?: never
     options?: never
@@ -2002,7 +1901,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["destination-testConnection"]
     delete?: never
     options?: never
@@ -2017,7 +1915,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["destination-one"]
     put?: never
     post?: never
@@ -2034,7 +1931,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["destination-all"]
     put?: never
     post?: never
@@ -2053,7 +1949,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["destination-remove"]
     delete?: never
     options?: never
@@ -2070,7 +1965,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["destination-update"]
     delete?: never
     options?: never
@@ -2087,7 +1981,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dnsProvider-create"]
     delete?: never
     options?: never
@@ -2104,7 +1997,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dnsProvider-update"]
     delete?: never
     options?: never
@@ -2121,7 +2013,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dnsProvider-remove"]
     delete?: never
     options?: never
@@ -2136,7 +2027,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dnsProvider-all"]
     put?: never
     post?: never
@@ -2153,7 +2043,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dnsProvider-one"]
     put?: never
     post?: never
@@ -2172,7 +2061,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dnsProvider-testConnection"]
     delete?: never
     options?: never
@@ -2187,7 +2075,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dnsProvider-listZones"]
     put?: never
     post?: never
@@ -2204,7 +2091,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dnsProvider-listRecords"]
     put?: never
     post?: never
@@ -2223,7 +2109,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dnsProvider-createRecord"]
     delete?: never
     options?: never
@@ -2240,7 +2125,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dnsProvider-updateRecord"]
     delete?: never
     options?: never
@@ -2257,7 +2141,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dnsProvider-deleteRecord"]
     delete?: never
     options?: never
@@ -2272,7 +2155,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["docker-getContainers"]
     put?: never
     post?: never
@@ -2289,7 +2171,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["docker-getServerHealth"]
     put?: never
     post?: never
@@ -2308,7 +2189,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["docker-restartContainer"]
     delete?: never
     options?: never
@@ -2325,7 +2205,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["docker-startContainer"]
     delete?: never
     options?: never
@@ -2342,7 +2221,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["docker-stopContainer"]
     delete?: never
     options?: never
@@ -2359,7 +2237,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["docker-killContainer"]
     delete?: never
     options?: never
@@ -2376,7 +2253,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["docker-removeContainer"]
     delete?: never
     options?: never
@@ -2391,7 +2267,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["docker-getConfig"]
     put?: never
     post?: never
@@ -2408,7 +2283,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["docker-getContainersByAppNameMatch"]
     put?: never
     post?: never
@@ -2425,7 +2299,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["docker-getContainersByAppLabel"]
     put?: never
     post?: never
@@ -2442,7 +2315,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["docker-getStackContainersByAppName"]
     put?: never
     post?: never
@@ -2459,7 +2331,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["docker-getServiceContainersByAppName"]
     put?: never
     post?: never
@@ -2478,7 +2349,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["docker-uploadFileToContainer"]
     delete?: never
     options?: never
@@ -2493,7 +2363,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["docker-listContainerFiles"]
     put?: never
     post?: never
@@ -2510,7 +2379,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["docker-readContainerFile"]
     put?: never
     post?: never
@@ -2529,7 +2397,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["docker-writeContainerFile"]
     delete?: never
     options?: never
@@ -2546,7 +2413,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["docker-deleteContainerFile"]
     delete?: never
     options?: never
@@ -2561,7 +2427,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["docker-getEvents"]
     put?: never
     post?: never
@@ -2578,7 +2443,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dockerDiskUsage-getDiskUsage"]
     put?: never
     post?: never
@@ -2595,7 +2459,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dockerDiskUsage-getBuildCache"]
     put?: never
     post?: never
@@ -2614,7 +2477,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dockerDiskUsage-pruneBuildCache"]
     delete?: never
     options?: never
@@ -2629,7 +2491,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dockerImage-getImages"]
     put?: never
     post?: never
@@ -2646,7 +2507,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dockerImage-getImageConfig"]
     put?: never
     post?: never
@@ -2665,7 +2525,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dockerImage-removeImage"]
     delete?: never
     options?: never
@@ -2680,7 +2539,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dockerVolume-getVolumes"]
     put?: never
     post?: never
@@ -2697,7 +2555,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dockerVolume-getVolumesSize"]
     put?: never
     post?: never
@@ -2714,7 +2571,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dockerVolume-listVolumeFiles"]
     put?: never
     post?: never
@@ -2731,7 +2587,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dockerVolume-readVolumeFile"]
     put?: never
     post?: never
@@ -2750,7 +2605,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dockerVolume-writeVolumeFile"]
     delete?: never
     options?: never
@@ -2767,7 +2621,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dockerVolume-deleteVolumeFile"]
     delete?: never
     options?: never
@@ -2782,7 +2635,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["dockerVolume-getVolumeConfig"]
     put?: never
     post?: never
@@ -2801,7 +2653,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["dockerVolume-removeVolume"]
     delete?: never
     options?: never
@@ -2818,7 +2669,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["domain-create"]
     delete?: never
     options?: never
@@ -2833,7 +2683,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["domain-byApplicationId"]
     put?: never
     post?: never
@@ -2850,7 +2699,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["domain-byComposeId"]
     put?: never
     post?: never
@@ -2869,7 +2717,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["domain-generateDomain"]
     delete?: never
     options?: never
@@ -2884,7 +2731,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["domain-restriction"]
     put?: never
     post?: never
@@ -2901,7 +2747,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["domain-canGenerateTraefikMeDomains"]
     put?: never
     post?: never
@@ -2920,7 +2765,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["domain-update"]
     delete?: never
     options?: never
@@ -2937,7 +2781,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["domain-toggleEnable"]
     delete?: never
     options?: never
@@ -2952,7 +2795,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["domain-one"]
     put?: never
     post?: never
@@ -2971,7 +2813,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["domain-delete"]
     delete?: never
     options?: never
@@ -2988,7 +2829,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["domain-validateDomain"]
     delete?: never
     options?: never
@@ -3005,7 +2845,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["gitea-create"]
     delete?: never
     options?: never
@@ -3020,7 +2859,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["gitea-one"]
     put?: never
     post?: never
@@ -3037,7 +2875,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["gitea-giteaProviders"]
     put?: never
     post?: never
@@ -3054,7 +2891,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["gitea-getGiteaRepositories"]
     put?: never
     post?: never
@@ -3071,7 +2907,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["gitea-getGiteaBranches"]
     put?: never
     post?: never
@@ -3090,7 +2925,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["gitea-testConnection"]
     delete?: never
     options?: never
@@ -3107,7 +2941,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["gitea-update"]
     delete?: never
     options?: never
@@ -3122,10 +2955,121 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["gitea-getGiteaUrl"]
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/azureDevops.create": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["azureDevops-create"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/azureDevops.one": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["azureDevops-one"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/azureDevops.azureDevopsProviders": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["azureDevops-azureDevopsProviders"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/azureDevops.getRepositories": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["azureDevops-getRepositories"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/azureDevops.getBranches": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["azureDevops-getBranches"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/azureDevops.testConnection": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["azureDevops-testConnection"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/azureDevops.update": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["azureDevops-update"]
     delete?: never
     options?: never
     head?: never
@@ -3139,7 +3083,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["gitProvider-getAll"]
     put?: never
     post?: never
@@ -3158,8 +3101,39 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["gitProvider-toggleShare"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/gitProvider.repositoryExclusions": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["gitProvider-repositoryExclusions"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/gitProvider.updateRepositoryExclusions": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["gitProvider-updateRepositoryExclusions"]
     delete?: never
     options?: never
     head?: never
@@ -3173,7 +3147,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["gitProvider-allForPermissions"]
     put?: never
     post?: never
@@ -3192,7 +3165,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["gitProvider-remove"]
     delete?: never
     options?: never
@@ -3207,7 +3179,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["github-one"]
     put?: never
     post?: never
@@ -3224,7 +3195,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["github-getGithubRepositories"]
     put?: never
     post?: never
@@ -3241,7 +3211,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["github-getGithubBranches"]
     put?: never
     post?: never
@@ -3258,7 +3227,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["github-githubProviders"]
     put?: never
     post?: never
@@ -3277,7 +3245,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["github-testConnection"]
     delete?: never
     options?: never
@@ -3294,7 +3261,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["github-update"]
     delete?: never
     options?: never
@@ -3311,7 +3277,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["gitlab-create"]
     delete?: never
     options?: never
@@ -3326,7 +3291,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["gitlab-one"]
     put?: never
     post?: never
@@ -3343,7 +3307,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["gitlab-gitlabProviders"]
     put?: never
     post?: never
@@ -3360,7 +3323,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["gitlab-getGitlabRepositories"]
     put?: never
     post?: never
@@ -3377,7 +3339,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["gitlab-getGitlabBranches"]
     put?: never
     post?: never
@@ -3396,7 +3357,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["gitlab-testConnection"]
     delete?: never
     options?: never
@@ -3413,7 +3373,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["gitlab-update"]
     delete?: never
     options?: never
@@ -3430,7 +3389,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-create"]
     delete?: never
     options?: never
@@ -3445,7 +3403,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["libsql-one"]
     put?: never
     post?: never
@@ -3464,7 +3421,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-start"]
     delete?: never
     options?: never
@@ -3481,7 +3437,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-stop"]
     delete?: never
     options?: never
@@ -3498,7 +3453,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-saveExternalPorts"]
     delete?: never
     options?: never
@@ -3515,7 +3469,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-deploy"]
     delete?: never
     options?: never
@@ -3532,7 +3485,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-changeStatus"]
     delete?: never
     options?: never
@@ -3549,7 +3501,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-remove"]
     delete?: never
     options?: never
@@ -3566,7 +3517,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-saveEnvironment"]
     delete?: never
     options?: never
@@ -3583,7 +3533,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-reload"]
     delete?: never
     options?: never
@@ -3600,7 +3549,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-update"]
     delete?: never
     options?: never
@@ -3617,7 +3565,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-move"]
     delete?: never
     options?: never
@@ -3634,7 +3581,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["libsql-rebuild"]
     delete?: never
     options?: never
@@ -3649,7 +3595,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["libsql-readLogs"]
     put?: never
     post?: never
@@ -3668,7 +3613,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["telemetryProvider-create"]
     delete?: never
     options?: never
@@ -3685,7 +3629,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["telemetryProvider-update"]
     delete?: never
     options?: never
@@ -3702,7 +3645,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["telemetryProvider-remove"]
     delete?: never
     options?: never
@@ -3717,7 +3659,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["telemetryProvider-all"]
     put?: never
     post?: never
@@ -3734,7 +3675,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["telemetryProvider-one"]
     put?: never
     post?: never
@@ -3753,7 +3693,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["telemetryProvider-testConnection"]
     delete?: never
     options?: never
@@ -3770,7 +3709,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["telemetryProvider-testConnectionById"]
     delete?: never
     options?: never
@@ -3785,7 +3723,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["telemetryProvider-serverStatus"]
     put?: never
     post?: never
@@ -3804,7 +3741,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["telemetryProvider-deployOnServer"]
     delete?: never
     options?: never
@@ -3821,7 +3757,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["telemetryProvider-removeOnServer"]
     delete?: never
     options?: never
@@ -3836,7 +3771,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["telemetryProvider-availableTypes"]
     put?: never
     post?: never
@@ -3855,7 +3789,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-create"]
     delete?: never
     options?: never
@@ -3870,7 +3803,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mariadb-one"]
     put?: never
     post?: never
@@ -3889,7 +3821,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-start"]
     delete?: never
     options?: never
@@ -3906,7 +3837,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-stop"]
     delete?: never
     options?: never
@@ -3923,7 +3853,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-saveExternalPort"]
     delete?: never
     options?: never
@@ -3940,7 +3869,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-deploy"]
     delete?: never
     options?: never
@@ -3957,7 +3885,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-changeStatus"]
     delete?: never
     options?: never
@@ -3974,7 +3901,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-remove"]
     delete?: never
     options?: never
@@ -3991,7 +3917,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-saveEnvironment"]
     delete?: never
     options?: never
@@ -4008,7 +3933,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-reload"]
     delete?: never
     options?: never
@@ -4025,7 +3949,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-update"]
     delete?: never
     options?: never
@@ -4042,7 +3965,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-changePassword"]
     delete?: never
     options?: never
@@ -4059,7 +3981,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-move"]
     delete?: never
     options?: never
@@ -4076,7 +3997,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mariadb-rebuild"]
     delete?: never
     options?: never
@@ -4091,7 +4011,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mariadb-search"]
     put?: never
     post?: never
@@ -4108,7 +4027,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mariadb-readLogs"]
     put?: never
     post?: never
@@ -4127,7 +4045,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-create"]
     delete?: never
     options?: never
@@ -4142,7 +4059,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mongo-one"]
     put?: never
     post?: never
@@ -4161,7 +4077,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-start"]
     delete?: never
     options?: never
@@ -4178,7 +4093,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-stop"]
     delete?: never
     options?: never
@@ -4195,7 +4109,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-saveExternalPort"]
     delete?: never
     options?: never
@@ -4212,7 +4125,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-deploy"]
     delete?: never
     options?: never
@@ -4229,7 +4141,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-changeStatus"]
     delete?: never
     options?: never
@@ -4246,7 +4157,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-reload"]
     delete?: never
     options?: never
@@ -4263,7 +4173,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-remove"]
     delete?: never
     options?: never
@@ -4280,7 +4189,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-saveEnvironment"]
     delete?: never
     options?: never
@@ -4297,7 +4205,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-update"]
     delete?: never
     options?: never
@@ -4314,7 +4221,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-changePassword"]
     delete?: never
     options?: never
@@ -4331,7 +4237,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-move"]
     delete?: never
     options?: never
@@ -4348,7 +4253,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mongo-rebuild"]
     delete?: never
     options?: never
@@ -4363,7 +4267,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mongo-search"]
     put?: never
     post?: never
@@ -4380,7 +4283,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mongo-readLogs"]
     put?: never
     post?: never
@@ -4399,7 +4301,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mounts-create"]
     delete?: never
     options?: never
@@ -4416,7 +4317,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mounts-remove"]
     delete?: never
     options?: never
@@ -4431,7 +4331,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mounts-one"]
     put?: never
     post?: never
@@ -4448,7 +4347,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mounts-readFileContent"]
     put?: never
     post?: never
@@ -4467,7 +4365,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mounts-update"]
     delete?: never
     options?: never
@@ -4482,7 +4379,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mounts-allNamedByApplicationId"]
     put?: never
     post?: never
@@ -4499,7 +4395,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mounts-listByServiceId"]
     put?: never
     post?: never
@@ -4518,7 +4413,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-create"]
     delete?: never
     options?: never
@@ -4533,7 +4427,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mysql-one"]
     put?: never
     post?: never
@@ -4552,7 +4445,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-start"]
     delete?: never
     options?: never
@@ -4569,7 +4461,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-stop"]
     delete?: never
     options?: never
@@ -4586,7 +4477,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-saveExternalPort"]
     delete?: never
     options?: never
@@ -4603,7 +4493,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-deploy"]
     delete?: never
     options?: never
@@ -4620,7 +4509,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-changeStatus"]
     delete?: never
     options?: never
@@ -4637,7 +4525,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-reload"]
     delete?: never
     options?: never
@@ -4654,7 +4541,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-remove"]
     delete?: never
     options?: never
@@ -4671,7 +4557,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-saveEnvironment"]
     delete?: never
     options?: never
@@ -4688,7 +4573,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-update"]
     delete?: never
     options?: never
@@ -4705,7 +4589,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-changePassword"]
     delete?: never
     options?: never
@@ -4722,7 +4605,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-move"]
     delete?: never
     options?: never
@@ -4739,7 +4621,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["mysql-rebuild"]
     delete?: never
     options?: never
@@ -4754,7 +4635,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mysql-search"]
     put?: never
     post?: never
@@ -4771,7 +4651,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["mysql-readLogs"]
     put?: never
     post?: never
@@ -4790,7 +4669,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createSlack"]
     delete?: never
     options?: never
@@ -4807,7 +4685,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updateSlack"]
     delete?: never
     options?: never
@@ -4824,7 +4701,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testSlackConnection"]
     delete?: never
     options?: never
@@ -4841,7 +4717,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createTelegram"]
     delete?: never
     options?: never
@@ -4858,7 +4733,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updateTelegram"]
     delete?: never
     options?: never
@@ -4875,7 +4749,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testTelegramConnection"]
     delete?: never
     options?: never
@@ -4892,7 +4765,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createDiscord"]
     delete?: never
     options?: never
@@ -4909,7 +4781,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updateDiscord"]
     delete?: never
     options?: never
@@ -4926,7 +4797,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testDiscordConnection"]
     delete?: never
     options?: never
@@ -4943,7 +4813,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createEmail"]
     delete?: never
     options?: never
@@ -4960,7 +4829,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updateEmail"]
     delete?: never
     options?: never
@@ -4977,7 +4845,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testEmailConnection"]
     delete?: never
     options?: never
@@ -4994,7 +4861,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createResend"]
     delete?: never
     options?: never
@@ -5011,7 +4877,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updateResend"]
     delete?: never
     options?: never
@@ -5028,7 +4893,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testResendConnection"]
     delete?: never
     options?: never
@@ -5045,7 +4909,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-remove"]
     delete?: never
     options?: never
@@ -5060,7 +4923,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["notification-one"]
     put?: never
     post?: never
@@ -5077,27 +4939,9 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["notification-all"]
     put?: never
     post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  "/notification.receiveNotification": {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** @description null */
-    post: operations["notification-receiveNotification"]
     delete?: never
     options?: never
     head?: never
@@ -5113,7 +4957,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createGotify"]
     delete?: never
     options?: never
@@ -5130,7 +4973,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updateGotify"]
     delete?: never
     options?: never
@@ -5147,7 +4989,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testGotifyConnection"]
     delete?: never
     options?: never
@@ -5164,7 +5005,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createNtfy"]
     delete?: never
     options?: never
@@ -5181,7 +5021,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updateNtfy"]
     delete?: never
     options?: never
@@ -5198,7 +5037,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testNtfyConnection"]
     delete?: never
     options?: never
@@ -5215,7 +5053,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createMattermost"]
     delete?: never
     options?: never
@@ -5232,7 +5069,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updateMattermost"]
     delete?: never
     options?: never
@@ -5249,7 +5085,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testMattermostConnection"]
     delete?: never
     options?: never
@@ -5266,7 +5101,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createCustom"]
     delete?: never
     options?: never
@@ -5283,7 +5117,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updateCustom"]
     delete?: never
     options?: never
@@ -5300,7 +5133,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testCustomConnection"]
     delete?: never
     options?: never
@@ -5317,7 +5149,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createLark"]
     delete?: never
     options?: never
@@ -5334,7 +5165,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updateLark"]
     delete?: never
     options?: never
@@ -5351,7 +5181,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testLarkConnection"]
     delete?: never
     options?: never
@@ -5368,7 +5197,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createTeams"]
     delete?: never
     options?: never
@@ -5385,7 +5213,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updateTeams"]
     delete?: never
     options?: never
@@ -5402,7 +5229,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testTeamsConnection"]
     delete?: never
     options?: never
@@ -5419,7 +5245,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-createPushover"]
     delete?: never
     options?: never
@@ -5436,7 +5261,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-updatePushover"]
     delete?: never
     options?: never
@@ -5453,7 +5277,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["notification-testPushoverConnection"]
     delete?: never
     options?: never
@@ -5468,7 +5291,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["notification-getEmailProviders"]
     put?: never
     post?: never
@@ -5487,7 +5309,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["port-create"]
     delete?: never
     options?: never
@@ -5502,7 +5323,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["port-one"]
     put?: never
     post?: never
@@ -5521,7 +5341,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["port-delete"]
     delete?: never
     options?: never
@@ -5538,7 +5357,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["port-update"]
     delete?: never
     options?: never
@@ -5555,7 +5373,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-create"]
     delete?: never
     options?: never
@@ -5570,7 +5387,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["postgres-one"]
     put?: never
     post?: never
@@ -5589,7 +5405,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-start"]
     delete?: never
     options?: never
@@ -5606,7 +5421,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-stop"]
     delete?: never
     options?: never
@@ -5623,7 +5437,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-saveExternalPort"]
     delete?: never
     options?: never
@@ -5640,7 +5453,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-deploy"]
     delete?: never
     options?: never
@@ -5657,7 +5469,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-changeStatus"]
     delete?: never
     options?: never
@@ -5674,7 +5485,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-remove"]
     delete?: never
     options?: never
@@ -5691,7 +5501,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-saveEnvironment"]
     delete?: never
     options?: never
@@ -5708,7 +5517,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-reload"]
     delete?: never
     options?: never
@@ -5725,7 +5533,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-update"]
     delete?: never
     options?: never
@@ -5742,7 +5549,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-changePassword"]
     delete?: never
     options?: never
@@ -5759,7 +5565,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-move"]
     delete?: never
     options?: never
@@ -5776,7 +5581,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["postgres-rebuild"]
     delete?: never
     options?: never
@@ -5791,7 +5595,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["postgres-search"]
     put?: never
     post?: never
@@ -5808,7 +5611,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["postgres-readLogs"]
     put?: never
     post?: never
@@ -5825,7 +5627,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["previewDeployment-all"]
     put?: never
     post?: never
@@ -5842,7 +5643,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["previewDeployment-one"]
     put?: never
     post?: never
@@ -5861,7 +5661,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["previewDeployment-delete"]
     delete?: never
     options?: never
@@ -5878,7 +5677,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["previewDeployment-redeploy"]
     delete?: never
     options?: never
@@ -5895,7 +5693,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["project-create"]
     delete?: never
     options?: never
@@ -5910,7 +5707,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["project-one"]
     put?: never
     post?: never
@@ -5927,7 +5723,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["project-all"]
     put?: never
     post?: never
@@ -5946,7 +5741,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["project-reassign"]
     delete?: never
     options?: never
@@ -5961,7 +5755,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["project-allForPermissions"]
     put?: never
     post?: never
@@ -5978,7 +5771,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["project-homeStats"]
     put?: never
     post?: never
@@ -5995,7 +5787,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["project-onboardingStatus"]
     put?: never
     post?: never
@@ -6014,7 +5805,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["project-saveOnboardingStep"]
     delete?: never
     options?: never
@@ -6031,7 +5821,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["project-completeOnboarding"]
     delete?: never
     options?: never
@@ -6046,7 +5835,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["project-search"]
     put?: never
     post?: never
@@ -6065,7 +5853,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["project-remove"]
     delete?: never
     options?: never
@@ -6082,7 +5869,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["project-update"]
     delete?: never
     options?: never
@@ -6099,7 +5885,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["project-duplicate"]
     delete?: never
     options?: never
@@ -6116,7 +5901,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redirects-create"]
     delete?: never
     options?: never
@@ -6131,7 +5915,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["redirects-one"]
     put?: never
     post?: never
@@ -6150,7 +5933,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redirects-delete"]
     delete?: never
     options?: never
@@ -6167,7 +5949,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redirects-update"]
     delete?: never
     options?: never
@@ -6184,7 +5965,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-create"]
     delete?: never
     options?: never
@@ -6199,7 +5979,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["redis-one"]
     put?: never
     post?: never
@@ -6218,7 +5997,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-start"]
     delete?: never
     options?: never
@@ -6235,7 +6013,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-reload"]
     delete?: never
     options?: never
@@ -6252,7 +6029,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-stop"]
     delete?: never
     options?: never
@@ -6269,7 +6045,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-saveExternalPort"]
     delete?: never
     options?: never
@@ -6286,7 +6061,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-deploy"]
     delete?: never
     options?: never
@@ -6303,7 +6077,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-changeStatus"]
     delete?: never
     options?: never
@@ -6320,7 +6093,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-remove"]
     delete?: never
     options?: never
@@ -6337,7 +6109,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-saveEnvironment"]
     delete?: never
     options?: never
@@ -6354,7 +6125,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-update"]
     delete?: never
     options?: never
@@ -6371,7 +6141,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-changePassword"]
     delete?: never
     options?: never
@@ -6388,7 +6157,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-move"]
     delete?: never
     options?: never
@@ -6405,7 +6173,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["redis-rebuild"]
     delete?: never
     options?: never
@@ -6420,7 +6187,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["redis-search"]
     put?: never
     post?: never
@@ -6437,7 +6203,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["redis-readLogs"]
     put?: never
     post?: never
@@ -6456,7 +6221,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["registry-create"]
     delete?: never
     options?: never
@@ -6473,7 +6237,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["registry-remove"]
     delete?: never
     options?: never
@@ -6490,7 +6253,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["registry-update"]
     delete?: never
     options?: never
@@ -6505,7 +6267,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["registry-all"]
     put?: never
     post?: never
@@ -6522,7 +6283,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["registry-one"]
     put?: never
     post?: never
@@ -6541,7 +6301,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["registry-testRegistry"]
     delete?: never
     options?: never
@@ -6558,7 +6317,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["registry-testRegistryById"]
     delete?: never
     options?: never
@@ -6575,7 +6333,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["security-create"]
     delete?: never
     options?: never
@@ -6590,7 +6347,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["security-one"]
     put?: never
     post?: never
@@ -6609,7 +6365,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["security-delete"]
     delete?: never
     options?: never
@@ -6626,7 +6381,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["security-update"]
     delete?: never
     options?: never
@@ -6643,7 +6397,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["server-create"]
     delete?: never
     options?: never
@@ -6660,7 +6413,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["server-generateConnectCommand"]
     delete?: never
     options?: never
@@ -6675,7 +6427,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-connectStatus"]
     put?: never
     post?: never
@@ -6692,7 +6443,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-connectFailure"]
     put?: never
     post?: never
@@ -6709,7 +6459,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-setupLog"]
     put?: never
     post?: never
@@ -6726,7 +6475,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-one"]
     put?: never
     post?: never
@@ -6743,7 +6491,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-getDefaultCommand"]
     put?: never
     post?: never
@@ -6760,7 +6507,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-getServices"]
     put?: never
     post?: never
@@ -6777,7 +6523,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-all"]
     put?: never
     post?: never
@@ -6794,7 +6539,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-allForPermissions"]
     put?: never
     post?: never
@@ -6811,7 +6555,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-count"]
     put?: never
     post?: never
@@ -6828,7 +6571,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-withSSHKey"]
     put?: never
     post?: never
@@ -6845,7 +6587,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-buildServers"]
     put?: never
     post?: never
@@ -6864,7 +6605,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["server-setup"]
     delete?: never
     options?: never
@@ -6879,7 +6619,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-validate"]
     put?: never
     post?: never
@@ -6896,7 +6635,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-security"]
     put?: never
     post?: never
@@ -6915,8 +6653,23 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["server-setupMonitoring"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/server.getAgentSettings": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["server-getAgentSettings"]
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -6932,7 +6685,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["server-remove"]
     delete?: never
     options?: never
@@ -6949,7 +6701,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["server-update"]
     delete?: never
     options?: never
@@ -6966,7 +6717,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["server-updateBuildsConcurrency"]
     delete?: never
     options?: never
@@ -6981,7 +6731,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-publicIp"]
     put?: never
     post?: never
@@ -6998,7 +6747,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["server-getServerTime"]
     put?: never
     post?: never
@@ -7008,15 +6756,46 @@ export type paths = {
     patch?: never
     trace?: never
   }
-  "/server.getServerMetrics": {
+  "/server.getAgentMetrics": {
     parameters: {
       query?: never
       header?: never
       path?: never
       cookie?: never
     }
-    /** @description null */
-    get: operations["server-getServerMetrics"]
+    get: operations["server-getAgentMetrics"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/server.getAgentLatestContainers": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["server-getAgentLatestContainers"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/server.getAgentContainerMetrics": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["server-getAgentContainerMetrics"]
     put?: never
     post?: never
     delete?: never
@@ -7032,7 +6811,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["serverSecurity-fail2banStatus"]
     put?: never
     post?: never
@@ -7051,7 +6829,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["serverSecurity-configureFail2ban"]
     delete?: never
     options?: never
@@ -7068,7 +6845,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["serverSecurity-setFail2banEnabled"]
     delete?: never
     options?: never
@@ -7085,7 +6861,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["serverSecurity-banIp"]
     delete?: never
     options?: never
@@ -7102,7 +6877,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["serverSecurity-unbanIp"]
     delete?: never
     options?: never
@@ -7117,7 +6891,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["serverSecurity-exposedPorts"]
     put?: never
     post?: never
@@ -7134,7 +6907,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["serverSecurity-sshSecurity"]
     put?: never
     post?: never
@@ -7153,7 +6925,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["serverSecurity-updateSshSettings"]
     delete?: never
     options?: never
@@ -7170,7 +6941,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["serverSecurity-removeAuthorizedKey"]
     delete?: never
     options?: never
@@ -7185,7 +6955,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["serverSecurity-pendingUpdates"]
     put?: never
     post?: never
@@ -7204,7 +6973,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["serverSecurity-disconnectSession"]
     delete?: never
     options?: never
@@ -7219,7 +6987,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["serverSecurity-activity"]
     put?: never
     post?: never
@@ -7236,7 +7003,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getWebServerSettings"]
     put?: never
     post?: never
@@ -7255,7 +7021,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-reloadServer"]
     delete?: never
     options?: never
@@ -7272,7 +7037,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-cleanAllDeploymentQueue"]
     delete?: never
     options?: never
@@ -7289,7 +7053,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-reloadTraefik"]
     delete?: never
     options?: never
@@ -7304,7 +7067,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-certificateConflicts"]
     put?: never
     post?: never
@@ -7323,7 +7085,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-fixCertificateConflicts"]
     delete?: never
     options?: never
@@ -7340,7 +7101,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-toggleDashboard"]
     delete?: never
     options?: never
@@ -7357,7 +7117,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-cleanUnusedImages"]
     delete?: never
     options?: never
@@ -7374,7 +7133,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-cleanUnusedVolumes"]
     delete?: never
     options?: never
@@ -7391,7 +7149,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-cleanStoppedContainers"]
     delete?: never
     options?: never
@@ -7408,7 +7165,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-cleanDockerBuilder"]
     delete?: never
     options?: never
@@ -7425,7 +7181,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-cleanDockerPrune"]
     delete?: never
     options?: never
@@ -7442,25 +7197,7 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-cleanAll"]
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  "/settings.cleanMonitoring": {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** @description null */
-    post: operations["settings-cleanMonitoring"]
     delete?: never
     options?: never
     head?: never
@@ -7474,7 +7211,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getDockerDiskUsage"]
     put?: never
     post?: never
@@ -7493,7 +7229,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-saveSSHPrivateKey"]
     delete?: never
     options?: never
@@ -7510,7 +7245,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-assignDomainServer"]
     delete?: never
     options?: never
@@ -7527,7 +7261,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-cleanSSHPrivateKey"]
     delete?: never
     options?: never
@@ -7544,7 +7277,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateDockerCleanup"]
     delete?: never
     options?: never
@@ -7561,8 +7293,23 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateRemoteServersOnly"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/settings.updateS3EnvAuth": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["settings-updateS3EnvAuth"]
     delete?: never
     options?: never
     head?: never
@@ -7578,7 +7325,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateBuildsConcurrency"]
     delete?: never
     options?: never
@@ -7595,7 +7341,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateEnforceSSO"]
     delete?: never
     options?: never
@@ -7610,7 +7355,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-readTraefikConfig"]
     put?: never
     post?: never
@@ -7629,7 +7373,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateTraefikConfig"]
     delete?: never
     options?: never
@@ -7644,7 +7387,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-readWebServerTraefikConfig"]
     put?: never
     post?: never
@@ -7663,7 +7405,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateWebServerTraefikConfig"]
     delete?: never
     options?: never
@@ -7678,7 +7419,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-readMiddlewareTraefikConfig"]
     put?: never
     post?: never
@@ -7697,7 +7437,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateMiddlewareTraefikConfig"]
     delete?: never
     options?: never
@@ -7714,7 +7453,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-getUpdateData"]
     delete?: never
     options?: never
@@ -7731,7 +7469,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateServer"]
     delete?: never
     options?: never
@@ -7746,7 +7483,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getDokployVersion"]
     put?: never
     post?: never
@@ -7763,7 +7499,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getReleaseTag"]
     put?: never
     post?: never
@@ -7780,7 +7515,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-readDirectories"]
     put?: never
     post?: never
@@ -7799,7 +7533,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateTraefikFile"]
     delete?: never
     options?: never
@@ -7814,7 +7547,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-readTraefikFile"]
     put?: never
     post?: never
@@ -7831,7 +7563,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getIp"]
     put?: never
     post?: never
@@ -7850,7 +7581,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateServerIp"]
     delete?: never
     options?: never
@@ -7865,7 +7595,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getOpenApiDocument"]
     put?: never
     post?: never
@@ -7882,7 +7611,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-readTraefikEnv"]
     put?: never
     post?: never
@@ -7901,7 +7629,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-writeTraefikEnv"]
     delete?: never
     options?: never
@@ -7916,7 +7643,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getPanelPortStatus"]
     put?: never
     post?: never
@@ -7935,7 +7661,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-togglePanelPort"]
     delete?: never
     options?: never
@@ -7950,7 +7675,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-haveTraefikDashboardPortEnabled"]
     put?: never
     post?: never
@@ -7967,7 +7691,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-haveActivateRequests"]
     put?: never
     post?: never
@@ -7986,7 +7709,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-toggleRequests"]
     delete?: never
     options?: never
@@ -8001,7 +7723,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-isCloud"]
     put?: never
     post?: never
@@ -8018,7 +7739,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-isAdminPresent"]
     put?: never
     post?: never
@@ -8035,7 +7755,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getPostHogConfig"]
     put?: never
     post?: never
@@ -8052,7 +7771,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-isUserSubscribed"]
     put?: never
     post?: never
@@ -8069,7 +7787,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-health"]
     put?: never
     post?: never
@@ -8086,7 +7803,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-checkInfrastructureHealth"]
     put?: never
     post?: never
@@ -8105,7 +7821,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-setupGPU"]
     delete?: never
     options?: never
@@ -8120,7 +7835,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-checkGPUStatus"]
     put?: never
     post?: never
@@ -8139,7 +7853,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateTraefikPorts"]
     delete?: never
     options?: never
@@ -8154,7 +7867,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getTraefikPorts"]
     put?: never
     post?: never
@@ -8171,7 +7883,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getTraefikOverview"]
     put?: never
     post?: never
@@ -8190,7 +7901,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateTraefik"]
     delete?: never
     options?: never
@@ -8207,7 +7917,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["settings-updateLogCleanup"]
     delete?: never
     options?: never
@@ -8222,7 +7931,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getLogCleanupStatus"]
     put?: never
     post?: never
@@ -8239,7 +7947,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["settings-getDokployCloudIps"]
     put?: never
     post?: never
@@ -8258,7 +7965,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sshKey-create"]
     delete?: never
     options?: never
@@ -8275,7 +7981,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sshKey-remove"]
     delete?: never
     options?: never
@@ -8290,7 +7995,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sshKey-one"]
     put?: never
     post?: never
@@ -8307,7 +8011,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sshKey-all"]
     put?: never
     post?: never
@@ -8324,7 +8027,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sshKey-allForApps"]
     put?: never
     post?: never
@@ -8343,7 +8045,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sshKey-generate"]
     delete?: never
     options?: never
@@ -8360,7 +8061,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sshKey-update"]
     delete?: never
     options?: never
@@ -8375,7 +8075,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["stripe-getCurrentPlan"]
     put?: never
     post?: never
@@ -8392,7 +8091,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["stripe-getBillingStatus"]
     put?: never
     post?: never
@@ -8409,7 +8107,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["stripe-getProducts"]
     put?: never
     post?: never
@@ -8428,7 +8125,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["stripe-createCheckoutSession"]
     delete?: never
     options?: never
@@ -8445,7 +8141,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["stripe-createCustomerPortalSession"]
     delete?: never
     options?: never
@@ -8462,7 +8157,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["stripe-upgradeSubscription"]
     delete?: never
     options?: never
@@ -8477,7 +8171,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["stripe-canCreateMoreServers"]
     put?: never
     post?: never
@@ -8496,7 +8189,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["stripe-updateInvoiceNotifications"]
     delete?: never
     options?: never
@@ -8511,7 +8203,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["stripe-getInvoices"]
     put?: never
     post?: never
@@ -8528,7 +8219,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["swarm-getNodes"]
     put?: never
     post?: never
@@ -8545,7 +8235,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["swarm-getNodeInfo"]
     put?: never
     post?: never
@@ -8562,7 +8251,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["swarm-getNodeApps"]
     put?: never
     post?: never
@@ -8579,7 +8267,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["swarm-getContainerStats"]
     put?: never
     post?: never
@@ -8596,7 +8283,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-all"]
     put?: never
     post?: never
@@ -8613,7 +8299,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-one"]
     put?: never
     post?: never
@@ -8630,7 +8315,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-session"]
     put?: never
     post?: never
@@ -8647,7 +8331,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-get"]
     put?: never
     post?: never
@@ -8664,7 +8347,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-signInRequirementStatus"]
     put?: never
     post?: never
@@ -8681,7 +8363,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-signInRequirementOrgs"]
     put?: never
     post?: never
@@ -8698,7 +8379,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-getPermissions"]
     put?: never
     post?: never
@@ -8715,7 +8395,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-listPasskeys"]
     put?: never
     post?: never
@@ -8732,7 +8411,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-haveRootAccess"]
     put?: never
     post?: never
@@ -8749,7 +8427,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-getBackups"]
     put?: never
     post?: never
@@ -8766,7 +8443,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-getServerMetrics"]
     put?: never
     post?: never
@@ -8785,7 +8461,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-update"]
     delete?: never
     options?: never
@@ -8800,7 +8475,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-listSessions"]
     put?: never
     post?: never
@@ -8819,7 +8493,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-revokeSession"]
     delete?: never
     options?: never
@@ -8834,7 +8507,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-getUserByToken"]
     put?: never
     post?: never
@@ -8844,15 +8516,14 @@ export type paths = {
     patch?: never
     trace?: never
   }
-  "/user.getMetricsToken": {
+  "/user.getMonitoringStatus": {
     parameters: {
       query?: never
       header?: never
       path?: never
       cookie?: never
     }
-    /** @description null */
-    get: operations["user-getMetricsToken"]
+    get: operations["user-getMonitoringStatus"]
     put?: never
     post?: never
     delete?: never
@@ -8870,7 +8541,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-remove"]
     delete?: never
     options?: never
@@ -8885,7 +8555,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-hasPassword"]
     put?: never
     post?: never
@@ -8904,7 +8573,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-requestAccountDeletionCode"]
     delete?: never
     options?: never
@@ -8921,7 +8589,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-deleteAccount"]
     delete?: never
     options?: never
@@ -8938,7 +8605,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-deleteAccountByEmail"]
     delete?: never
     options?: never
@@ -8955,7 +8621,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-assignPermissions"]
     delete?: never
     options?: never
@@ -8970,25 +8635,7 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-getInvitations"]
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  "/user.getContainerMetrics": {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description null */
-    get: operations["user-getContainerMetrics"]
     put?: never
     post?: never
     delete?: never
@@ -9006,7 +8653,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-generateToken"]
     delete?: never
     options?: never
@@ -9023,7 +8669,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-deleteApiKey"]
     delete?: never
     options?: never
@@ -9040,7 +8685,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-createApiKey"]
     delete?: never
     options?: never
@@ -9055,7 +8699,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-checkUserOrganizations"]
     put?: never
     post?: never
@@ -9074,7 +8717,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-createUserWithCredentials"]
     delete?: never
     options?: never
@@ -9091,7 +8733,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-sendInvitation"]
     delete?: never
     options?: never
@@ -9106,7 +8747,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["user-getBookmarkedTemplates"]
     put?: never
     post?: never
@@ -9125,7 +8765,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["user-toggleTemplateBookmark"]
     delete?: never
     options?: never
@@ -9142,7 +8781,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["vaultProvider-create"]
     delete?: never
     options?: never
@@ -9159,7 +8797,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["vaultProvider-update"]
     delete?: never
     options?: never
@@ -9176,7 +8813,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["vaultProvider-remove"]
     delete?: never
     options?: never
@@ -9191,7 +8827,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["vaultProvider-all"]
     put?: never
     post?: never
@@ -9208,7 +8843,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["vaultProvider-one"]
     put?: never
     post?: never
@@ -9227,7 +8861,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["vaultProvider-testConnection"]
     delete?: never
     options?: never
@@ -9242,7 +8875,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["vaultProvider-listSecretNames"]
     put?: never
     post?: never
@@ -9259,7 +8891,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["ai-one"]
     put?: never
     post?: never
@@ -9276,7 +8907,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["ai-getModels"]
     put?: never
     post?: never
@@ -9295,7 +8925,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ai-create"]
     delete?: never
     options?: never
@@ -9312,7 +8941,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ai-update"]
     delete?: never
     options?: never
@@ -9327,7 +8955,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["ai-getAll"]
     put?: never
     post?: never
@@ -9346,7 +8973,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ai-delete"]
     delete?: never
     options?: never
@@ -9361,7 +8987,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["ai-getCustomProviders"]
     put?: never
     post?: never
@@ -9380,7 +9005,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ai-saveCustomProviders"]
     delete?: never
     options?: never
@@ -9395,7 +9019,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["ai-getEnabledProviders"]
     put?: never
     post?: never
@@ -9414,7 +9037,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ai-analyzeLogs"]
     delete?: never
     options?: never
@@ -9431,7 +9053,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ai-testConnection"]
     delete?: never
     options?: never
@@ -9448,7 +9069,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ai-suggest"]
     delete?: never
     options?: never
@@ -9465,7 +9085,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ai-deploy"]
     delete?: never
     options?: never
@@ -9482,7 +9101,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["organization-create"]
     delete?: never
     options?: never
@@ -9497,7 +9115,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["organization-all"]
     put?: never
     post?: never
@@ -9514,7 +9131,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["organization-one"]
     put?: never
     post?: never
@@ -9533,7 +9149,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["organization-update"]
     delete?: never
     options?: never
@@ -9550,7 +9165,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["organization-updateSensitiveActionVerification"]
     delete?: never
     options?: never
@@ -9567,7 +9181,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["organization-updateSignInRequirement"]
     delete?: never
     options?: never
@@ -9582,7 +9195,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["organization-signInCompliance"]
     put?: never
     post?: never
@@ -9601,7 +9213,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["organization-delete"]
     delete?: never
     options?: never
@@ -9618,7 +9229,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["organization-inviteMember"]
     delete?: never
     options?: never
@@ -9633,7 +9243,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["organization-allInvitations"]
     put?: never
     post?: never
@@ -9652,7 +9261,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["organization-removeInvitation"]
     delete?: never
     options?: never
@@ -9669,7 +9277,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["organization-updateMemberRole"]
     delete?: never
     options?: never
@@ -9686,7 +9293,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["organization-setDefault"]
     delete?: never
     options?: never
@@ -9701,7 +9307,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["organization-active"]
     put?: never
     post?: never
@@ -9718,7 +9323,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["ownershipTransfer-status"]
     put?: never
     post?: never
@@ -9735,7 +9339,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["ownershipTransfer-recipients"]
     put?: never
     post?: never
@@ -9754,7 +9357,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ownershipTransfer-create"]
     delete?: never
     options?: never
@@ -9771,7 +9373,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ownershipTransfer-cancel"]
     delete?: never
     options?: never
@@ -9786,7 +9387,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["ownershipTransfer-incoming"]
     put?: never
     post?: never
@@ -9805,7 +9405,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ownershipTransfer-accept"]
     delete?: never
     options?: never
@@ -9822,7 +9421,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["ownershipTransfer-decline"]
     delete?: never
     options?: never
@@ -9837,7 +9435,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sensitiveAction-methods"]
     put?: never
     post?: never
@@ -9856,7 +9453,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sensitiveAction-verifyPassword"]
     delete?: never
     options?: never
@@ -9873,7 +9469,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sensitiveAction-ensureVerified"]
     delete?: never
     options?: never
@@ -9890,7 +9485,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["licenseKey-activate"]
     delete?: never
     options?: never
@@ -9907,7 +9501,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["licenseKey-validate"]
     delete?: never
     options?: never
@@ -9924,7 +9517,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["licenseKey-deactivate"]
     delete?: never
     options?: never
@@ -9939,7 +9531,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["licenseKey-getEnterpriseSettings"]
     put?: never
     post?: never
@@ -9956,7 +9547,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["licenseKey-haveValidLicenseKey"]
     put?: never
     post?: never
@@ -9975,7 +9565,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["licenseKey-updateEnterpriseSettings"]
     delete?: never
     options?: never
@@ -9990,7 +9579,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sso-showSignInWithSSO"]
     put?: never
     post?: never
@@ -10007,7 +9595,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sso-enforceSSO"]
     put?: never
     post?: never
@@ -10024,7 +9611,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sso-listProviders"]
     put?: never
     post?: never
@@ -10041,7 +9627,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sso-getTrustedOrigins"]
     put?: never
     post?: never
@@ -10058,7 +9643,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sso-one"]
     put?: never
     post?: never
@@ -10077,7 +9661,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sso-update"]
     delete?: never
     options?: never
@@ -10094,7 +9677,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sso-deleteProvider"]
     delete?: never
     options?: never
@@ -10111,7 +9693,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sso-register"]
     delete?: never
     options?: never
@@ -10128,7 +9709,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sso-addTrustedOrigin"]
     delete?: never
     options?: never
@@ -10145,7 +9725,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sso-removeTrustedOrigin"]
     delete?: never
     options?: never
@@ -10162,7 +9741,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sso-updateTrustedOrigin"]
     delete?: never
     options?: never
@@ -10177,7 +9755,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["scim-listProviders"]
     put?: never
     post?: never
@@ -10196,7 +9773,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["scim-generateToken"]
     delete?: never
     options?: never
@@ -10213,7 +9789,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["scim-deleteProvider"]
     delete?: never
     options?: never
@@ -10228,7 +9803,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["forwardAuth-getAuthDomain"]
     put?: never
     post?: never
@@ -10247,7 +9821,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["forwardAuth-setAuthDomain"]
     delete?: never
     options?: never
@@ -10264,7 +9837,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["forwardAuth-removeAuthDomain"]
     delete?: never
     options?: never
@@ -10279,7 +9851,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["forwardAuth-listProviders"]
     put?: never
     post?: never
@@ -10296,7 +9867,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["forwardAuth-serverStatus"]
     put?: never
     post?: never
@@ -10315,7 +9885,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["forwardAuth-deployOnServer"]
     delete?: never
     options?: never
@@ -10332,7 +9901,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["forwardAuth-removeOnServer"]
     delete?: never
     options?: never
@@ -10347,7 +9915,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["forwardAuth-status"]
     put?: never
     post?: never
@@ -10366,7 +9933,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["forwardAuth-enable"]
     delete?: never
     options?: never
@@ -10383,7 +9949,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["forwardAuth-disable"]
     delete?: never
     options?: never
@@ -10400,7 +9965,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["forwardAuth-setPreviewEnabled"]
     delete?: never
     options?: never
@@ -10417,7 +9981,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["forwardAuth-setAllowlist"]
     delete?: never
     options?: never
@@ -10432,7 +9995,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["whitelabeling-get"]
     put?: never
     post?: never
@@ -10451,7 +10013,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["whitelabeling-update"]
     delete?: never
     options?: never
@@ -10468,7 +10029,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["whitelabeling-reset"]
     delete?: never
     options?: never
@@ -10483,7 +10043,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["whitelabeling-getPublic"]
     put?: never
     post?: never
@@ -10500,7 +10059,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["customRole-all"]
     put?: never
     post?: never
@@ -10519,7 +10077,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["customRole-create"]
     delete?: never
     options?: never
@@ -10536,7 +10093,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["customRole-update"]
     delete?: never
     options?: never
@@ -10553,7 +10109,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["customRole-remove"]
     delete?: never
     options?: never
@@ -10568,7 +10123,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["customRole-membersByRole"]
     put?: never
     post?: never
@@ -10585,7 +10139,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["customRole-getStatements"]
     put?: never
     post?: never
@@ -10602,7 +10155,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["auditLog-all"]
     put?: never
     post?: never
@@ -10619,7 +10171,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["auditLog-export"]
     put?: never
     post?: never
@@ -10638,7 +10189,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["schedule-create"]
     delete?: never
     options?: never
@@ -10655,7 +10205,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["schedule-update"]
     delete?: never
     options?: never
@@ -10672,7 +10221,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["schedule-delete"]
     delete?: never
     options?: never
@@ -10687,7 +10235,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["schedule-list"]
     put?: never
     post?: never
@@ -10704,7 +10251,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["schedule-one"]
     put?: never
     post?: never
@@ -10723,7 +10269,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["schedule-runManually"]
     delete?: never
     options?: never
@@ -10740,7 +10285,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["rollback-delete"]
     delete?: never
     options?: never
@@ -10757,7 +10301,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["rollback-rollback"]
     delete?: never
     options?: never
@@ -10772,7 +10315,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["volumeBackups-list"]
     put?: never
     post?: never
@@ -10791,7 +10333,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["volumeBackups-create"]
     delete?: never
     options?: never
@@ -10806,7 +10347,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["volumeBackups-one"]
     put?: never
     post?: never
@@ -10825,7 +10365,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["volumeBackups-delete"]
     delete?: never
     options?: never
@@ -10842,7 +10381,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["volumeBackups-update"]
     delete?: never
     options?: never
@@ -10859,7 +10397,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["volumeBackups-runManually"]
     delete?: never
     options?: never
@@ -10876,7 +10413,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["environment-create"]
     delete?: never
     options?: never
@@ -10891,7 +10427,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["environment-one"]
     put?: never
     post?: never
@@ -10908,7 +10443,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["environment-byProjectId"]
     put?: never
     post?: never
@@ -10927,7 +10461,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["environment-remove"]
     delete?: never
     options?: never
@@ -10944,7 +10477,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["environment-update"]
     delete?: never
     options?: never
@@ -10961,7 +10493,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["environment-duplicate"]
     delete?: never
     options?: never
@@ -10976,7 +10507,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["environment-search"]
     put?: never
     post?: never
@@ -10995,7 +10525,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["tag-create"]
     delete?: never
     options?: never
@@ -11010,7 +10539,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["tag-all"]
     put?: never
     post?: never
@@ -11027,7 +10555,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["tag-one"]
     put?: never
     post?: never
@@ -11046,7 +10573,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["tag-update"]
     delete?: never
     options?: never
@@ -11063,7 +10589,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["tag-remove"]
     delete?: never
     options?: never
@@ -11080,7 +10605,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["tag-assignToProject"]
     delete?: never
     options?: never
@@ -11097,7 +10621,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["tag-removeFromProject"]
     delete?: never
     options?: never
@@ -11114,7 +10637,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["tag-bulkAssign"]
     delete?: never
     options?: never
@@ -11131,7 +10653,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["patch-create"]
     delete?: never
     options?: never
@@ -11146,7 +10667,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["patch-one"]
     put?: never
     post?: never
@@ -11163,7 +10683,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["patch-byEntityId"]
     put?: never
     post?: never
@@ -11182,7 +10701,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["patch-update"]
     delete?: never
     options?: never
@@ -11199,7 +10717,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["patch-delete"]
     delete?: never
     options?: never
@@ -11216,7 +10733,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["patch-toggleEnabled"]
     delete?: never
     options?: never
@@ -11233,7 +10749,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["patch-ensureRepo"]
     delete?: never
     options?: never
@@ -11248,7 +10763,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["patch-readRepoDirectories"]
     put?: never
     post?: never
@@ -11265,7 +10779,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["patch-readRepoFile"]
     put?: never
     post?: never
@@ -11284,7 +10797,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["patch-saveFileAsPatch"]
     delete?: never
     options?: never
@@ -11301,7 +10813,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["patch-markFileForDeletion"]
     delete?: never
     options?: never
@@ -11318,7 +10829,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["patch-cleanPatchRepos"]
     delete?: never
     options?: never
@@ -11333,7 +10843,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["overview-services"]
     put?: never
     post?: never
@@ -11350,7 +10859,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["overview-backups"]
     put?: never
     post?: never
@@ -11367,7 +10875,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["overview-domains"]
     put?: never
     post?: never
@@ -11384,7 +10891,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sandbox-templates"]
     put?: never
     post?: never
@@ -11403,7 +10909,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sandbox-create"]
     delete?: never
     options?: never
@@ -11418,7 +10923,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sandbox-one"]
     put?: never
     post?: never
@@ -11435,7 +10939,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sandbox-list"]
     put?: never
     post?: never
@@ -11454,7 +10957,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sandbox-exec"]
     delete?: never
     options?: never
@@ -11471,7 +10973,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sandbox-writeFile"]
     delete?: never
     options?: never
@@ -11486,7 +10987,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sandbox-readFile"]
     put?: never
     post?: never
@@ -11503,7 +11003,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["sandbox-listFiles"]
     put?: never
     post?: never
@@ -11522,7 +11021,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sandbox-setTimeout"]
     delete?: never
     options?: never
@@ -11539,7 +11037,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sandbox-kill"]
     delete?: never
     options?: never
@@ -11556,7 +11053,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["sandbox-remove"]
     delete?: never
     options?: never
@@ -11573,7 +11069,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["projectExportImport-export"]
     delete?: never
     options?: never
@@ -11590,7 +11085,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["projectExportImport-importPreview"]
     delete?: never
     options?: never
@@ -11607,7 +11101,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["projectExportImport-import"]
     delete?: never
     options?: never
@@ -11622,7 +11115,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cloudServer-getPlans"]
     put?: never
     post?: never
@@ -11639,7 +11131,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cloudServer-getDataCenters"]
     put?: never
     post?: never
@@ -11656,7 +11147,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cloudServer-list"]
     put?: never
     post?: never
@@ -11673,7 +11163,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cloudServer-creditBalance"]
     put?: never
     post?: never
@@ -11690,7 +11179,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cloudServer-one"]
     put?: never
     post?: never
@@ -11709,7 +11197,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["cloudServer-purchase"]
     delete?: never
     options?: never
@@ -11726,7 +11213,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["cloudServer-delete"]
     delete?: never
     options?: never
@@ -11743,7 +11229,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["cloudServer-reconnect"]
     delete?: never
     options?: never
@@ -11758,7 +11243,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cloudServer-vmInfo"]
     put?: never
     post?: never
@@ -11777,7 +11261,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["cloudServer-powerAction"]
     delete?: never
     options?: never
@@ -11792,7 +11275,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cloudServer-powerActionStatus"]
     put?: never
     post?: never
@@ -11809,7 +11291,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cloudServer-upgradeOptions"]
     put?: never
     post?: never
@@ -11826,7 +11307,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cloudServer-upgradePreview"]
     put?: never
     post?: never
@@ -11845,7 +11325,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["cloudServer-upgrade"]
     delete?: never
     options?: never
@@ -11860,7 +11339,6 @@ export type paths = {
       path?: never
       cookie?: never
     }
-    /** @description null */
     get: operations["cloudServer-firewall"]
     put?: never
     post?: never
@@ -11879,7 +11357,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["cloudServer-updateFirewall"]
     delete?: never
     options?: never
@@ -11896,7 +11373,6 @@ export type paths = {
     }
     get?: never
     put?: never
-    /** @description null */
     post: operations["cloudServer-disableFirewall"]
     delete?: never
     options?: never
@@ -12064,29 +11540,19 @@ export interface operations {
       path?: never
       cookie?: never
     }
-    requestBody: {
+    requestBody?: {
       content: {
         "application/json": {
-          metricsConfig: {
-            server: {
-              refreshRate: number
-              port: number
-              token: string
-              /** Format: uri */
-              urlCallback: string
-              retentionDays: number
-              cronJob: string
-              thresholds: {
-                cpu: number
-                memory: number
-              }
-            }
-            containers: {
-              refreshRate: number
-              services: {
-                include?: string[]
-                exclude?: string[]
-              }
+          agentConfig?: {
+            /** Format: uri */
+            url: string
+            token: string
+            interval: number
+            headers: string
+            retentionDays: number
+            thresholds: {
+              cpu: number
+              memory: number
             }
           }
         }
@@ -12140,6 +11606,71 @@ export interface operations {
       }
     }
   }
+  "admin-getAgentSettings": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.NOT_FOUND"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
   "application-create": {
     parameters: {
       query?: never
@@ -12156,7 +11687,7 @@ export interface operations {
           environmentId: string
           serverId?: string | null
           /** @enum {string} */
-          sourceType?: "github" | "docker" | "git" | "gitlab" | "bitbucket" | "gitea" | "drop"
+          sourceType?: "github" | "docker" | "git" | "gitlab" | "bitbucket" | "gitea" | "azure-devops" | "drop"
         }
       }
     }
@@ -13072,6 +12603,74 @@ export interface operations {
       }
     }
   }
+  "application-saveAzureDevopsProvider": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": {
+          applicationId: string
+          azureDevopsBuildPath: string | null
+          azureDevopsProject: string | null
+          azureDevopsRepository: string | null
+          azureDevopsId: string | null
+          azureDevopsBranch: string
+          enableSubmodules?: boolean
+        }
+      }
+    }
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
   "application-saveDockerProvider": {
     parameters: {
       query?: never
@@ -13376,7 +12975,7 @@ export interface operations {
           icon?: (string | null) | null
           refreshToken?: string | null
           /** @enum {string} */
-          sourceType?: "github" | "docker" | "git" | "gitlab" | "bitbucket" | "gitea" | "drop"
+          sourceType?: "github" | "docker" | "git" | "gitlab" | "bitbucket" | "gitea" | "azure-devops" | "drop"
           cleanCache?: boolean | null
           repository?: string | null
           owner?: string | null
@@ -13399,6 +12998,10 @@ export interface operations {
           bitbucketOwner?: string | null
           bitbucketBranch?: string | null
           bitbucketBuildPath?: string | null
+          azureDevopsProject?: string | null
+          azureDevopsRepository?: string | null
+          azureDevopsBranch?: string | null
+          azureDevopsBuildPath?: string | null
           username?: string | null
           password?: string | null
           dockerImage?: string | null
@@ -13541,6 +13144,7 @@ export interface operations {
           gitlabId?: string | null
           giteaId?: string | null
           bitbucketId?: string | null
+          azureDevopsId?: string | null
           buildServerId?: string | null
           buildRegistryId?: string | null
           networkIds?: string[] | null
@@ -14352,74 +13956,6 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["error.FORBIDDEN"]
-        }
-      }
-      /** @description Internal server error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
-        }
-      }
-    }
-  }
-  "application-readAppMonitoring": {
-    parameters: {
-      query: {
-        appName: string
-        serviceId?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": Record<string, never>
-        }
-      }
-      /** @description Invalid input data */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.BAD_REQUEST"]
-        }
-      }
-      /** @description Authorization not provided */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.UNAUTHORIZED"]
-        }
-      }
-      /** @description Insufficient access */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.FORBIDDEN"]
-        }
-      }
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.NOT_FOUND"]
         }
       }
       /** @description Internal server error */
@@ -17306,7 +16842,7 @@ export interface operations {
           serverId?: string | null
           composeFile?: string
           /** @enum {string} */
-          sourceType?: "git" | "github" | "gitlab" | "bitbucket" | "gitea" | "raw"
+          sourceType?: "git" | "github" | "gitlab" | "bitbucket" | "gitea" | "azure-devops" | "raw"
         }
       }
     }
@@ -17443,7 +16979,7 @@ export interface operations {
           composeFile?: string
           refreshToken?: string | null
           /** @enum {string} */
-          sourceType?: "git" | "github" | "gitlab" | "bitbucket" | "gitea" | "raw"
+          sourceType?: "git" | "github" | "gitlab" | "bitbucket" | "gitea" | "azure-devops" | "raw"
           /** @enum {string} */
           composeType?: "docker-compose" | "stack"
           repository?: string | null
@@ -17462,6 +16998,9 @@ export interface operations {
           giteaRepository?: string | null
           giteaOwner?: string | null
           giteaBranch?: (string | null) | null
+          azureDevopsProject?: string | null
+          azureDevopsRepository?: string | null
+          azureDevopsBranch?: (string | null) | null
           customGitUrl?: string | null
           customGitBranch?: (string | null) | null
           customGitSSHKeyId?: string | null
@@ -17484,6 +17023,7 @@ export interface operations {
           gitlabId?: string | null
           bitbucketId?: string | null
           giteaId?: string | null
+          azureDevopsId?: string | null
           serviceNetworks?:
             | {
                 serviceName: string
@@ -19955,12 +19495,14 @@ export interface operations {
         "application/json": {
           name: string
           provider: string | null
-          accessKey: string
           bucket: string
           region: string
           endpoint: string
-          secretAccessKey: string
           additionalFlags: string[] | null
+          /** @default  */
+          accessKey?: string
+          /** @default  */
+          secretAccessKey?: string
           serverId?: string
           encryptionEnabled?: boolean
           encryptionKey?: string
@@ -20027,12 +19569,14 @@ export interface operations {
         "application/json": {
           name: string
           provider: string | null
-          accessKey: string
           bucket: string
           region: string
           endpoint: string
-          secretAccessKey: string
           additionalFlags: string[] | null
+          /** @default  */
+          accessKey?: string
+          /** @default  */
+          secretAccessKey?: string
           serverId?: string
           encryptionEnabled?: boolean
           encryptionKey?: string
@@ -20292,14 +19836,14 @@ export interface operations {
       content: {
         "application/json": {
           name: string
-          accessKey: string
           bucket: string
           region: string
           endpoint: string
-          secretAccessKey: string
           destinationId: string
           provider: string | null
           additionalFlags: string[] | null
+          accessKey?: string
+          secretAccessKey?: string
           serverId?: string
           encryptionEnabled?: boolean
           encryptionKey?: string
@@ -24594,6 +24138,470 @@ export interface operations {
       }
     }
   }
+  "azureDevops-create": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": {
+          name: string
+          /** Format: uri */
+          organizationUrl: string
+          personalAccessToken: string
+        }
+      }
+    }
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "azureDevops-one": {
+    parameters: {
+      query: {
+        azureDevopsId: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.NOT_FOUND"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "azureDevops-azureDevopsProviders": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.NOT_FOUND"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "azureDevops-getRepositories": {
+    parameters: {
+      query: {
+        azureDevopsId: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.NOT_FOUND"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "azureDevops-getBranches": {
+    parameters: {
+      query: {
+        azureDevopsId?: string
+        project: string
+        repository: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.NOT_FOUND"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "azureDevops-testConnection": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": {
+          azureDevopsId?: string
+          /** Format: uri */
+          organizationUrl: string
+          personalAccessToken?: string
+        }
+      }
+    }
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "azureDevops-update": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": {
+          azureDevopsId: string
+          name: string
+          /** Format: uri */
+          organizationUrl: string
+          personalAccessToken?: string
+        }
+      }
+    }
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
   "gitProvider-getAll": {
     parameters: {
       query?: never
@@ -24671,6 +24679,139 @@ export interface operations {
         "application/json": {
           gitProviderId: string
           sharedWithOrganization: boolean
+        }
+      }
+    }
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "gitProvider-repositoryExclusions": {
+    parameters: {
+      query: {
+        gitProviderId: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.NOT_FOUND"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "gitProvider-updateRepositoryExclusions": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": {
+          gitProviderId: string
+          excludedRepositories: {
+            id: string
+            name: string
+          }[]
         }
       }
     }
@@ -32758,79 +32899,6 @@ export interface operations {
       }
     }
   }
-  "notification-receiveNotification": {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        "application/json": {
-          /**
-           * @default Dokploy
-           * @enum {string}
-           */
-          ServerType?: "Dokploy" | "Remote"
-          /** @enum {string} */
-          Type: "Memory" | "CPU"
-          Value: number
-          Threshold: number
-          Message: string
-          Timestamp: string
-          Token: string
-        }
-      }
-    }
-    responses: {
-      /** @description Successful response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": Record<string, never>
-        }
-      }
-      /** @description Invalid input data */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.BAD_REQUEST"]
-        }
-      }
-      /** @description Authorization not provided */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.UNAUTHORIZED"]
-        }
-      }
-      /** @description Insufficient access */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.FORBIDDEN"]
-        }
-      }
-      /** @description Internal server error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
-        }
-      }
-    }
-  }
   "notification-createGotify": {
     parameters: {
       query?: never
@@ -40166,26 +40234,16 @@ export interface operations {
       content: {
         "application/json": {
           serverId: string
-          metricsConfig: {
-            server: {
-              refreshRate: number
-              port: number
-              token: string
-              /** Format: uri */
-              urlCallback: string
-              retentionDays: number
-              cronJob: string
-              thresholds: {
-                cpu: number
-                memory: number
-              }
-            }
-            containers: {
-              refreshRate: number
-              services: {
-                include?: string[]
-                exclude?: string[]
-              }
+          agentConfig?: {
+            /** Format: uri */
+            url: string
+            token: string
+            interval: number
+            headers: string
+            retentionDays: number
+            thresholds: {
+              cpu: number
+              memory: number
             }
           }
         }
@@ -40226,6 +40284,73 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "server-getAgentSettings": {
+    parameters: {
+      query: {
+        serverId: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.NOT_FOUND"]
         }
       }
       /** @description Internal server error */
@@ -40567,12 +40692,148 @@ export interface operations {
       }
     }
   }
-  "server-getServerMetrics": {
+  "server-getAgentMetrics": {
     parameters: {
       query: {
-        url: string
-        token: string
-        dataPoints: string
+        serverId?: string
+        range: "1h" | "12h" | "24h" | "7d" | "30d"
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.NOT_FOUND"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "server-getAgentLatestContainers": {
+    parameters: {
+      query?: {
+        serverId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.NOT_FOUND"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "server-getAgentContainerMetrics": {
+    parameters: {
+      query: {
+        serverId?: string
+        serviceId?: string
+        appName: string
+        range: "1h" | "12h" | "24h" | "7d" | "30d"
       }
       header?: never
       path?: never
@@ -42224,62 +42485,6 @@ export interface operations {
       }
     }
   }
-  "settings-cleanMonitoring": {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": Record<string, never>
-        }
-      }
-      /** @description Invalid input data */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.BAD_REQUEST"]
-        }
-      }
-      /** @description Authorization not provided */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.UNAUTHORIZED"]
-        }
-      }
-      /** @description Insufficient access */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.FORBIDDEN"]
-        }
-      }
-      /** @description Internal server error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
-        }
-      }
-    }
-  }
   "settings-getDockerDiskUsage": {
     parameters: {
       query?: never
@@ -42603,6 +42808,68 @@ export interface operations {
       content: {
         "application/json": {
           remoteServersOnly: boolean
+        }
+      }
+    }
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": Record<string, never>
+        }
+      }
+      /** @description Invalid input data */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.BAD_REQUEST"]
+        }
+      }
+      /** @description Authorization not provided */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.UNAUTHORIZED"]
+        }
+      }
+      /** @description Insufficient access */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.FORBIDDEN"]
+        }
+      }
+      /** @description Internal server error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
+        }
+      }
+    }
+  }
+  "settings-updateS3EnvAuth": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": {
+          enabled: boolean
         }
       }
     }
@@ -47496,7 +47763,7 @@ export interface operations {
       }
     }
   }
-  "user-getMetricsToken": {
+  "user-getMonitoringStatus": {
     parameters: {
       query?: never
       header?: never
@@ -47956,76 +48223,6 @@ export interface operations {
   "user-getInvitations": {
     parameters: {
       query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": Record<string, never>
-        }
-      }
-      /** @description Invalid input data */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.BAD_REQUEST"]
-        }
-      }
-      /** @description Authorization not provided */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.UNAUTHORIZED"]
-        }
-      }
-      /** @description Insufficient access */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.FORBIDDEN"]
-        }
-      }
-      /** @description Not found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.NOT_FOUND"]
-        }
-      }
-      /** @description Internal server error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          "application/json": components["schemas"]["error.INTERNAL_SERVER_ERROR"]
-        }
-      }
-    }
-  }
-  "user-getContainerMetrics": {
-    parameters: {
-      query: {
-        url: string
-        token: string
-        appName: string
-        dataPoints: string
-      }
       header?: never
       path?: never
       cookie?: never

@@ -9,6 +9,8 @@ import { formatApiError, ValidationError } from "../client/errors"
 import type { RequestBody } from "../generated"
 import type { DokployApplication } from "../types"
 import { formatApplication, formatApplicationList } from "../utils/formatters"
+import type { MetricRange, ServiceMetrics } from "../utils/metrics"
+import { DEFAULT_RANGE, formatServiceMetrics, METRIC_RANGES } from "../utils/metrics"
 import type { GitSource, GitSourceArgs } from "./git-source"
 import {
   describeSource,
@@ -20,6 +22,7 @@ import {
 } from "./git-source"
 import type { LogDriver, ResourceLimits } from "./tool-utils"
 import {
+  capText,
   formatEnvMutation,
   jsonSection,
   listEnvKeys,
@@ -156,6 +159,7 @@ type ApplicationArgs = GitSourceArgs & {
   railpackVersion?: string
   isStaticSpa?: boolean
   traefikConfig?: string
+  range?: MetricRange
   tail?: number
   since?: string
   search?: string
@@ -355,9 +359,19 @@ export function buildApplicationProgram(
             .map((config) => `# Traefik Config\n\n\`\`\`yaml\n${config}\n\`\`\``),
     )
     .case("readMonitoring", () =>
-      client
-        .get<unknown>("application.readAppMonitoring", { appName: args.appName! })
-        .map((data) => `# Monitoring: ${args.appName}\n\n\`\`\`json\n${JSON.stringify(data, null, 2)}\n\`\`\``),
+      withArgs(args, ["applicationId"], () => {
+        const range = args.range ?? DEFAULT_RANGE
+        const read = (appName: string): IO<never, ApiError, string> =>
+          client
+            .get<ServiceMetrics>("server.getAgentContainerMetrics", { serviceId: args.applicationId!, appName, range })
+            .map((metrics) => capText(formatServiceMetrics(metrics, appName, range)))
+        // Dokploy finds the server from the id, but still filters the containers by name.
+        return args.appName
+          ? read(args.appName)
+          : client
+              .get<DokployApplication>("application.one", { applicationId: args.applicationId! })
+              .flatMap((app) => read(app.appName))
+      }),
     )
     .case("readLogs", () => {
       const params: Record<string, string> = { applicationId: args.applicationId! }
@@ -503,7 +517,7 @@ export function registerApplicationTools(server: ToolServer) {
   server.addTool({
     name: "dokploy_application",
     description:
-      "Manage applications. create: name+environmentId. get: applicationId (returns metadata + masked env summary — never values). update: applicationId+fields (supports sourceType, repository, owner, branch, customGitUrl, customGitBranch, githubId, dockerImage, networkIds, detachDokployNetwork, memoryLimit, cpuLimit, shmSize, logDriverSwarm, etc.). move: applicationId+targetEnvironmentId. deploy: applicationId, redeploy? (note: first deploy on new services may fail — retry immediately). start/stop/delete/markRunning/refreshToken/cleanQueues/killBuild/cancelDeployment: applicationId. reload: applicationId+appName. saveEnvironment: applicationId, env? (KEY=VALUE pairs, full replace; omit to keep the stored env). setEnvVars: applicationId + set? (KEY=VALUE pairs to upsert) + unset? (KEY names to remove) — read-modify-write inside the server; result is a masked confirmation with changed key names only. saveEnvironment and setEnvVars keep the stored buildArgs, buildSecrets and createEnvFile unless you pass them. getEnvKeys: applicationId — returns just the KEY names (no values). getEnvValuesUnsafe: applicationId — UNSAFE escape hatch that returns full KEY=VALUE pairs (use only when you need actual values; output goes to the tool transcript and any retained logs). saveBuildType: applicationId + any of buildType, dockerfile, dockerContextPath, dockerBuildStage, publishDirectory, herokuVersion, railpackVersion, isStaticSpa; the rest keep their stored values. traefikConfig: applicationId, traefikConfig? (omit to read). readMonitoring: appName. readLogs: applicationId, tail? (default 100), since? ('all' or duration like '1h'), search? (substring filter). search: any of q|name|appName|description|repository|owner|dockerImage|projectId|environmentId + limit/offset. deployNginxQuickstart: environmentId, serverId? — creates and deploys a \"Hello World\" nginx demo app on a generated traefik.me domain (Dokploy's onboarding smoke test). High availability (Swarm, v0.31.12+): highAvailabilityStatus (applicationId, workersOnly? — what is enabled, and which checks block enabling it), highAvailabilityReplicas (applicationId — where each replica runs), setHighAvailability (applicationId+enabled, workersOnly? defaults to false on every call), rebalanceHighAvailability (applicationId). setSource: applicationId+sourceType, then for github|gitlab|bitbucket|gitea owner+repository+branch+providerId (gitlab also gitlabProjectId+gitlabPathNamespace; find all of these with dokploy_git_provider), for git customGitUrl+branch (customGitSSHKeyId? for a private repo), for docker dockerImage (registryUsername?/registryPassword?/registryUrl? for a private image; leaving them out clears a stored login); buildPath?, watchPaths?, enableSubmodules?, triggerType? (github). Takes effect on the next deploy. disconnectSource: applicationId — clears every git provider field and leaves sourceType github with no repository, so run setSource before the next deploy; refused for a Docker image or uploaded source. clearDeployments: applicationId — deletes every deployment log file of the application, the latest one too; the deployment records stay. Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
+      "Manage applications. create: name+environmentId. get: applicationId (returns metadata + masked env summary — never values). update: applicationId+fields (supports sourceType, repository, owner, branch, customGitUrl, customGitBranch, githubId, dockerImage, networkIds, detachDokployNetwork, memoryLimit, cpuLimit, shmSize, logDriverSwarm, etc.). move: applicationId+targetEnvironmentId. deploy: applicationId, redeploy? (note: first deploy on new services may fail — retry immediately). start/stop/delete/markRunning/refreshToken/cleanQueues/killBuild/cancelDeployment: applicationId. reload: applicationId+appName. saveEnvironment: applicationId, env? (KEY=VALUE pairs, full replace; omit to keep the stored env). setEnvVars: applicationId + set? (KEY=VALUE pairs to upsert) + unset? (KEY names to remove) — read-modify-write inside the server; result is a masked confirmation with changed key names only. saveEnvironment and setEnvVars keep the stored buildArgs, buildSecrets and createEnvFile unless you pass them. getEnvKeys: applicationId — returns just the KEY names (no values). getEnvValuesUnsafe: applicationId — UNSAFE escape hatch that returns full KEY=VALUE pairs (use only when you need actual values; output goes to the tool transcript and any retained logs). saveBuildType: applicationId + any of buildType, dockerfile, dockerContextPath, dockerBuildStage, publishDirectory, herokuVersion, railpackVersion, isStaticSpa; the rest keep their stored values. traefikConfig: applicationId, traefikConfig? (omit to read). readMonitoring: applicationId, range? (1h|12h|24h|7d|30d, default 1h) — CPU, memory, network and disk over time (needs Dokploy v0.31.13+ and its monitoring agent, set up in Dokploy's UI). readLogs: applicationId, tail? (default 100), since? ('all' or duration like '1h'), search? (substring filter). search: any of q|name|appName|description|repository|owner|dockerImage|projectId|environmentId + limit/offset. deployNginxQuickstart: environmentId, serverId? — creates and deploys a \"Hello World\" nginx demo app on a generated traefik.me domain (Dokploy's onboarding smoke test). High availability (Swarm, v0.31.12+): highAvailabilityStatus (applicationId, workersOnly? — what is enabled, and which checks block enabling it), highAvailabilityReplicas (applicationId — where each replica runs), setHighAvailability (applicationId+enabled, workersOnly? defaults to false on every call), rebalanceHighAvailability (applicationId). setSource: applicationId+sourceType, then for github|gitlab|bitbucket|gitea|azure-devops owner+repository+branch+providerId (on azure-devops owner is the project; gitlab also gitlabProjectId+gitlabPathNamespace; find all of these with dokploy_git_provider), for git customGitUrl+branch (customGitSSHKeyId? for a private repo), for docker dockerImage (registryUsername?/registryPassword?/registryUrl? for a private image; leaving them out clears a stored login); buildPath?, watchPaths?, enableSubmodules?, triggerType? (github). Takes effect on the next deploy. disconnectSource: applicationId — clears every git provider field and leaves sourceType github with no repository, so run setSource before the next deploy; refused for a Docker image or uploaded source. clearDeployments: applicationId — deletes every deployment log file of the application, the latest one too; the deployment records stay. Note: the API's search index is narrower than the project tree — it can return fewer results than dokploy_project/dokploy_overview list, so use it to find a known service, not to inventory.",
     parameters: z.object({
       action: z.enum(ACTIONS),
       applicationId: z.string().optional(),
@@ -526,11 +540,12 @@ export function registerApplicationTools(server: ToolServer) {
       replicas: z.number().optional(),
       autoDeploy: z.boolean().optional(),
       appName: z.string().optional(),
+      range: z.enum(METRIC_RANGES).optional().describe("readMonitoring: how far back (default 1h)"),
       sourceType: z
         .enum([...GIT_SOURCES, "docker"])
         .optional()
         .describe(
-          "setSource: github | gitlab | bitbucket | gitea | git | docker. update also takes it, but setSource maps the provider's fields for you.",
+          "setSource: github | gitlab | bitbucket | gitea | azure-devops | git | docker. update also takes it, but setSource maps the provider's fields for you.",
         ),
       repository: z.string().optional().describe("Repository name"),
       owner: z.string().optional().describe("Repository owner: user, org, group or workspace"),

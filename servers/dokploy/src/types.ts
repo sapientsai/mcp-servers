@@ -78,6 +78,9 @@ export type DokployApplication = {
   giteaOwner?: string | null
   giteaRepository?: string | null
   giteaBranch?: string | null
+  azureDevopsProject?: string | null
+  azureDevopsRepository?: string | null
+  azureDevopsBranch?: string | null
   rollbackActive?: boolean | null
   ports?: ReadonlyArray<DokployPort>
   security?: ReadonlyArray<Pick<DokploySecurity, "securityId" | "username">>
