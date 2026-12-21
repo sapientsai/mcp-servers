@@ -169,6 +169,19 @@ describe("dokploy_server", () => {
     expect(out).toContain("| web.1.x | nginx | running (healthy) | 6.2% | 4.0 GB / 8.0 GB |")
   })
 
+  it("containerMetrics leaves out an unknown memory limit", async () => {
+    const container = { ...usage, name: "web", image: "nginx", state: "running", memLimit: 0 }
+    getMock.mockReturnValueOnce(IO.succeed({ timestamp: Date.UTC(2026, 11, 19, 12), containers: [container] }))
+    expect(await tool.execute({ action: "containerMetrics" })).toContain("| running | 6.2% | 4.0 GB | 2.0 KB/s |")
+  })
+
+  it("containerMetrics says when no container was running", async () => {
+    getMock.mockReturnValueOnce(IO.succeed({ timestamp: Date.UTC(2026, 11, 19, 12), containers: [] }))
+    expect(await tool.execute({ action: "containerMetrics" })).toContain(
+      "No containers were running on the Dokploy host at 2026-12-19 12:00 UTC",
+    )
+  })
+
   it("containerMetrics says when nothing has been reported", async () => {
     getMock.mockReturnValueOnce(IO.succeed({ timestamp: null, containers: [] }))
     expect(await tool.execute({ action: "containerMetrics" })).toContain("No container metrics for the Dokploy host")

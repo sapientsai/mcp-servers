@@ -17,7 +17,7 @@ This server hand-curates the same API into **31 tools** (one per category, each 
 |                                    | Official `@dokploy/mcp@0.30.7` | This server `1.15.x` |
 | ---------------------------------- | ------------------------------ | -------------------- |
 | Tools exposed                      | 604                            | 32 (31 + `info`)     |
-| `tools/list` schema payload        | 319,143 bytes                  | 73,618 bytes         |
+| `tools/list` schema payload        | 319,143 bytes                  | 73,737 bytes         |
 | Approximate tokens loaded up front | **~80k**                       | **~18k**             |
 | Median tool schema                 | 387 bytes                      | 1,726 bytes          |
 

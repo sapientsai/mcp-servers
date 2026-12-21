@@ -132,6 +132,18 @@ describe("dokploy_destination actions", () => {
     expect(postMock).toHaveBeenCalledWith("destination.remove", { destinationId: "d1" })
   })
 
+  it("test without keys leaves both out", async () => {
+    await tool.execute({ action: "test", name: "S3", bucket: "b", region: "r", endpoint: "e" })
+    expect(postMock).toHaveBeenCalledWith("destination.testConnection", {
+      provider: null,
+      additionalFlags: [],
+      name: "S3",
+      bucket: "b",
+      region: "r",
+      endpoint: "e",
+    })
+  })
+
   it("test posts destination.testConnection with persisted body shape", async () => {
     await tool.execute({
       action: "test",

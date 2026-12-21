@@ -366,11 +366,9 @@ export function buildApplicationProgram(
             .get<ServiceMetrics>("server.getAgentContainerMetrics", { serviceId: args.applicationId!, appName, range })
             .map((metrics) => capText(formatServiceMetrics(metrics, appName, range)))
         // Dokploy finds the server from the id, but still filters the containers by name.
-        return args.appName
-          ? read(args.appName)
-          : client
-              .get<DokployApplication>("application.one", { applicationId: args.applicationId! })
-              .flatMap((app) => read(app.appName))
+        return client
+          .get<DokployApplication>("application.one", { applicationId: args.applicationId! })
+          .flatMap((app) => read(app.appName))
       }),
     )
     .case("readLogs", () => {
