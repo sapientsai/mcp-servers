@@ -242,11 +242,11 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -270,11 +270,11 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -295,17 +295,17 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       functype-log:
-        specifier: ^2.6.0
-        version: 2.6.0(functype@2.6.0)
+        specifier: ^2.6.1
+        version: 2.6.1(functype@2.6.1)
       pino:
         specifier: ^10.4.0
         version: 10.4.0
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -338,14 +338,14 @@ importers:
         specifier: ^0.8.4
         version: 0.8.4
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       functype-log:
-        specifier: ^2.6.0
-        version: 2.6.0(functype@2.6.0)
+        specifier: ^2.6.1
+        version: 2.6.1(functype@2.6.1)
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -375,14 +375,14 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       functype-log:
-        specifier: ^2.6.0
-        version: 2.6.0(functype@2.6.0)
+        specifier: ^2.6.1
+        version: 2.6.1(functype@2.6.1)
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -406,14 +406,14 @@ importers:
         specifier: ^5.12.1
         version: 5.12.1
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       functype-os:
-        specifier: ^2.6.0
-        version: 2.6.0(functype@2.6.0)
+        specifier: ^2.6.1
+        version: 2.6.1(functype@2.6.1)
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -434,11 +434,11 @@ importers:
   servers/quota:
     dependencies:
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -468,11 +468,11 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -490,14 +490,14 @@ importers:
   servers/ssh-client:
     dependencies:
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       functype-os:
-        specifier: ^2.6.0
-        version: 2.6.0(functype@2.6.0)
+        specifier: ^2.6.1
+        version: 2.6.1(functype@2.6.1)
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       ssh2:
         specifier: ^1.17.0
         version: 1.17.0
@@ -527,14 +527,14 @@ importers:
   servers/ssh-core:
     dependencies:
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       functype-os:
-        specifier: ^2.6.0
-        version: 2.6.0(functype@2.6.0)
+        specifier: ^2.6.1
+        version: 2.6.1(functype@2.6.1)
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       ssh2:
         specifier: ^1.17.0
         version: 1.17.0
@@ -555,17 +555,17 @@ importers:
   servers/ssh-fleet:
     dependencies:
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       functype-os:
-        specifier: ^2.6.0
-        version: 2.6.0(functype@2.6.0)
+        specifier: ^2.6.1
+        version: 2.6.1(functype@2.6.1)
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       ssh2:
         specifier: ^1.17.0
         version: 1.17.0
@@ -592,11 +592,11 @@ importers:
   servers/temporal:
     dependencies:
       functype:
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.6.1
+        version: 2.6.1
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -617,8 +617,8 @@ importers:
   servers/trademark:
     dependencies:
       somamcp:
-        specifier: ^2.17.0
-        version: 2.17.0(@opentelemetry/api@1.9.1)
+        specifier: ^2.21.0
+        version: 2.21.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -2659,20 +2659,20 @@ packages:
   function-bind@1.1.2:
     resolution: {integrity: sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==}
 
-  functype-log@2.6.0:
-    resolution: {integrity: sha512-diUwNcCX1K+usQCYZGM2qFPiOxQl8jvWokiby5CvABOtO8si8qYcC5641YO97H4drtUQD9Z+Cq0pjzK+cCbCyA==}
+  functype-log@2.6.1:
+    resolution: {integrity: sha512-1YsY3kMu4bX26fQx0X5Fzm5ugEzjBn6WbPA0ti6aHjAFBqcDqXqFMK1qz7XaLPT7/X8z/Gp1H9nuLzGEwLvjig==}
     engines: {node: '>=18.17.0'}
     peerDependencies:
       functype: '>=0.60.0'
 
-  functype-os@2.6.0:
-    resolution: {integrity: sha512-1vkcDPqn8keCwJ4irQmg3sUiWwvOp66P/z2nh3F2O2Z7mC4oQ0lD1G5V49s0YPzOQs0PP2ToY22XU2bi6h7omQ==}
+  functype-os@2.6.1:
+    resolution: {integrity: sha512-uDUPc3DwSzoBFYaY5/DeMGhQD5NvInkY4mhMPb88apetVwkXCVdf4iuu9B0IknxqUuQcWLTG1HD6FitKpZ3BPQ==}
     engines: {node: '>=18.17.0'}
     peerDependencies:
       functype: '>=2.0.0'
 
-  functype@2.6.0:
-    resolution: {integrity: sha512-WrXza5sPnrtZoJSSRp2hddQoEJ9VVROYnJxQDLsa/TIiE/UppgYtNavNzGfmd+EWF3Z2yeqRJP2XKcCo/gz8Gg==}
+  functype@2.6.1:
+    resolution: {integrity: sha512-+QDjOAAd4BcDBp5RbA21vB1KusXJAnFUI/ISnnKG6/ZhBilPxDFRi+b4HftqpqlXYD5OCDn52t9IUE2mO2nfVg==}
     hasBin: true
 
   gaxios@8.4.0:
@@ -3383,8 +3383,8 @@ packages:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
 
-  somamcp@2.17.0:
-    resolution: {integrity: sha512-pJL/J+LZD3hvb8xszjZNnvP+AgVATRvSk5G7cSJSayemUvdzkbAQFX6rcLmWy1z+qMiLOkZzUPDq+gqUs4Kj2w==}
+  somamcp@2.21.0:
+    resolution: {integrity: sha512-nVus3oVQchs+KZBeUt9WodKHIXOsMQ9B/4OmDH4TsLDzUpk4D4UUTVWG70hs+SmzLlr8qn4oGrF+uhiHAGslaw==}
     peerDependencies:
       '@opentelemetry/api': ^1.9.0
     peerDependenciesMeta:
@@ -5541,15 +5541,15 @@ snapshots:
 
   function-bind@1.1.2: {}
 
-  functype-log@2.6.0(functype@2.6.0):
+  functype-log@2.6.1(functype@2.6.1):
     dependencies:
-      functype: 2.6.0
+      functype: 2.6.1
 
-  functype-os@2.6.0(functype@2.6.0):
+  functype-os@2.6.1(functype@2.6.1):
     dependencies:
-      functype: 2.6.0
+      functype: 2.6.1
 
-  functype@2.6.0: {}
+  functype@2.6.1: {}
 
   gaxios@8.4.0(supports-color@10.2.2):
     dependencies:
@@ -6241,14 +6241,15 @@ snapshots:
 
   smol-toml@1.9.1: {}
 
-  somamcp@2.17.0(@opentelemetry/api@1.9.1):
+  somamcp@2.21.0(@opentelemetry/api@1.9.1):
     dependencies:
       '@hono/node-server': 2.1.13(hono@5.0.3)
       '@modelcontextprotocol/client': 2.5.0
       '@modelcontextprotocol/server': 2.5.0
-      functype: 2.6.0
-      functype-log: 2.6.0(functype@2.6.0)
+      functype: 2.6.1
+      functype-log: 2.6.1(functype@2.6.1)
       hono: 5.0.3
+      jose: 6.3.1
       zod: 4.6.7
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
@@ -6358,8 +6359,8 @@ snapshots:
       eslint-plugin-functype: 2.206.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.6.0
-      functype-os: 2.6.0(functype@2.6.0)
+      functype: 2.6.1
+      functype-os: 2.6.1(functype@2.6.1)
       globals: 17.15.0
       prettier: 3.10.3
       ts-node: 10.9.2(@types/node@24.19.5)(typescript@6.0.3)
@@ -6412,8 +6413,8 @@ snapshots:
       eslint-plugin-functype: 2.206.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-prettier: 5.5.7(eslint-config-prettier@10.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
-      functype: 2.6.0
-      functype-os: 2.6.0(functype@2.6.0)
+      functype: 2.6.1
+      functype-os: 2.6.1(functype@2.6.1)
       globals: 17.15.0
       prettier: 3.10.3
       ts-node: 10.9.2(@types/node@25.9.13)(typescript@6.0.3)
