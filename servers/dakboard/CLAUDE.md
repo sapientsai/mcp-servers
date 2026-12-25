@@ -11,8 +11,8 @@ MCP (Model Context Protocol) server for the DAKboard API — manage digital dash
 ```bash
 pnpm validate        # Main command: format + lint + typecheck + test + build (use before commits)
 pnpm run ci          # validate's checks without fixing, as CI runs them (type `run`: `pnpm ci` is a clean install)
-pnpm format          # Format code with Prettier
-pnpm lint            # Fix ESLint issues
+pnpm format          # Format code with oxfmt
+pnpm lint            # Fix lint issues
 pnpm test            # Run tests once
 pnpm test:watch      # Run tests in watch mode
 pnpm build           # Production build (outputs to dist/)

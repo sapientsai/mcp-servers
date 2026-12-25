@@ -14,8 +14,8 @@ All commands delegate to `ts-builds` for consistency:
 pnpm validate        # Main command: format + lint + test + build (use before commits)
 pnpm run ci          # What CI and publish run: validate's steps, checking format and lint without fixing
 
-pnpm format          # Format code with Prettier
-pnpm lint            # Fix ESLint issues
+pnpm format          # Format code with oxfmt
+pnpm lint            # Fix lint issues
 pnpm test            # Run tests once
 pnpm build           # Production build (outputs to dist/)
 pnpm dev             # Development build with watch mode
@@ -102,7 +102,7 @@ src/
 - **Formatted responses**: FAERS codes are decoded from tables in `drug-handlers.ts` (sex, age unit, reaction outcome); an unknown code stays visible. An adverse event shows its first 3 drugs and reactions, plus up to 10 later ones that match the search, with `drugCount` and `reactionCount` for the totals. Matching compares whole words with punctuation read as a space, as openFDA does (`searchWords`), so `co-codamol` finds `CO CODAMOL`. Text cut short goes through `clipText`/`clipFields` in `query.ts`, so the record's `truncated` names the cut fields; the label tool's `fullText` turns cutting off. A label `drugName` matches `openfda.brand_name` or `openfda.generic_name` (`anyFieldQuery`)
 - **Zod Schemas**: All tool parameters validated with Zod
 - **Rate Limiting**: `getRateLimitInfo` reports openFDA's published limits: 240/minute and 1,000/day per IP without a key, 240/minute and 120,000/day per key
-- **Error Handling**: Clients return `Either<Error, T>` (functype) instead of throwing; handlers `fold` it into `FDAToolResponse<T>` with success/error status. Lint runs over `src/` and `test/` with `--max-warnings=0`, since ts-builds' built-in lint covers `srcDir` only and fails only on errors. The ESLint command lives once, in the `commands` override in `ts-builds.config.json`; `pnpm lint`, `pnpm lint:check`, `pnpm validate` and `pnpm run ci` all run it through ts-builds (4.3.0+ honours the override when a step is called directly), so the functype rules (`prefer-try`, `prefer-option`, `prefer-either`) are enforced; the functype ESLint config relaxes the ones that misread tests. `tsconfig.json` includes `test/`, so `pnpm typecheck` checks tests too
+- **Error Handling**: Clients return `Either<Error, T>` (functype) instead of throwing; handlers `fold` it into `FDAToolResponse<T>` with success/error status. Oxlint covers `src/` and `test/` and fails on any warning (`lint.includeTests` and `lint.maxWarnings` in `ts-builds.config.json`), so the functype rules (`prefer-try`, `prefer-option`, `prefer-either`) are enforced; the functype preset relaxes the ones that misread tests. `tsconfig.json` includes `test/`, so `pnpm typecheck` checks tests too
 
 ## Environment Variables
 

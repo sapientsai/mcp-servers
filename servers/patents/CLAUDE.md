@@ -15,8 +15,8 @@ This server lives in `servers/patents` of the `sapientsai/mcp-servers` monorepo;
 ```bash
 pnpm validate        # Main command: format + lint + test + build (use before commits)
 pnpm run ci          # validate's checks without fixing, as CI runs them (type `run`: `pnpm ci` is a clean install)
-pnpm format          # Format code with Prettier
-pnpm lint            # Fix ESLint issues
+pnpm format          # Format code with oxfmt
+pnpm lint            # Fix lint issues
 pnpm test            # Run tests once
 pnpm build           # Production build (outputs to dist/)
 pnpm typecheck       # Check TypeScript types

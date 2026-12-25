@@ -54,7 +54,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "ts-builds": "^5.0.0",
+    "ts-builds": "^5.1.1",
     "tsdown": "^0.23.10"
   },
   "type": "module",
@@ -75,7 +75,6 @@
   "engines": {
     "node": ">=24"
   },
-  "prettier": "ts-builds/prettier",
   "bugs": {
     "url": "https://github.com/sapientsai/mcp-servers/issues"
   }

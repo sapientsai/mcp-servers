@@ -1716,7 +1716,7 @@ agent = true
 [[hosts]]
 name = "box-c"
 host = "192.168.1.50"
-password_env = "BOXC_SSH_PASSWORD"   # value read from the env var, never inline
+password_env = "BOXC_SSH_PASSWORD" # value read from the env var, never inline
 ```
 
 - [ ] **Step 2: Write `packages/orchestrator/README.md`**

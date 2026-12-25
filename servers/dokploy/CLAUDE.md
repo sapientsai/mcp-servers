@@ -14,11 +14,11 @@ Built with **somamcp** (Node entry `somamcp/node`), **ts-builds**, and **Zod**. 
 pnpm validate        # Main command: format + lint + test + build (use before commits)
 pnpm run ci          # validate's checks without fixing, as CI runs them (type `run`: `pnpm ci` is a clean install)
 
-pnpm format          # Format code with Prettier
+pnpm format          # Format code with oxfmt
 pnpm format:check    # Check formatting only
 
-pnpm lint            # Fix ESLint issues
-pnpm lint:check      # Check ESLint issues only
+pnpm lint            # Fix lint issues
+pnpm lint:check      # Check lint issues only
 
 pnpm test            # Run tests once
 pnpm test:watch      # Run tests in watch mode
@@ -117,7 +117,7 @@ src/
 - **Version injection**: `__VERSION__` defined at build time from package.json
 - **ESM-only output**: `dist/index.js` and `dist/bin.js`
 - **TypeScript**: `tsconfig.json` extends `ts-builds/tsconfig`
-- **Prettier**: Uses `ts-builds/prettier` shared config
+- **Oxlint and oxfmt**: `oxlint.config.ts` uses the `ts-builds/oxlint-functype` preset; oxfmt uses the shared `ts-builds/oxfmt` style
 
 ### Environment Variables
 
@@ -139,7 +139,7 @@ src/
 - `test/support/tool-harness.ts` - `captureTool` — drives a register fn with a fake server, and checks every request it sends against `openapi.json`
 - `test/api-contract.spec.ts` - Runs every action of every tool against `openapi.json`, with every argument and then with each optional one left out. Dokploy drops unknown fields silently and rejects wrong types, and most bodies are untyped, so this is what catches both. It also flags an `update` that leaves out a field Dokploy then resets to a default. It can't see a changed string format or enum, or a path taken only when several arguments are missing together
 - `scripts/check-readme.ts` - Fails `validate` when README action lists drift from ACTIONS
-- `openapi.json` / `scratch.json` - Fetched API spec dumps; Prettier-ignored to keep diffs readable
+- `openapi.json` / `scratch.json` - Fetched API spec dumps; listed in `.prettierignore`, which oxfmt reads, to keep diffs readable
 - `tsdown.config.ts` - Custom build config (dual entry, version injection)
 - `.env.example` - Environment variable reference
 

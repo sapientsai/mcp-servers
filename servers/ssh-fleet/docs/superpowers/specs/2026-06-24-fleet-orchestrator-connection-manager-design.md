@@ -95,30 +95,30 @@ validated at startup with fail-fast `Either`-accumulation (the connector's
 `validateConfig` pattern).
 
 ```toml
-[defaults]                 # applied to every host unless overridden
+[defaults] # applied to every host unless overridden
 port = 22
-user = "agent"             # falls back to OS user if omitted
+user = "agent" # falls back to OS user if omitted
 tmux_session = "agent"
 
-[pool]                     # connection-pool tuning
+[pool] # connection-pool tuning
 max_per_host = 2
 idle_timeout_ms = 60000
 
 [[hosts]]
-name = "box-a"             # the id passed as host="box-a" in tool calls
+name = "box-a" # the id passed as host="box-a" in tool calls
 host = "10.0.0.11"
 user = "jordan"
-key = "~/.ssh/id_ed25519"  # path; ~ and $VAR expanded via functype-os Path.expand
+key = "~/.ssh/id_ed25519" # path; ~ and $VAR expanded via functype-os Path.expand
 
 [[hosts]]
 name = "box-b"
 host = "build.example.com"
-agent = true               # SSH_AUTH_SOCK
+agent = true # SSH_AUTH_SOCK
 
 [[hosts]]
 name = "box-c"
 host = "192.168.1.50"
-password_env = "BOXC_SSH_PASSWORD"   # secret read from env, never inline
+password_env = "BOXC_SSH_PASSWORD" # secret read from env, never inline
 ```
 
 ### Auth modes (exactly one per host)
@@ -229,7 +229,7 @@ surfaces per-host status so callers route around a down host.
 
 - **Unknown `host`** → clear error listing configured host names.
 - **Connect/auth failure** → `Cannot connect to host "box-a" (10.0.0.11):
-<ssh2 message>`; a mid-flight dropped connection retries once on a fresh
+  <ssh2 message>`; a mid-flight dropped connection retries once on a fresh
   Client, then errors.
 - **tmux-level errors** → reuse the same `core` interpreters (`isTmuxMissing`,
   missing-session, etc.); the orchestrator prefixes the host name

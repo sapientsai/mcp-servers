@@ -1,5 +1,7 @@
 {
   "srcDir": "./src",
+  "lint": { "tool": "oxlint" },
+  "format": { "tool": "oxfmt" },
   "validateChain": ["format", "lint", "typecheck", "test", "build", "check:package"],
   "commands": {
     "check:package": "pnpm run check:package"

@@ -19,7 +19,6 @@
     "build": "ts-builds build",
     "dev": "ts-builds dev"
   },
-  "prettier": "ts-builds/prettier",
   "dependencies": {
     "functype": "^2.6.0",
     "functype-os": "^2.6.0",
@@ -29,7 +28,7 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/ssh2": "^1.15.6",
-    "ts-builds": "^5.0.0",
+    "ts-builds": "^5.1.1",
     "tsdown": "^0.23.10"
   }
 }

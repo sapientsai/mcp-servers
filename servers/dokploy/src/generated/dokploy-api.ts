@@ -19940,7 +19940,13 @@ export interface operations {
                  * @enum {string}
                  */
                 endpoint?:
-                  "ovh-eu" | "ovh-ca" | "ovh-us" | "kimsufi-eu" | "kimsufi-ca" | "soyoustart-eu" | "soyoustart-ca"
+                  | "ovh-eu"
+                  | "ovh-ca"
+                  | "ovh-us"
+                  | "kimsufi-eu"
+                  | "kimsufi-ca"
+                  | "soyoustart-eu"
+                  | "soyoustart-ca"
                 applicationKey: string
                 applicationSecret: string
                 consumerKey: string
@@ -20040,7 +20046,13 @@ export interface operations {
                  * @enum {string}
                  */
                 endpoint?:
-                  "ovh-eu" | "ovh-ca" | "ovh-us" | "kimsufi-eu" | "kimsufi-ca" | "soyoustart-eu" | "soyoustart-ca"
+                  | "ovh-eu"
+                  | "ovh-ca"
+                  | "ovh-us"
+                  | "kimsufi-eu"
+                  | "kimsufi-ca"
+                  | "soyoustart-eu"
+                  | "soyoustart-ca"
                 applicationKey: string
                 applicationSecret: string
                 consumerKey: string
@@ -20333,7 +20345,13 @@ export interface operations {
                  * @enum {string}
                  */
                 endpoint?:
-                  "ovh-eu" | "ovh-ca" | "ovh-us" | "kimsufi-eu" | "kimsufi-ca" | "soyoustart-eu" | "soyoustart-ca"
+                  | "ovh-eu"
+                  | "ovh-ca"
+                  | "ovh-us"
+                  | "kimsufi-eu"
+                  | "kimsufi-ca"
+                  | "soyoustart-eu"
+                  | "soyoustart-ca"
                 applicationKey: string
                 applicationSecret: string
                 consumerKey: string
