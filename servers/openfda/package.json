@@ -55,7 +55,7 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "esbuild": "^0.28.2",
-    "miniflare": "^5.20261210.1",
+    "miniflare": "^5.20261216.0",
     "ts-builds": "^5.1.1",
     "tsdown": "^0.23.10",
     "tsx": "^4.23.16"
