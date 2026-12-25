@@ -205,25 +205,25 @@ Per-host rules in `fleet.toml`, evaluated before execution:
 
 ```toml
 [defaults.policy]
-mode = "readwrite"          # "readonly" | "readwrite" | "deny"
-tmux = "approve"            # "approve" | "open" (applies to tmux_send/tmux_keys)
+mode = "readwrite" # "readonly" | "readwrite" | "deny"
+tmux = "approve" # "approve" | "open" (applies to tmux_send/tmux_keys)
 
 [[hosts]]
 name = "box-a"
 host = "10.0.0.11"
 agent = true
-  [hosts.policy]
-  mode = "readonly"
-  allow = ["systemctl (status|is-active) [\\w@.-]+", "journalctl -u [\\w@.-]+ -n \\d+", "df -h", "uptime"]
-  agents = ["claude", "codex"]        # phase 4: who may use this host
+[hosts.policy]
+mode = "readonly"
+allow = ["systemctl (status|is-active) [\\w@.-]+", "journalctl -u [\\w@.-]+ -n \\d+", "df -h", "uptime"]
+agents = ["claude", "codex"] # phase 4: who may use this host
 
 [[hosts]]
 name = "box-b"
 host = "build.example.com"
 agent = true
-  [hosts.policy]
-  mode = "readwrite"
-  needs_approval = ["sudo", "reboot", "rm", "shutdown"]
+[hosts.policy]
+mode = "readwrite"
+needs_approval = ["sudo", "reboot", "rm", "shutdown"]
 ```
 
 **Evaluation order for `exec`**
@@ -233,8 +233,8 @@ agent = true
 3. **`readonly`:**
    - Reject the command if it contains a newline, carriage return, NUL or a
      shell metacharacter (`; & | $ \` ( ) < > { } \ ' " * ? [ ~`). Commands run
-under the remote shell, where quotes, escapes, globs and `~`all carry
-meaning, so a loose`allow` pattern can't let them through.
+     under the remote shell, where quotes, escapes, globs and `~`all carry
+     meaning, so a loose`allow` pattern can't let them through.
    - Otherwise, require a full match against some `allow` pattern. Patterns are
      implicitly wrapped as `^(?:…)$`, so a match covers the whole command.
 4. **`readwrite`:**
@@ -416,9 +416,9 @@ For calls that require approval (from `needs_approval` or `tmux = "approve"`):
   - an audit path that isn't writable
 - **Per call:**
   - A denial returns, for example, `UserError("[box-a] denied by rule
-readonly: command not in allow list")`.
+    readonly: command not in allow list")`.
   - An approval timeout returns `UserError("[box-a] approval timed out after
-5m — denied")`.
+    5m — denied")`.
   - A minting failure is reported as a connect error naming the CA.
 - **An audit write failure is fatal for that call:** no unaudited execution.
 

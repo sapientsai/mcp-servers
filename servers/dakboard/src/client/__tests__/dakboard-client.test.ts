@@ -121,7 +121,7 @@ describe("dakboard-client", () => {
 
     const [, options] = fetchSpy.mock.calls[0]
     expect(options?.method).toBe("PUT")
-    expect((options?.headers as Record<string, string>)["Content-Type"]).toBe("application/x-www-form-urlencoded")
+    expect(options?.headers).toHaveProperty("Content-Type", "application/x-www-form-urlencoded")
     expect(options?.body).toContain("name=Updated")
   })
 
@@ -136,7 +136,7 @@ describe("dakboard-client", () => {
     const [url, options] = fetchSpy.mock.calls[0]
     expect(String(url)).toContain("/metrics/temperature?")
     expect(options?.method).toBe("POST")
-    expect((options?.headers as Record<string, string>)["Content-Type"]).toBe("application/json")
+    expect(options?.headers).toHaveProperty("Content-Type", "application/json")
     expect(JSON.parse(String(options?.body))).toEqual(points)
     expect(String(options?.body)).not.toContain("[object Object]")
   })
@@ -162,9 +162,9 @@ describe("dakboard-client", () => {
 
     const [[, whole], [, one]] = fetchSpy.mock.calls
     expect(whole?.method).toBe("DELETE")
-    expect((whole?.headers as Record<string, string>)["Content-Type"]).toBe("application/json")
+    expect(whole?.headers).toHaveProperty("Content-Type", "application/json")
     expect(whole?.body).toBeUndefined()
-    expect((one?.headers as Record<string, string>)["Content-Type"]).toBe("application/json")
+    expect(one?.headers).toHaveProperty("Content-Type", "application/json")
     expect(JSON.parse(String(one?.body))).toEqual({ timestamp: 1672531260 })
   })
 

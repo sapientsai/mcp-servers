@@ -52,7 +52,7 @@
     "@types/node": "^24.19.5",
     "esbuild": "^0.28.2",
     "miniflare": "^5.20261210.1",
-    "ts-builds": "^5.0.0",
+    "ts-builds": "^5.1.1",
     "tsdown": "^0.23.10",
     "wrangler": "^4.175.0"
   },
@@ -78,7 +78,6 @@
   "engines": {
     "node": ">=24"
   },
-  "prettier": "ts-builds/prettier",
   "dependencies": {
     "functype": "^2.6.0",
     "somamcp": "^2.17.0",

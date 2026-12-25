@@ -2,26 +2,30 @@
   "name": "mcp-servers",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
   "description": "Small MCP servers built on somamcp, one package per server under servers/.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sapientsai/mcp-servers.git"
   },
+  "type": "module",
   "scripts": {
     "validate": "pnpm run format:root && node scripts/check-shared-deps.mjs && node scripts/check-bins.mjs && pnpm -r validate",
     "ci": "pnpm run format:root:check && node scripts/check-shared-deps.mjs && node scripts/check-bins.mjs && pnpm -r run ci",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "format:root": "prettier --write README.md CLAUDE.md package.json pnpm-workspace.yaml .github scripts",
-    "format:root:check": "prettier --check README.md CLAUDE.md package.json pnpm-workspace.yaml .github scripts",
+    "format:root": "oxfmt -c node_modules/ts-builds/oxfmt-config.json --write README.md CLAUDE.md package.json pnpm-workspace.yaml .github scripts",
+    "format:root:check": "oxfmt -c node_modules/ts-builds/oxfmt-config.json --check README.md CLAUDE.md package.json pnpm-workspace.yaml .github scripts",
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {
-    "ts-builds": "^5.0.0"
+    "@typescript/native": "npm:typescript@7.1.2",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "ts-builds": "^5.1.1",
+    "typescript": "^6.0.3"
   },
-  "prettier": "ts-builds/prettier",
   "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871"
 }

@@ -168,7 +168,8 @@ export type PolicyRequest =
 
 // `rule` is the short rule name; the auditor qualifies it with the host.
 export type Verdict =
-  Readonly<{ decision: "allow"; rule: Option<string> }> | Readonly<{ decision: "deny"; rule: string; reason: string }>
+  | Readonly<{ decision: "allow"; rule: Option<string> }>
+  | Readonly<{ decision: "deny"; rule: string; reason: string }>
 
 // For host-less tools and unknown hosts: no policy applies.
 export const ALLOW: Verdict = { decision: "allow", rule: Option.none<string>() }

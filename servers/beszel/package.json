@@ -68,7 +68,6 @@
     "README.md",
     "LICENSE"
   ],
-  "prettier": "ts-builds/prettier",
   "engines": {
     "node": ">=24"
   },
@@ -80,7 +79,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "ts-builds": "^5.0.0",
+    "ts-builds": "^5.1.1",
     "tsdown": "^0.23.10",
     "tsx": "^4.23.16"
   }

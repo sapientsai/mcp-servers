@@ -1,8 +1,6 @@
 {
   "srcDir": "./src",
-  "validateChain": ["format", "lint", "typecheck", "test", "build"],
-  "commands": {
-    "lint": "eslint ./src ./test --fix --max-warnings=0",
-    "lint:check": "eslint ./src ./test --max-warnings=0"
-  }
+  "lint": { "tool": "oxlint", "includeTests": true, "maxWarnings": 0 },
+  "format": { "tool": "oxfmt" },
+  "validateChain": ["format", "lint", "typecheck", "test", "build"]
 }

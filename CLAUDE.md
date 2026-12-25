@@ -13,6 +13,7 @@ A pnpm workspace of small MCP servers built on somamcp. Each server is one npm p
 - **Stay in the server you were asked to change.** A change to one server must not touch another's files. Shared changes (root config, the lockfile, workflows) get their own PR.
 - **One lockfile.** Install from the root. A dependency bump for every server is one PR at the root, not one per server.
 - **Shared dependencies move together.** Every server uses the same range of `functype*`, `somamcp`, `ts-builds`, `@types/node` and `zod`. `scripts/check-shared-deps.mjs` runs in the root `ci` and fails on drift; bump them for every server in one PR. Dependabot sends our own libraries (`functype*`, `somamcp`, `ts-builds`) as their own group, at the next weekly run, without the 7-day wait third-party packages get.
+- **Oxlint and oxfmt are installed once, at the root,** pinned exactly, and every server's `ts-builds.config.json` turns them on. `@typescript/native` is TypeScript 7.1: the functype lint rules get their types from it, and it provides `tsc`, except in a server whose own dependency brings another (dokploy and patents typecheck with 6). Keep `typescript` on 6 beside it, because ts-builds' own dependencies need it.
 - **Bin paths have no leading `./`.** Write `"bin": { "x": "dist/index.js" }`. npm's publish rewrites `./dist/index.js` and warns that it "was invalid and removed", which reads like a lost command but isn't one. `scripts/check-bins.mjs` runs in the root `ci` and fails on such a path. `exports` is the opposite: Node requires its `./`.
 - **Node 24 is the minimum.** `.nvmrc` pins the exact version for CI, the images and publishing. Every published server sets `engines.node` to `>=24`. A new server does the same, and moving the major changes them all in one PR.
 - **Releases are per server, by tag.** `pnpm release <server> <patch|minor|major>` bumps, commits and tags `<package>@<version>`; `git push --follow-tags` publishes that package alone through `.github/workflows/publish.yml`. Never `npm publish` by hand, and never rename `publish.yml`: npm trusted publishing is configured against that file name.
@@ -32,7 +33,8 @@ pnpm validate      # the same, fixing what it can
 Import it with its history (`git subtree add --prefix servers/<name>`, fetched with `--no-tags`, so its old `v*` tags don't land here). If its history or files hold something that mustn't land in this public repo, import a cleaned snapshot instead (`git archive`), as patents was. Then:
 
 1. Give it a `ci` script, if it has none.
-2. Set `repository.directory` and `server.json` `subfolder`.
-3. Add it to the root README's table.
-4. Move its npm trusted publisher to this repo and `publish.yml` before its first release from here. `NPM_TOKEN` is only a fallback.
-5. If something self-hosts it over HTTP, give it a Dockerfile that builds from the repo root and a `docker-<name>.yml` smoke job, like dokploy's.
+2. Give it an `oxlint.config.ts` and the `lint` and `format` lines in `ts-builds.config.json`, copied from another server.
+3. Set `repository.directory` and `server.json` `subfolder`.
+4. Add it to the root README's table.
+5. Move its npm trusted publisher to this repo and `publish.yml` before its first release from here. `NPM_TOKEN` is only a fallback.
+6. If something self-hosts it over HTTP, give it a Dockerfile that builds from the repo root and a `docker-<name>.yml` smoke job, like dokploy's.

@@ -45,7 +45,7 @@
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0",
     "@types/node": "^24.19.5",
-    "ts-builds": "^5.0.0",
+    "ts-builds": "^5.1.1",
     "tsdown": "^0.23.10"
   },
   "bin": {
@@ -69,7 +69,6 @@
   "engines": {
     "node": ">=24"
   },
-  "prettier": "ts-builds/prettier",
   "dependencies": {
     "@google-cloud/bigquery": "^9.7.2",
     "fast-xml-parser": "^5.12.1",

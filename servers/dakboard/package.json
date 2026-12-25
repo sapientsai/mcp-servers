@@ -45,7 +45,6 @@
     "check:server-json": "node scripts/sync-server-json.mjs --check",
     "version": "node scripts/sync-server-json.mjs && git add server.json"
   },
-  "prettier": "ts-builds/prettier",
   "keywords": [
     "mcp",
     "dakboard",
@@ -77,7 +76,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "ts-builds": "^5.0.0",
+    "ts-builds": "^5.1.1",
     "tsdown": "^0.23.10"
   }
 }

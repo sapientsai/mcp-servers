@@ -68,7 +68,7 @@ src/
 
 - **ts-builds + tsdown**: Custom config with dual entry (index + bin), **VERSION** define
 - **TypeScript**: `tsconfig.json` extends `ts-builds/tsconfig`
-- **ESLint**: `eslint-config-functype` for FP patterns
+- **Oxlint**: `ts-builds/oxlint-functype` for FP patterns
 - **Output**: `dist/index.js` + `dist/bin.js` (ESM)
 
 ## Environment Variables

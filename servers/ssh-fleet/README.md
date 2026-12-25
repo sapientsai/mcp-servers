@@ -336,14 +336,14 @@ What each tool records:
 With `ca = "<name>"`, a host trusts one SSH certificate authority instead of a per-host key. The server holds the CA in a private `ssh-agent`, signs a **10-minute certificate** for each connection, and connects with the system `ssh` binary (OpenSSH: `ssh`, `ssh-keygen`, `ssh-agent`, `ssh-add`). Agents never hold an SSH credential.
 
 ```toml
-runtime_dir = "/run/ssh-fleet"                 # optional; sockets and ephemeral keys
-known_hosts = "~/.local/state/ssh-fleet/known_hosts"  # optional; the hub's own
+runtime_dir = "/run/ssh-fleet" # optional; sockets and ephemeral keys
+known_hosts = "~/.local/state/ssh-fleet/known_hosts" # optional; the hub's own
 
 [[cas]]
 name = "home"
-key_cmd = "security find-generic-password -s ssh-fleet-ca -w"   # or key_env / key_file
-principal = "fleet"                  # default
-source_address = "100.64.0.1/32"     # optional: certificates only work from here
+key_cmd = "security find-generic-password -s ssh-fleet-ca -w" # or key_env / key_file
+principal = "fleet" # default
+source_address = "100.64.0.1/32" # optional: certificates only work from here
 
 [[hosts]]
 name = "box-a"
@@ -424,9 +424,9 @@ name = "box-a"
 host = "10.0.0.11"
 user = "fleet-ro"
 key = "~/.ssh/id_ed25519"
-  [hosts.policy]
-  mode = "readonly"
-  allow = ['sudo systemctl status [\w@.-]+', 'sudo journalctl -u [\w@.-]+ -n \d+', 'df -h', 'uptime']
+[hosts.policy]
+mode = "readonly"
+allow = ['sudo systemctl status [\w@.-]+', 'sudo journalctl -u [\w@.-]+ -n \d+', 'df -h', 'uptime']
 
 [[hosts]]
 name = "box-b"
@@ -436,7 +436,7 @@ agent = true
 [[hosts]]
 name = "box-c"
 host = "192.168.1.50"
-password_env = "BOXC_SSH_PASSWORD"   # value read from the env var, never inline
+password_env = "BOXC_SSH_PASSWORD" # value read from the env var, never inline
 ```
 
 ## Client Setup
