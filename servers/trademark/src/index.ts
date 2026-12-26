@@ -1,3 +1,5 @@
+import type { Either, Option } from "functype"
+import { Left, None, Right, Some, tryCatchAsync } from "functype"
 import { createServer } from "somamcp/node"
 import { z } from "zod"
 
@@ -45,13 +47,51 @@ function getHeaders(): Record<string, string> {
   return headers
 }
 
-// Helper function to check if API key is configured
-function checkApiKey(): string | null {
-  if (!API_KEY) {
-    return "❌ USPTO API key not configured. Please set the USPTO_API_KEY environment variable with your API key from https://account.uspto.gov/api-manager/"
-  }
-  return null
+// Why no request can be made, or None when an API key is configured
+const checkApiKey = (): Option<string> =>
+  API_KEY
+    ? None()
+    : Some(
+        "❌ USPTO API key not configured. Please set the USPTO_API_KEY environment variable with your API key from https://account.uspto.gov/api-manager/",
+      )
+
+const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+
+const describeFailure = (response: Response, errorText: string): string =>
+  errorText.includes("need to register for an API key")
+    ? `🔑 USPTO API Authentication Issue
+
+The USPTO TSDR API is rejecting our API key. This could be due to:
+
+1. **API Key Activation Delay**: New keys may need 24-48 hours to activate
+2. **Endpoint Restrictions**: Individual record endpoints may be temporarily disabled
+3. **Authentication Method**: The API might require a different authentication format
+
+**Next Steps**:
+• Contact USPTO support: APIhelp@uspto.gov 
+• Include your API key and this error message
+• Ask specifically about individual record endpoint access
+
+**Alternative**: Try bulk data download endpoints if available.`
+    : `USPTO API returned ${response.status}: ${response.statusText}. Error: ${errorText}`
+
+// Fetches a TSDR page and reads its body, or says why it couldn't
+const fetchTsdr = async (
+  url: string,
+  read: (response: Response) => Promise<string>,
+): Promise<Either<string, string>> => {
+  const result = await tryCatchAsync<string, Either<string, string>>(async () => {
+    const response = await fetch(url, { headers: getHeaders() })
+    return response.ok ? Right(await read(response)) : Left(describeFailure(response, await response.text()))
+  }, errorMessage)
+  return result.flatMap((outcome) => outcome)
 }
+
+// The case status record at `path`, as indented JSON or as the XML that TSDR sent
+const fetchRecord = (path: string, format: "json" | "xml"): Promise<Either<string, string>> =>
+  fetchTsdr(`${TSDR_BASE_URL}/casestatus/${path}/info.${format}`, async (response) =>
+    format === "json" ? JSON.stringify(await response.json(), null, 2) : response.text(),
+  )
 
 // Trademark search by serial number
 server.addTool({
@@ -66,54 +106,15 @@ server.addTool({
     readOnlyHint: true,
     openWorldHint: true,
   },
-  execute: async (args) => {
-    const apiKeyError = checkApiKey()
-    if (apiKeyError) {
-      return apiKeyError
-    }
-
-    try {
-      // Use JSON or XML endpoint based on format parameter
-      const fileExtension = args.format === "json" ? "json" : "xml"
-      const url = `${TSDR_BASE_URL}/casestatus/sn${args.serialNumber}/info.${fileExtension}`
-
-      const response = await fetch(url, {
-        headers: getHeaders(),
-      })
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        if (errorText.includes("need to register for an API key")) {
-          throw new Error(`🔑 USPTO API Authentication Issue
-
-The USPTO TSDR API is rejecting our API key. This could be due to:
-
-1. **API Key Activation Delay**: New keys may need 24-48 hours to activate
-2. **Endpoint Restrictions**: Individual record endpoints may be temporarily disabled
-3. **Authentication Method**: The API might require a different authentication format
-
-**Next Steps**:
-• Contact USPTO support: APIhelp@uspto.gov 
-• Include your API key and this error message
-• Ask specifically about individual record endpoint access
-
-**Alternative**: Try bulk data download endpoints if available.`)
-        }
-        throw new Error(`USPTO API returned ${response.status}: ${response.statusText}. Error: ${errorText}`)
-      }
-
-      // Parse response based on format
-      if (args.format === "json") {
-        const jsonData = await response.json()
-        return JSON.stringify(jsonData, null, 2)
-      } else {
-        const xmlData = await response.text()
-        return xmlData
-      }
-    } catch (error) {
-      return `Error fetching trademark data: ${error instanceof Error ? error.message : String(error)}`
-    }
-  },
+  execute: (args) =>
+    checkApiKey().fold(
+      async () =>
+        (await fetchRecord(`sn${args.serialNumber}`, args.format)).fold(
+          (reason) => `Error fetching trademark data: ${reason}`,
+          (record) => record,
+        ),
+      (missing) => Promise.resolve(missing),
+    ),
 })
 
 // Trademark status lookup
@@ -128,51 +129,22 @@ server.addTool({
     readOnlyHint: true,
     openWorldHint: true,
   },
-  execute: async (args) => {
-    const apiKeyError = checkApiKey()
-    if (apiKeyError) {
-      return apiKeyError
-    }
-
-    try {
-      const url = `${TSDR_BASE_URL}/casestatus/sn${args.serialNumber}/content`
-
-      const response = await fetch(url, {
-        headers: getHeaders(),
-      })
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        if (errorText.includes("need to register for an API key")) {
-          throw new Error(`🔑 USPTO API Authentication Issue
-
-The USPTO TSDR API is rejecting our API key. This could be due to:
-
-1. **API Key Activation Delay**: New keys may need 24-48 hours to activate
-2. **Endpoint Restrictions**: Individual record endpoints may be temporarily disabled
-3. **Authentication Method**: The API might require a different authentication format
-
-**Next Steps**:
-• Contact USPTO support: APIhelp@uspto.gov 
-• Include your API key and this error message
-• Ask specifically about individual record endpoint access
-
-**Alternative**: Try bulk data download endpoints if available.`)
-        }
-        throw new Error(`USPTO API returned ${response.status}: ${response.statusText}. Error: ${errorText}`)
-      }
-
-      const htmlContent = await response.text()
-
-      // Extract key information from HTML (basic parsing)
-      const titleMatch = htmlContent.match(/<title>(.*?)<\/title>/i)
-      const title = titleMatch ? titleMatch[1] : "No title found"
-
-      return `Trademark Status Report for Serial Number: ${args.serialNumber}\n\nTitle: ${title}\n\nFull HTML content available at: ${url}\n\nNote: This tool returns the HTML content from the USPTO. For structured data, use trademark_search_by_serial instead.`
-    } catch (error) {
-      return `Error fetching trademark status: ${error instanceof Error ? error.message : String(error)}`
-    }
-  },
+  execute: (args) =>
+    checkApiKey().fold(
+      async () => {
+        const url = `${TSDR_BASE_URL}/casestatus/sn${args.serialNumber}/content`
+        const page = await fetchTsdr(url, (response) => response.text())
+        return page.fold(
+          (reason) => `Error fetching trademark status: ${reason}`,
+          (htmlContent) => {
+            // Extract key information from HTML (basic parsing)
+            const title = /<title>(.*?)<\/title>/i.exec(htmlContent)?.[1] ?? "No title found"
+            return `Trademark Status Report for Serial Number: ${args.serialNumber}\n\nTitle: ${title}\n\nFull HTML content available at: ${url}\n\nNote: This tool returns the HTML content from the USPTO. For structured data, use trademark_search_by_serial instead.`
+          },
+        )
+      },
+      (missing) => Promise.resolve(missing),
+    ),
 })
 
 // Trademark image retrieval
@@ -187,30 +159,25 @@ server.addTool({
     readOnlyHint: true,
     openWorldHint: true,
   },
-  execute: async (args) => {
-    const apiKeyError = checkApiKey()
-    if (apiKeyError) {
-      return apiKeyError
-    }
-
-    try {
-      const imageUrl = `${TSDR_BASE_URL}/rawImage/${args.serialNumber}`
-
-      // Test if the image exists by making a HEAD request
-      const response = await fetch(imageUrl, {
-        method: "HEAD",
-        headers: getHeaders(),
-      })
-
-      if (!response.ok) {
-        return `No image found for trademark serial number: ${args.serialNumber}`
-      }
-
-      return `Trademark image URL for serial number ${args.serialNumber}: ${imageUrl}\n\nYou can view this image by opening the URL in a web browser.`
-    } catch (error) {
-      return `Error retrieving trademark image: ${error instanceof Error ? error.message : String(error)}`
-    }
-  },
+  execute: (args) =>
+    checkApiKey().fold(
+      async () => {
+        const imageUrl = `${TSDR_BASE_URL}/rawImage/${args.serialNumber}`
+        // Test if the image exists by making a HEAD request
+        const response = await tryCatchAsync(
+          () => fetch(imageUrl, { method: "HEAD", headers: getHeaders() }),
+          errorMessage,
+        )
+        return response.fold(
+          (reason) => `Error retrieving trademark image: ${reason}`,
+          ({ ok }) =>
+            ok
+              ? `Trademark image URL for serial number ${args.serialNumber}: ${imageUrl}\n\nYou can view this image by opening the URL in a web browser.`
+              : `No image found for trademark serial number: ${args.serialNumber}`,
+        )
+      },
+      (missing) => Promise.resolve(missing),
+    ),
 })
 
 // Trademark documents bundle
@@ -225,20 +192,13 @@ server.addTool({
     readOnlyHint: true,
     openWorldHint: true,
   },
-  execute: async (args) => {
-    const apiKeyError = checkApiKey()
-    if (apiKeyError) {
-      return apiKeyError
-    }
-
-    try {
-      const documentsUrl = `${TSDR_BASE_URL}/casedocs/bundle.pdf?sn=${args.serialNumber}`
-
-      return `Document bundle URL for trademark serial number ${args.serialNumber}: ${documentsUrl}\n\nThis URL provides a PDF containing all documents related to this trademark application.\n\nNote: Document downloads are rate-limited to 4 requests per minute per API key.`
-    } catch (error) {
-      return `Error generating document bundle URL: ${error instanceof Error ? error.message : String(error)}`
-    }
-  },
+  execute: (args) =>
+    Promise.resolve(
+      checkApiKey().getOrElse(() => {
+        const documentsUrl = `${TSDR_BASE_URL}/casedocs/bundle.pdf?sn=${args.serialNumber}`
+        return `Document bundle URL for trademark serial number ${args.serialNumber}: ${documentsUrl}\n\nThis URL provides a PDF containing all documents related to this trademark application.\n\nNote: Document downloads are rate-limited to 4 requests per minute per API key.`
+      }),
+    ),
 })
 
 // Advanced trademark search by registration number
@@ -254,54 +214,15 @@ server.addTool({
     readOnlyHint: true,
     openWorldHint: true,
   },
-  execute: async (args) => {
-    const apiKeyError = checkApiKey()
-    if (apiKeyError) {
-      return apiKeyError
-    }
-
-    try {
-      // Use JSON or XML endpoint based on format parameter
-      const fileExtension = args.format === "json" ? "json" : "xml"
-      const url = `${TSDR_BASE_URL}/casestatus/rn${args.registrationNumber}/info.${fileExtension}`
-
-      const response = await fetch(url, {
-        headers: getHeaders(),
-      })
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        if (errorText.includes("need to register for an API key")) {
-          throw new Error(`🔑 USPTO API Authentication Issue
-
-The USPTO TSDR API is rejecting our API key. This could be due to:
-
-1. **API Key Activation Delay**: New keys may need 24-48 hours to activate
-2. **Endpoint Restrictions**: Individual record endpoints may be temporarily disabled
-3. **Authentication Method**: The API might require a different authentication format
-
-**Next Steps**:
-• Contact USPTO support: APIhelp@uspto.gov 
-• Include your API key and this error message
-• Ask specifically about individual record endpoint access
-
-**Alternative**: Try bulk data download endpoints if available.`)
-        }
-        throw new Error(`USPTO API returned ${response.status}: ${response.statusText}. Error: ${errorText}`)
-      }
-
-      // Parse response based on format
-      if (args.format === "json") {
-        const jsonData = await response.json()
-        return JSON.stringify(jsonData, null, 2)
-      } else {
-        const xmlData = await response.text()
-        return xmlData
-      }
-    } catch (error) {
-      return `Error fetching trademark data by registration number: ${error instanceof Error ? error.message : String(error)}`
-    }
-  },
+  execute: (args) =>
+    checkApiKey().fold(
+      async () =>
+        (await fetchRecord(`rn${args.registrationNumber}`, args.format)).fold(
+          (reason) => `Error fetching trademark data by registration number: ${reason}`,
+          (record) => record,
+        ),
+      (missing) => Promise.resolve(missing),
+    ),
 })
 
 export default server

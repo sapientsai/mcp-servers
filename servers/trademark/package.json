@@ -66,6 +66,7 @@
   },
   "homepage": "https://github.com/sapientsai/mcp-servers/tree/main/servers/trademark#readme",
   "dependencies": {
+    "functype": "^2.6.0",
     "somamcp": "^2.17.0",
     "zod": "^4.6.7"
   },
