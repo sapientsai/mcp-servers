@@ -1,1 +1,1 @@
-export { default } from "ts-builds/oxlint"
+export { default } from "ts-builds/oxlint-functype"

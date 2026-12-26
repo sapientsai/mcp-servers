@@ -1,3 +1,4 @@
+import { Option } from "functype"
 import { describe, expect, it, vi } from "vitest"
 
 import type { OAuthAuth } from "../src/config"
@@ -23,7 +24,7 @@ const tokenResponse = (over: Record<string, unknown> = {}) =>
 const memStore = (initial?: string) => {
   let contents = initial
   return {
-    readStore: vi.fn(async () => contents),
+    readStore: vi.fn(async () => Option(contents)),
     writeStore: vi.fn(async (_path: string, next: string) => {
       contents = next
     }),
@@ -65,7 +66,7 @@ describe("createOAuthTokenProvider", () => {
 
   it("re-reads the store on a later call when it was empty at startup (post-boot login)", async () => {
     let contents: string | undefined
-    const readStore = vi.fn(async () => contents)
+    const readStore = vi.fn(async () => Option(contents))
     const writeStore = vi.fn(async (_p: string, next: string) => {
       contents = next
     })
