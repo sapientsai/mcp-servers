@@ -11,7 +11,7 @@ import {
   epoNumberConvert,
   epoSearchPatents,
 } from "../clients/epo-ops.client"
-import { handleApiError } from "../lib/errors"
+import { respond } from "../lib/respond"
 
 const numberFormatSchema = z
   .enum(["docdb", "epodoc", "original"])
@@ -51,14 +51,7 @@ Examples:
       range: z.string().optional().describe('Result range, e.g. "1-25" (max 100 per request)'),
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await epoSearchPatents(args.query, args.range)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => respond(async () => JSON.stringify(await epoSearchPatents(args.query, args.range), null, 2)),
   })
 
   server.addTool({
@@ -70,14 +63,7 @@ Examples:
       format: numberFormatSchema,
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await epoGetBiblio(args.number, args.format)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => respond(async () => JSON.stringify(await epoGetBiblio(args.number, args.format), null, 2)),
   })
 
   server.addTool({
@@ -88,14 +74,7 @@ Examples:
       format: numberFormatSchema,
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await epoGetAbstract(args.number, args.format)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => respond(async () => JSON.stringify(await epoGetAbstract(args.number, args.format), null, 2)),
   })
 
   server.addTool({
@@ -107,14 +86,7 @@ Examples:
       format: numberFormatSchema,
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await epoGetClaims(args.number, args.format)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => respond(async () => JSON.stringify(await epoGetClaims(args.number, args.format), null, 2)),
   })
 
   server.addTool({
@@ -126,14 +98,7 @@ Examples:
       format: numberFormatSchema,
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await epoGetDescription(args.number, args.format)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => respond(async () => JSON.stringify(await epoGetDescription(args.number, args.format), null, 2)),
   })
 
   server.addTool({
@@ -151,14 +116,7 @@ freedom-to-operate or due diligence.`,
       format: numberFormatSchema,
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await epoFamilyLookup(args.number, args.format)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => respond(async () => JSON.stringify(await epoFamilyLookup(args.number, args.format), null, 2)),
   })
 
   server.addTool({
@@ -176,14 +134,7 @@ epo-family-lookup only says where protection was sought.`,
       format: numberFormatSchema,
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await epoLegalStatus(args.number, args.format)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => respond(async () => JSON.stringify(await epoLegalStatus(args.number, args.format), null, 2)),
   })
 
   server.addTool({
@@ -200,13 +151,13 @@ epo-family-lookup only says where protection was sought.`,
         .describe("What the number refers to"),
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await epoNumberConvert(args.number, args.input_format, args.output_format, args.reference_type)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () =>
+        JSON.stringify(
+          await epoNumberConvert(args.number, args.input_format, args.output_format, args.reference_type),
+          null,
+          2,
+        ),
+      ),
   })
 }

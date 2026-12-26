@@ -1,9 +1,11 @@
+import { Option } from "functype"
 import type { SomaServerInstance } from "somamcp"
 import { z } from "zod"
 
 import { OdpClient } from "../clients/odp.client"
 import { config } from "../lib/config"
-import { handleApiError, handleTierError } from "../lib/errors"
+import { handleTierError } from "../lib/errors"
+import { respond } from "../lib/respond"
 
 /** 403 here means the PTAB tier is not entitled, not that the request was malformed. */
 export const handlePtabError = handleTierError(
@@ -20,11 +22,7 @@ const PTAB_ANNOTATIONS = {
 
 const createClient = (): OdpClient => {
   return new OdpClient({
-    apiKey:
-      config.usptoApiKey ??
-      (() => {
-        throw new Error("USPTO_API_KEY is required")
-      })(),
+    apiKey: Option(config.usptoApiKey).orThrow(() => new Error("USPTO_API_KEY is required")),
     timeout: config.requestTimeout,
   })
 }
@@ -40,15 +38,11 @@ export const registerPtabTools = (server: SomaServerInstance): void => {
       limit: z.number().int().min(1).max(100).default(25).describe("Number of results to return (1-100)"),
     }),
     annotations: PTAB_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.searchProceedings(args.query, args.type, args.limit)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handlePtabError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () => JSON.stringify(await createClient().searchProceedings(args.query, args.type, args.limit)),
+        handlePtabError,
+      ),
   })
 
   server.addTool({
@@ -58,15 +52,8 @@ export const registerPtabTools = (server: SomaServerInstance): void => {
       trialNumber: z.string().describe("PTAB trial number (e.g., IPR2020-01234)"),
     }),
     annotations: PTAB_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getProceeding(args.trialNumber)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handlePtabError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getProceeding(args.trialNumber)), handlePtabError),
   })
 
   server.addTool({
@@ -76,15 +63,11 @@ export const registerPtabTools = (server: SomaServerInstance): void => {
       trialNumber: z.string().describe("PTAB trial number (e.g., IPR2020-01234)"),
     }),
     annotations: PTAB_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getProceedingDocuments(args.trialNumber)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handlePtabError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () => JSON.stringify(await createClient().getProceedingDocuments(args.trialNumber)),
+        handlePtabError,
+      ),
   })
 
   server.addTool({
@@ -95,15 +78,11 @@ export const registerPtabTools = (server: SomaServerInstance): void => {
       limit: z.number().int().min(1).max(100).default(25).describe("Number of results to return (1-100)"),
     }),
     annotations: PTAB_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.searchDecisions(args.query, args.limit)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handlePtabError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () => JSON.stringify(await createClient().searchDecisions(args.query, args.limit)),
+        handlePtabError,
+      ),
   })
 
   server.addTool({
@@ -113,15 +92,8 @@ export const registerPtabTools = (server: SomaServerInstance): void => {
       decisionId: z.string().describe("Decision identifier"),
     }),
     annotations: PTAB_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getDecision(args.decisionId)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handlePtabError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getDecision(args.decisionId)), handlePtabError),
   })
 
   server.addTool({
@@ -132,15 +104,8 @@ export const registerPtabTools = (server: SomaServerInstance): void => {
       limit: z.number().int().min(1).max(100).default(25).describe("Number of results to return (1-100)"),
     }),
     annotations: PTAB_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.searchAppeals(args.query, args.limit)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handlePtabError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().searchAppeals(args.query, args.limit)), handlePtabError),
   })
 
   server.addTool({
@@ -150,14 +115,7 @@ export const registerPtabTools = (server: SomaServerInstance): void => {
       appealId: z.string().describe("Appeal identifier"),
     }),
     annotations: PTAB_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getAppeal(args.appealId)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handlePtabError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getAppeal(args.appealId)), handlePtabError),
   })
 }

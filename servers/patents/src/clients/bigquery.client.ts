@@ -1,11 +1,12 @@
 import { BigQuery } from "@google-cloud/bigquery"
+import type { Wire } from "functype"
 
 import { config } from "../lib/config"
 
 const DATASET = "patents-public-data.patents.publications"
 
 type BigQueryResult = {
-  rows: Record<string, unknown>[]
+  rows: ReadonlyArray<Record<string, unknown>>
   totalRows: number
   estimatedBytesProcessed: string
   estimatedCostUsd: string
@@ -55,7 +56,7 @@ const runQuery = async (sql: string, params?: Record<string, unknown>): Promise<
     const [rows] = await job.getQueryResults()
 
     return {
-      rows: rows as Record<string, unknown>[],
+      rows: rows as Wire<ReadonlyArray<Record<string, unknown>>>,
       totalRows: rows.length,
       estimatedBytesProcessed: bytesProcessed,
       estimatedCostUsd: costEstimate,
@@ -73,7 +74,7 @@ const runQuery = async (sql: string, params?: Record<string, unknown>): Promise<
 
 export const bigqueryPatentSearch = async (
   query: string,
-  fields: string[] = [
+  fields: readonly string[] = [
     "publication_number",
     "title_localized",
     "abstract_localized",

@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs"
 
+import type { Either } from "functype"
+import { Left } from "functype"
 import { type SomaServerInstance, UserError } from "somamcp"
 
 import { resourceStore, UUID_V4 } from "./store"
@@ -113,6 +115,15 @@ Standard SQL against patents-public-data.patents.publications:
 - Date: \`WHERE publication_date >= 20200101\`
 - Publication number in DOCDB format: US-7650331-B1`
 
+/** The downloaded PDF with this id, or why it can't be read. */
+const readDocument = (id: string): Either<UserError, { blob: string; mimeType: string }> =>
+  UUID_V4.test(id)
+    ? resourceStore
+        .getPath(id)
+        .toEither(new UserError("That document is not available; it may have expired."))
+        .map((path) => ({ blob: readFileSync(path).toString("base64"), mimeType: "application/pdf" }))
+    : Left(new UserError("Not a valid document id."))
+
 export const registerResources = (server: SomaServerInstance): void => {
   /**
    * The transient PDFs `odp-download-document` writes, addressable over MCP itself.
@@ -134,12 +145,7 @@ export const registerResources = (server: SomaServerInstance): void => {
         required: true,
       },
     ],
-    load: async ({ id }) => {
-      if (!UUID_V4.test(id)) throw new UserError("Not a valid document id.")
-      const path = resourceStore.getPath(id)
-      if (path === null) throw new UserError("That document is not available; it may have expired.")
-      return { blob: readFileSync(path).toString("base64"), mimeType: "application/pdf" }
-    },
+    load: ({ id }) => Promise.resolve().then(() => readDocument(id).orThrow((error) => error)),
   })
 
   server.addResourceTemplate({
@@ -154,8 +160,8 @@ export const registerResources = (server: SomaServerInstance): void => {
         required: true,
       },
     ],
-    load: async (args) => {
-      return {
+    load: (args) =>
+      Promise.resolve({
         text: JSON.stringify(
           {
             code: args.code,
@@ -175,8 +181,7 @@ export const registerResources = (server: SomaServerInstance): void => {
           null,
           2,
         ),
-      }
-    },
+      }),
   })
 
   server.addResource({
@@ -184,9 +189,10 @@ export const registerResources = (server: SomaServerInstance): void => {
     name: "USPTO Status Codes",
     description: "USPTO application status code definitions",
     mimeType: "application/json",
-    load: async () => ({
-      text: JSON.stringify(STATUS_CODES, null, 2),
-    }),
+    load: () =>
+      Promise.resolve({
+        text: JSON.stringify(STATUS_CODES, null, 2),
+      }),
   })
 
   server.addResource({
@@ -194,9 +200,10 @@ export const registerResources = (server: SomaServerInstance): void => {
     name: "Patent Data Sources",
     description: "Overview of all patent data sources available through this server",
     mimeType: "text/markdown",
-    load: async () => ({
-      text: SOURCES_DESCRIPTION,
-    }),
+    load: () =>
+      Promise.resolve({
+        text: SOURCES_DESCRIPTION,
+      }),
   })
 
   server.addResource({
@@ -204,8 +211,9 @@ export const registerResources = (server: SomaServerInstance): void => {
     name: "Search Syntax Guide",
     description: "Query syntax guide for EPO CQL, ODP, and BigQuery",
     mimeType: "text/markdown",
-    load: async () => ({
-      text: SEARCH_SYNTAX,
-    }),
+    load: () =>
+      Promise.resolve({
+        text: SEARCH_SYNTAX,
+      }),
   })
 }

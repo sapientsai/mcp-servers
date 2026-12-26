@@ -1,3 +1,4 @@
+import { None, type Option, Some } from "functype"
 import { UserError } from "somamcp"
 
 export { UserError }
@@ -39,10 +40,10 @@ const isErrorWithResponse = (error: unknown): error is { response: { status: num
   (error as Record<string, unknown>).response !== null
 
 /** The HTTP status an error carries, however it is shaped. */
-export const httpStatusOf = (error: unknown): number | undefined => {
-  if (isErrorWithStatus(error)) return error.status
-  if (isErrorWithResponse(error)) return error.response.status
-  return undefined
+export const httpStatusOf = (error: unknown): Option<number> => {
+  if (isErrorWithStatus(error)) return Some(error.status)
+  if (isErrorWithResponse(error)) return Some(error.response.status)
+  return None()
 }
 
 /**
@@ -54,12 +55,11 @@ export const httpStatusOf = (error: unknown): number | undefined => {
  * backoff a 403 takes four attempts and ~14 seconds to surface. 408 and 429 are the exceptions,
  * since both explicitly invite a later retry.
  */
-export const isRetryableError = (error: unknown): boolean => {
-  const status = httpStatusOf(error)
-  if (status === undefined) return true // network/parse failures are worth another go
-  if (status === 408 || status === 429) return true
-  return status < 400 || status >= 500
-}
+export const isRetryableError = (error: unknown): boolean =>
+  httpStatusOf(error).fold(
+    () => true, // network/parse failures are worth another go
+    (status) => status === 408 || status === 429 || status < 400 || status >= 500,
+  )
 
 /**
  * Builds a 403 handler for an ODP data tier this key may not be entitled to.

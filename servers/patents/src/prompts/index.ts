@@ -21,8 +21,8 @@ export const registerPrompts = (server: SomaServerInstance): void => {
         required: false,
       },
     ],
-    load: async (args) => {
-      return `# Prior Art Search Workflow
+    load: (args) =>
+      Promise.resolve(`# Prior Art Search Workflow
 
 ## Invention Description
 ${args.invention_description}
@@ -59,8 +59,7 @@ For key prior art found, check international coverage:
 - Use \`epo-legal-status\` to check if patents are still in force
 
 ### Step 6: Review & Document
-Compile findings with patent numbers, key claims, and relevance assessment.`
-    },
+Compile findings with patent numbers, key claims, and relevance assessment.`),
   })
 
   server.addPrompt({
@@ -79,8 +78,8 @@ Compile findings with patent numbers, key claims, and relevance assessment.`
         required: false,
       },
     ],
-    load: async (args) => {
-      return `# Patent Validity Analysis: ${args.patent_number}
+    load: (args) =>
+      Promise.resolve(`# Patent Validity Analysis: ${args.patent_number}
 
 ${args.claims_of_interest ? `## Claims of Interest: ${args.claims_of_interest}\n` : ""}
 
@@ -121,8 +120,7 @@ Compile validity analysis covering:
 - Novelty (35 USC 102) — prior art predating priority date
 - Obviousness (35 USC 103) — combinations of prior art
 - Written description (35 USC 112) — specification support
-- Prosecution history estoppel — narrowing amendments`
-    },
+- Prosecution history estoppel — narrowing amendments`),
   })
 
   server.addPrompt({
@@ -140,8 +138,8 @@ Compile validity analysis covering:
         required: false,
       },
     ],
-    load: async (args) => {
-      return `# Competitor Patent Portfolio Analysis: ${args.company_name}
+    load: (args) =>
+      Promise.resolve(`# Competitor Patent Portfolio Analysis: ${args.company_name}
 
 ${args.technology_area ? `## Technology Focus: ${args.technology_area}\n` : ""}
 
@@ -181,8 +179,7 @@ Compile portfolio insights:
 - Core vs. peripheral technology areas
 - Defensive vs. offensive patent strategy
 - White space opportunities
-- Potential licensing or acquisition targets`
-    },
+- Potential licensing or acquisition targets`),
   })
 
   server.addPrompt({
@@ -200,8 +197,8 @@ Compile portfolio insights:
         required: false,
       },
     ],
-    load: async (args) => {
-      return `# PTAB Research
+    load: (args) =>
+      Promise.resolve(`# PTAB Research
 
 ${args.patent_number ? `## Patent: ${args.patent_number}\n` : ""}
 ${args.query ? `## Query: ${args.query}\n` : ""}
@@ -232,8 +229,7 @@ For each relevant proceeding:
 ### Step 5: Impact Assessment
 - Which claims survived? Which were cancelled?
 - What prior art was most effective?
-- How does this affect the patent's enforceability?`
-    },
+- How does this affect the patent's enforceability?`),
   })
 
   server.addPrompt({
@@ -256,8 +252,8 @@ For each relevant proceeding:
         required: false,
       },
     ],
-    load: async (args) => {
-      return `# Freedom to Operate Analysis
+    load: (args) =>
+      Promise.resolve(`# Freedom to Operate Analysis
 
 ## Product Description
 ${args.product_description}
@@ -309,8 +305,7 @@ Compile FTO opinion:
 - High risk: active patents with claims covering product features
 - Medium risk: patents with arguable coverage
 - Low risk: expired, narrow, or likely invalid patents
-- Recommend design-arounds or licensing strategies`
-    },
+- Recommend design-arounds or licensing strategies`),
   })
 
   server.addPrompt({
@@ -333,8 +328,8 @@ Compile FTO opinion:
         required: false,
       },
     ],
-    load: async (args) => {
-      return `# Patent Landscape: ${args.technology_area}
+    load: (args) =>
+      Promise.resolve(`# Patent Landscape: ${args.technology_area}
 
 ${args.cpc_codes ? `## CPC Codes: ${args.cpc_codes}\n` : ""}
 ${args.date_range ? `## Date Range: ${args.date_range}\n` : ""}
@@ -381,7 +376,6 @@ Compile landscape summary:
 - Technology trend analysis
 - Geographic filing patterns
 - White space opportunities
-- Key patents to watch`
-    },
+- Key patents to watch`),
   })
 }

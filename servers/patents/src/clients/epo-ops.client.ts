@@ -1,8 +1,13 @@
+/* eslint-disable functype/prefer-option, functype/prefer-either --
+   prefer-option: these functions walk OPS's parsed XML, where any node or field may be missing, and
+   build JSON that leaves missing fields out. prefer-either: requests reject because withRetry
+   retries on a rejection, and respond() turns a rejection into the tool's answer. */
 import { XMLParser } from "fast-xml-parser"
+import type { Option } from "functype"
+import { None, Ref, Set, Some, tryCatchAsync } from "functype"
 
 import { config } from "../lib/config"
 import { withRetry } from "../lib/retry"
-import { BaseClient } from "./base.client"
 
 const EPO_AUTH_URL = "https://ops.epo.org/3.2/auth/accesstoken"
 const EPO_BASE_URL = "https://ops.epo.org/3.2/rest-services/"
@@ -14,7 +19,7 @@ type TokenCache = {
   expiresAt: number
 }
 
-let tokenCache: TokenCache | undefined
+const tokenCache = Ref<Option<TokenCache>>(None())
 
 const xmlParser = new XMLParser({
   ignoreAttributes: false,
@@ -38,9 +43,11 @@ const xmlParser = new XMLParser({
 })
 
 const getAccessToken = async (): Promise<string> => {
-  if (tokenCache && Date.now() < tokenCache.expiresAt) {
-    return tokenCache.token
-  }
+  const cached = tokenCache
+    .get()
+    .filter(({ expiresAt }) => Date.now() < expiresAt)
+    .orUndefined()
+  if (cached !== undefined) return cached.token
 
   const key = config.epoConsumerKey
   const secret = config.epoConsumerSecret
@@ -68,16 +75,18 @@ const getAccessToken = async (): Promise<string> => {
   }
 
   const data = (await response.json()) as { access_token: string }
-  tokenCache = {
-    token: data.access_token,
-    expiresAt: Date.now() + 19 * 60 * 1000, // 19 min (1 min buffer before 20 min expiry)
-  }
+  tokenCache.set(
+    Some({
+      token: data.access_token,
+      expiresAt: Date.now() + 19 * 60 * 1000, // 19 min (1 min buffer before 20 min expiry)
+    }),
+  )
 
-  return tokenCache.token
+  return data.access_token
 }
 
 const clearTokenCache = (): void => {
-  tokenCache = undefined
+  tokenCache.set(None())
 }
 
 const epoRequest = async <T>(path: string, accept = "application/xml"): Promise<T> => {
@@ -173,20 +182,20 @@ const resolveRef = (number: string, format?: EpoNumberFormat): { format: EpoNumb
  * token short-circuits it, so repeated status checks are free — and a cached token is itself
  * evidence the credentials worked within the last 19 minutes.
  */
-export const epoHealthCheck = async (): Promise<{ healthy: boolean; error?: string }> => {
-  try {
-    await getAccessToken()
-    return { healthy: true }
-  } catch (error) {
-    return { healthy: false, error: error instanceof Error ? error.message : String(error) }
-  }
-}
+export const epoHealthCheck = async (): Promise<{ healthy: boolean; error?: string }> =>
+  (await tryCatchAsync(getAccessToken, (error) => (error instanceof Error ? error.message : String(error)))).fold<{
+    healthy: boolean
+    error?: string
+  }>(
+    (error) => ({ healthy: false, error }),
+    () => ({ healthy: true }),
+  )
 
 export type EpoSearchHit = {
   publicationNumber: string
   kind?: string
   title?: string
-  applicants: string[]
+  applicants: readonly string[]
   publicationDate?: string
   familyId?: string
 }
@@ -194,7 +203,7 @@ export type EpoSearchHit = {
 export type EpoSearchResults = {
   total: number
   returned: number
-  hits: EpoSearchHit[]
+  hits: readonly EpoSearchHit[]
 }
 
 /** OPS XML parses to loosely-shaped nodes; these narrow it without reaching for `any`. */
@@ -204,17 +213,9 @@ const asNode = (value: unknown): Node | undefined =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Node) : undefined
 
 /** fast-xml-parser collapses single-element lists to the element itself. */
-const asNodes = (value: unknown): Node[] => {
-  if (Array.isArray(value)) {
-    const nodes: Node[] = []
-    for (const entry of value) {
-      const node = asNode(entry)
-      if (node !== undefined) nodes.push(node)
-    }
-    return nodes
-  }
-  const single = asNode(value)
-  return single === undefined ? [] : [single]
+const asNodes = (value: unknown): readonly Node[] => {
+  const entries: readonly unknown[] = Array.isArray(value) ? value : [value]
+  return entries.map(asNode).filter((node): node is Node => node !== undefined)
 }
 
 /** Doc numbers and dates arrive as either strings or numbers depending on the field. */
@@ -227,23 +228,23 @@ const at = (node: Node | undefined, key: string): unknown => node?.[key]
  * Applicants in their epodoc rendering. OPS lists every party twice — once epodoc, once in the
  * original script — and the duplicate doubles the list without adding information.
  */
-const extractApplicants = (bibliographicData: Node | undefined): string[] =>
+const extractApplicants = (bibliographicData: Node | undefined): readonly string[] =>
   asNodes(at(asNode(at(asNode(at(bibliographicData, "parties")), "applicants")), "applicant"))
     .filter((a) => a["@_data-format"] !== "original")
     .map((a) => asText(at(asNode(at(a, "applicant-name")), "name")))
     .filter((n): n is string => n !== undefined)
 
 /** A value that may be a single item or a list, rendered as a list of strings. */
-const asTexts = (value: unknown): string[] =>
+const asTexts = (value: unknown): readonly string[] =>
   (Array.isArray(value) ? value : [value])
     .map((v) => asText(v) ?? asText(at(asNode(v), "#text")))
     .filter((t): t is string => t !== undefined && t.trim() !== "")
 
 /** OPS publishes EP text in de/en/fr. Prefer English, else take whatever came first. */
-const pickLanguageBlock = (blocks: Node[]): Node | undefined =>
+const pickLanguageBlock = (blocks: readonly Node[]): Node | undefined =>
   blocks.find((b) => asText(at(b, "@_lang"))?.toUpperCase() === "EN") ?? blocks[0]
 
-const languagesOf = (blocks: Node[]): string[] =>
+const languagesOf = (blocks: readonly Node[]): readonly string[] =>
   blocks.map((b) => asText(at(b, "@_lang"))?.toUpperCase()).filter((l): l is string => l !== undefined)
 
 /** Prefers the English title; OPS returns one entry per language, in no guaranteed order. */
@@ -268,7 +269,7 @@ export const projectSearchResults = (parsed: unknown): EpoSearchResults => {
   const total = Number(asText(at(search, "@_total-result-count")) ?? 0)
   const documents = asNodes(at(asNode(at(search, "search-result")), "exchange-documents"))
 
-  const hits: EpoSearchHit[] = documents.flatMap((wrapper) =>
+  const hits: readonly EpoSearchHit[] = documents.flatMap((wrapper) =>
     asNodes(at(wrapper, "exchange-document")).map((doc) => {
       const bib = asNode(at(doc, "bibliographic-data"))
       const ids = asNodes(at(asNode(at(bib, "publication-reference")), "document-id"))
@@ -331,27 +332,27 @@ export type EpoPublication = {
   publicationDate?: string
   title?: string
   abstract?: string
-  applicants: string[]
-  inventors: string[]
-  ipcClasses: string[]
-  cpcClasses: string[]
+  applicants: readonly string[]
+  inventors: readonly string[]
+  ipcClasses: readonly string[]
+  cpcClasses: readonly string[]
   /** National classification symbols, e.g. the USPC entry on a US grant. */
-  nationalClasses: string[]
-  priorityClaims: EpoPriorityClaim[]
+  nationalClasses: readonly string[]
+  priorityClaims: readonly EpoPriorityClaim[]
   /** The earliest priority date, which is what sets the prior-art cut-off. */
   earliestPriorityDate?: string
-  citations: EpoCitation[]
+  citations: readonly EpoCitation[]
   applicationNumber?: string
   familyId?: string
 }
 
 export type EpoBiblio = {
   /** One entry per publication of this number — a number granted in Europe yields A1 and B1. */
-  publications: EpoPublication[]
+  publications: readonly EpoPublication[]
 }
 
 /** Inventors in their epodoc rendering, for the same reason as applicants. */
-const extractInventors = (bibliographicData: Node | undefined): string[] =>
+const extractInventors = (bibliographicData: Node | undefined): readonly string[] =>
   asNodes(at(asNode(at(asNode(at(bibliographicData, "parties")), "inventors")), "inventor"))
     .filter((i) => i["@_data-format"] !== "original")
     .map((i) => asText(at(asNode(at(i, "inventor-name")), "name")))
@@ -406,13 +407,14 @@ const classificationSymbol = (node: Node): { scheme: string; symbol: string } | 
  * OPS emits every CPC symbol twice, once per generating office (US and EP), so this dedupes —
  * otherwise the list silently doubles.
  */
-const extractClassifications = (bib: Node | undefined): { cpcClasses: string[]; nationalClasses: string[] } => {
+const extractClassifications = (
+  bib: Node | undefined,
+): { cpcClasses: readonly string[]; nationalClasses: readonly string[] } => {
   const all = asNodes(at(asNode(at(bib, "patent-classifications")), "patent-classification"))
     .map(classificationSymbol)
     .filter((c): c is { scheme: string; symbol: string } => c !== undefined)
-  const symbols = (predicate: (scheme: string) => boolean) => [
-    ...new Set(all.filter((c) => predicate(c.scheme)).map((c) => c.symbol)),
-  ]
+  const symbols = (predicate: (scheme: string) => boolean) =>
+    Set(all.filter((c) => predicate(c.scheme)).map((c) => c.symbol)).toArray()
   return {
     cpcClasses: symbols((scheme) => scheme.startsWith("CPC")),
     nationalClasses: symbols((scheme) => scheme === "UC"),
@@ -420,7 +422,7 @@ const extractClassifications = (bib: Node | undefined): { cpcClasses: string[]; 
 }
 
 /** Priority claims, which set the prior-art cut-off and so belong in any bibliographic record. */
-const extractPriorityClaims = (bib: Node | undefined): EpoPriorityClaim[] =>
+const extractPriorityClaims = (bib: Node | undefined): readonly EpoPriorityClaim[] =>
   asNodes(at(asNode(at(bib, "priority-claims")), "priority-claim"))
     .map((claim, index) => {
       const ids = asNodes(at(claim, "document-id"))
@@ -436,7 +438,7 @@ const extractPriorityClaims = (bib: Node | undefined): EpoPriorityClaim[] =>
     .filter((claim) => claim.number !== "")
 
 /** Prior art on the record — examiner and applicant citations, patent and non-patent alike. */
-const extractCitations = (bib: Node | undefined): EpoCitation[] =>
+const extractCitations = (bib: Node | undefined): readonly EpoCitation[] =>
   asNodes(at(asNode(at(bib, "references-cited")), "citation"))
     .map((citation) => {
       const patent = asNode(at(citation, "patcit"))
@@ -463,7 +465,7 @@ export const projectBiblio = (parsed: unknown): EpoBiblio => {
     at(asNode(at(asNode(at(asNode(parsed), "world-patent-data")), "exchange-documents")), "exchange-document"),
   )
 
-  const publications: EpoPublication[] = documents.map((doc) => {
+  const publications: readonly EpoPublication[] = documents.map((doc) => {
     const bib = asNode(at(doc, "bibliographic-data"))
     const ids = asNodes(at(asNode(at(bib, "publication-reference")), "document-id"))
     const byType = (type: string) => ids.find((d) => d["@_document-id-type"] === type)
@@ -516,7 +518,7 @@ export const epoGetBiblio = async (number: string, format?: EpoNumberFormat): Pr
 }
 
 export type EpoAbstract = {
-  publications: Array<{ publicationNumber: string; kind?: string; text?: string }>
+  publications: ReadonlyArray<{ publicationNumber: string; kind?: string; text?: string }>
 }
 
 /** Flattens an OPS abstract response. Exported for testing. */
@@ -541,14 +543,14 @@ export type EpoTextResult = {
   publication: string
   kind?: string
   /** Every kind OPS publishes under this number, when it was consulted. */
-  availableKinds: string[]
+  availableKinds: readonly string[]
   granted: boolean
   note?: string
   /** The language the text below is in. */
   language?: string
-  availableLanguages: string[]
+  availableLanguages: readonly string[]
   /** One entry per claim, or per description paragraph. */
-  text: string[]
+  text: readonly string[]
 }
 
 /**
@@ -563,7 +565,7 @@ export type EpoTextResult = {
 export const projectFulltext = (
   document: unknown,
   constituent: "claims" | "description",
-): { language?: string; availableLanguages: string[]; text: string[] } => {
+): { language?: string; availableLanguages: readonly string[]; text: readonly string[] } => {
   const fulltext = asNodes(
     at(asNode(at(asNode(at(asNode(document), "world-patent-data")), "fulltext-documents")), "fulltext-document"),
   )
@@ -587,14 +589,11 @@ const servedKind = (document: unknown): string | undefined => {
   const fulltext = asNodes(
     at(asNode(at(asNode(at(asNode(document), "world-patent-data")), "fulltext-documents")), "fulltext-document"),
   )
-  for (const doc of fulltext) {
-    const ref = asNode(at(asNode(at(doc, "bibliographic-data")), "publication-reference"))
-    const kind = asNodes(at(ref, "document-id"))
-      .map((id) => asText(at(id, "kind")))
-      .find((k) => k !== undefined)
-    if (kind !== undefined) return kind
-  }
-  return undefined
+  return fulltext
+    .map((doc) => asNode(at(asNode(at(doc, "bibliographic-data")), "publication-reference")))
+    .flatMap((ref) => asNodes(at(ref, "document-id")))
+    .map((id) => asText(at(id, "kind")))
+    .find((kind) => kind !== undefined)
 }
 
 /** `EP1000000` + `B1` -> `EP.1000000.B1`. */
@@ -622,7 +621,7 @@ const fetchText = async (
 ): Promise<EpoTextResult> => {
   const { format: fmt, num } = resolveRef(number, format)
 
-  const serve = async (path: string, publication: string, availableKinds: string[], note?: string) => {
+  const serve = async (path: string, publication: string, availableKinds: readonly string[], note?: string) => {
     const document = await epoRequest(`published-data/publication/${path}/${constituent}`).catch((error: unknown) => {
       // OPS carries full text for EP and WO only. Its own answer is a 404 naming an "unsupported
       // country code", which reads as a malformed request rather than a coverage boundary.
@@ -681,18 +680,18 @@ export type EpoFamilyMember = {
   kind?: string
   publicationDate?: string
   title?: string
-  applicants: string[]
+  applicants: readonly string[]
   familyId?: string
 }
 
 export type EpoFamily = {
   total: number
   /** Distinct country codes across the family — the coverage map an FTO question asks for. */
-  jurisdictions: string[]
+  jurisdictions: readonly string[]
   /** OPS reports whether the response carries legal events. This constituent never does. */
   carriesLegalStatus: boolean
   note: string
-  members: EpoFamilyMember[]
+  members: readonly EpoFamilyMember[]
 }
 
 /**
@@ -705,7 +704,7 @@ export const projectFamily = (parsed: unknown): EpoFamily => {
   const total = Number(asText(at(family, "@_total-result-count")) ?? 0)
   const carriesLegalStatus = asText(at(family, "@_legal")) === "true"
 
-  const members: EpoFamilyMember[] = asNodes(at(family, "family-member")).map((member) => {
+  const members: readonly EpoFamilyMember[] = asNodes(at(family, "family-member")).map((member) => {
     const ids = asNodes(at(asNode(at(member, "publication-reference")), "document-id"))
     const byType = (type: string) => ids.find((d) => d["@_document-id-type"] === type)
     const docdb = byType("docdb")
@@ -726,7 +725,9 @@ export const projectFamily = (parsed: unknown): EpoFamily => {
     }
   })
 
-  const jurisdictions = [...new Set(members.map((m) => m.country).filter((c): c is string => c !== undefined))].sort()
+  const jurisdictions = Set(members.map((m) => m.country).filter((c): c is string => c !== undefined))
+    .toArray()
+    .toSorted()
 
   return {
     total,
@@ -772,7 +773,7 @@ export type EpoLegalStatusMember = {
   country?: string
   publicationNumber: string
   kind?: string
-  events: EpoLegalEvent[]
+  events: readonly EpoLegalEvent[]
   /**
    * Set when this publication carries no events of its own but a sibling of the same number
    * does — the granted B1 is typically empty while the whole EP history hangs off the A1.
@@ -784,8 +785,8 @@ export type EpoLegalStatusMember = {
 export type EpoLegalStatus = {
   total: number
   eventCount: number
-  jurisdictions: string[]
-  members: EpoLegalStatusMember[]
+  jurisdictions: readonly string[]
+  members: readonly EpoLegalStatusMember[]
 }
 
 /** OPS mixes `2002-06-05` and `20020423` across date fields; normalise both to ISO. */
@@ -814,12 +815,12 @@ export const projectLegalStatus = (parsed: unknown): EpoLegalStatus => {
   const family = asNode(at(asNode(at(asNode(parsed), "world-patent-data")), "patent-family"))
   const total = Number(asText(at(family, "@_total-result-count")) ?? 0)
 
-  const members: EpoLegalStatusMember[] = asNodes(at(family, "family-member")).map((member) => {
+  const recorded: readonly EpoLegalStatusMember[] = asNodes(at(family, "family-member")).map((member) => {
     const ids = asNodes(at(asNode(at(member, "publication-reference")), "document-id"))
     const docdb = ids.find((d) => d["@_document-id-type"] === "docdb")
     const epodoc = ids.find((d) => d["@_document-id-type"] === "epodoc")
 
-    const events: EpoLegalEvent[] = asNodes(at(member, "legal")).map((event) => {
+    const events: readonly EpoLegalEvent[] = asNodes(at(member, "legal")).map((event) => {
       const detailBlock = asNode(at(event, "L500EP"))
       return {
         code: asText(at(event, "@_code")) ?? "",
@@ -848,27 +849,30 @@ export const projectLegalStatus = (parsed: unknown): EpoLegalStatus => {
 
   // Event-level countries matter more than member-level ones here: a single EP event lapses
   // across many contracting states, and those states appear nowhere in the member list.
-  const jurisdictions = [
-    ...new Set(members.flatMap((m) => [m.country, ...m.events.map((e) => e.country)]).filter((c): c is string => !!c)),
-  ].sort()
+  const jurisdictions = Set(
+    recorded.flatMap((m) => [m.country, ...m.events.map((e) => e.country)]).filter((c): c is string => !!c),
+  )
+    .toArray()
+    .toSorted()
 
   // OPS hangs the whole EP prosecution history off the A1 and leaves the granted B1 empty: for
   // EP1000000 that is 50 events against 0. Read on its own, a B1 with no events says "nothing
   // adverse recorded" when it means "recorded elsewhere" — and the B1 is the publication a
   // freedom-to-operate question is actually about. Point at the sibling rather than copying its
   // events onto a record OPS never attached them to.
-  for (const member of members) {
-    if (member.events.length > 0) continue
-    const sibling = members.find(
-      (s) => s !== member && s.publicationNumber === member.publicationNumber && s.events.length > 0,
-    )
-    if (sibling === undefined) continue
+  const members = recorded.map((member): EpoLegalStatusMember => {
+    if (member.events.length > 0) return member
+    const sibling = recorded.find((s) => s.publicationNumber === member.publicationNumber && s.events.length > 0)
+    if (sibling === undefined) return member
     const siblingId = `${sibling.publicationNumber}${sibling.kind ?? ""}`
-    member.eventsRecordedOn = siblingId
-    member.note =
-      `No legal events are recorded against this publication. OPS attaches the history for this ` +
-      `number to ${siblingId} — read that record's events, which govern this publication too.`
-  }
+    return {
+      ...member,
+      eventsRecordedOn: siblingId,
+      note:
+        `No legal events are recorded against this publication. OPS attaches the history for this ` +
+        `number to ${siblingId} — read that record's events, which govern this publication too.`,
+    }
+  })
 
   return {
     total,

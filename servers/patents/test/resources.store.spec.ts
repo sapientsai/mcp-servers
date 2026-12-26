@@ -31,7 +31,7 @@ describe("createFileStore", () => {
   it("round-trips put → getPath", () => {
     const { store } = freshStore()
     const { id } = store.put(Buffer.from("%PDF-1.7 hello"), "pdf")
-    const path = store.getPath(id)
+    const path = store.getPath(id).orThrow()
     expect(path).not.toBeNull()
     expect(path).toMatch(new RegExp(`${id}\\.pdf$`))
   })
@@ -39,30 +39,30 @@ describe("createFileStore", () => {
   it("returns null and unlinks a file past its TTL", () => {
     const { store } = freshStore(600)
     const { id } = store.put(Buffer.from("stale"), "pdf")
-    const path = store.getPath(id)!
+    const path = store.getPath(id).orThrow()
     expect(existsSync(path)).toBe(true)
 
     backdate(path, 601)
-    expect(store.getPath(id)).toBeNull()
+    expect(store.getPath(id).isNone()).toBe(true)
     expect(existsSync(path)).toBe(false)
   })
 
   it("returns null for a malformed UUID without touching the filesystem", () => {
     const { store } = freshStore()
-    expect(store.getPath("not-a-uuid")).toBeNull()
-    expect(store.getPath("../../etc/passwd")).toBeNull()
+    expect(store.getPath("not-a-uuid").isNone()).toBe(true)
+    expect(store.getPath("../../etc/passwd").isNone()).toBe(true)
   })
 
   it("sweep removes only expired files", () => {
     const { dir, store } = freshStore(600)
     const fresh = store.put(Buffer.from("keep"), "pdf")
     const stale = store.put(Buffer.from("drop"), "pdf")
-    const stalePath = store.getPath(stale.id)!
+    const stalePath = store.getPath(stale.id).orThrow()
     backdate(stalePath, 601)
 
     store.sweep()
 
-    expect(store.getPath(fresh.id)).not.toBeNull()
+    expect(store.getPath(fresh.id).isSome()).toBe(true)
     expect(existsSync(stalePath)).toBe(false)
     // Directory survives the sweep.
     expect(statSync(dir).isDirectory()).toBe(true)

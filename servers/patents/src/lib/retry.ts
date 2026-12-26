@@ -1,3 +1,5 @@
+import { tryCatchAsync } from "functype"
+
 import { config } from "./config"
 import { isRetryableError } from "./errors"
 
@@ -24,23 +26,21 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 export const withRetry = async <T>(fn: () => Promise<T>, opts?: Partial<RetryOptions>): Promise<T> => {
   const { maxRetries, minWait, maxWait } = { ...defaultOptions, ...opts }
 
-  let lastError: unknown
-
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      return await fn()
-    } catch (error) {
-      lastError = error
-
-      // A permanent failure will not become a success on the next attempt; surface it now.
-      if (attempt === maxRetries || !isRetryableError(error)) {
-        break
-      }
-
-      const delay = computeDelay(attempt, minWait, maxWait)
-      await sleep(delay)
-    }
+  const attempt = async (n: number): Promise<T> => {
+    const result = await tryCatchAsync<unknown, T>(
+      async () => fn(),
+      (error) => error,
+    )
+    return result.foldAsync<T>(
+      async (error) => {
+        // A permanent failure will not become a success on the next attempt; surface it now.
+        if (n >= maxRetries || !isRetryableError(error)) return Promise.reject(error)
+        await sleep(computeDelay(n, minWait, maxWait))
+        return attempt(n + 1)
+      },
+      (value) => Promise.resolve(value),
+    )
   }
 
-  throw lastError
+  return attempt(0)
 }
