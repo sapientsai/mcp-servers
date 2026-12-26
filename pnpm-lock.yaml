@@ -221,8 +221,8 @@ importers:
         specifier: npm:typescript@7.1.2
         version: typescript@7.1.2
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@25.9.13)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@25.9.13)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -246,8 +246,8 @@ importers:
         specifier: ^24.19.5
         version: 24.19.5
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -274,8 +274,8 @@ importers:
         specifier: ^24.19.5
         version: 24.19.5
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -308,8 +308,8 @@ importers:
         specifier: ^7.13.0
         version: 7.13.0(typescript@6.0.3)
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -351,8 +351,8 @@ importers:
         specifier: ^5.20261210.1
         version: 5.20261210.1(@types/node@24.19.5)
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -382,8 +382,8 @@ importers:
         specifier: ^24.19.5
         version: 24.19.5
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -416,8 +416,8 @@ importers:
         specifier: ^24.19.5
         version: 24.19.5
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -444,8 +444,8 @@ importers:
         specifier: ^5.20261210.1
         version: 5.20261210.1(@types/node@24.19.5)
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -472,8 +472,8 @@ importers:
         specifier: ^24.19.5
         version: 24.19.5
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -506,8 +506,8 @@ importers:
         specifier: ^1.15.6
         version: 1.15.6
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -537,8 +537,8 @@ importers:
         specifier: ^1.15.6
         version: 1.15.6
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -574,8 +574,8 @@ importers:
         specifier: ^1.15.6
         version: 1.15.6
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -596,8 +596,8 @@ importers:
         specifier: ^24.19.5
         version: 24.19.5
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -621,8 +621,8 @@ importers:
         specifier: ^24.19.5
         version: 24.19.5
       ts-builds:
-        specifier: ^5.3.0
-        version: 5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+        specifier: ^5.3.1
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(tsx@4.23.16)(typescript@6.0.3)
@@ -2902,8 +2902,8 @@ packages:
   tr46@0.0.3:
     resolution: {integrity: sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw==}
 
-  ts-builds@5.3.0:
-    resolution: {integrity: sha512-jwszs54kzEIS/AD2KiV5VOTJhnNX+Sz48ehFTO9nx8V0L/PvYd6zNJn1XIPxQG2PTqFSurATph+G2YtMJ9ewqQ==}
+  ts-builds@5.3.1:
+    resolution: {integrity: sha512-B1rLbUTsFTBzJmciOpJ6xk0irNiF2RBrGk9VC1nR+wt1gCg4t2ds8ongfTM9o0EO/CD4if1Cih0Hpf2pflEI4w==}
     engines: {node: ^22.12.0 || ^24.0.0 || >=26.0.0}
     hasBin: true
     peerDependencies:
@@ -5154,7 +5154,7 @@ snapshots:
 
   tr46@0.0.3: {}
 
-  ts-builds@5.3.0(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)):
+  ts-builds@5.3.1(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)):
     dependencies:
       '@typescript/native': typescript@7.1.2
       '@vitest/coverage-v8': 5.1.2(@types/node@25.9.13)(@vitest/ui@5.1.2)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))(vitest@5.1.2)
@@ -5190,7 +5190,7 @@ snapshots:
       - svelte
       - vite-plus
 
-  ts-builds@5.3.0(@opentelemetry/api@1.9.1)(@types/node@25.9.13)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)):
+  ts-builds@5.3.1(@opentelemetry/api@1.9.1)(@types/node@25.9.13)(tsdown@0.23.10(tsx@4.23.16)(typescript@6.0.3))(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)):
     dependencies:
       '@typescript/native': typescript@7.1.2
       '@vitest/coverage-v8': 5.1.2(@types/node@25.9.13)(@vitest/ui@5.1.2)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))(vitest@5.1.2)
