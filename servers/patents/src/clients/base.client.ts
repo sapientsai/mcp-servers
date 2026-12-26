@@ -52,68 +52,40 @@ export class BaseClient {
 
   private buildUrl(path: string, params?: Record<string, string>): string {
     const url = new URL(path, this.baseUrl)
-    if (params) {
-      for (const [key, value] of Object.entries(params)) {
-        if (value !== undefined && value !== "") {
-          url.searchParams.set(key, value)
-        }
-      }
-    }
+    Object.entries(params ?? {})
+      .filter(([, value]) => value !== "")
+      .forEach(([key, value]) => url.searchParams.set(key, value))
     return url.toString()
   }
 
-  private async request<T>(url: string, init: RequestInit): Promise<T> {
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), this.timeout)
-
-    try {
-      const response = await fetch(url, {
-        ...init,
-        headers: this.headers,
-        signal: controller.signal,
-      })
-
-      if (!response.ok) {
-        const body = await response.text()
-        throw createHttpError(response.status, response.statusText, body)
-      }
-
-      return (await response.json()) as T
-    } catch (error) {
-      if (error instanceof Error && "status" in error) throw error
-
-      if (error instanceof DOMException && error.name === "AbortError") {
-        throw new Error(`Request to ${url} timed out after ${this.timeout}ms`, { cause: error })
-      }
-
-      throw error
-    } finally {
-      clearTimeout(timeoutId)
-    }
+  private request<T>(url: string, init: RequestInit): Promise<T> {
+    return this.send(url, { ...init, headers: this.headers }, async (response) => (await response.json()) as T)
   }
 
-  private async requestBinary(url: string): Promise<{ data: Uint8Array; contentType: string }> {
+  private requestBinary(url: string): Promise<{ data: Uint8Array; contentType: string }> {
+    // fetch follows the ODP 302 redirect to the pre-signed download URL automatically
+    return this.send(url, { method: "GET", headers: { ...this.headers, Accept: "*/*" } }, async (response) => ({
+      data: new Uint8Array(await response.arrayBuffer()),
+      contentType: response.headers.get("content-type") ?? "application/octet-stream",
+    }))
+  }
+
+  /** Sends a request and reads its body, both within the timeout. */
+  private async send<T>(url: string, init: RequestInit, read: (response: Response) => Promise<T>): Promise<T> {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), this.timeout)
 
     try {
-      // fetch follows the ODP 302 redirect to the pre-signed download URL automatically
-      const response = await fetch(url, {
-        method: "GET",
-        headers: { ...this.headers, Accept: "*/*" },
-        signal: controller.signal,
-      })
+      const response = await fetch(url, { ...init, signal: controller.signal })
 
       if (!response.ok) {
         const body = await response.text()
+        // eslint-disable-next-line functype/prefer-either -- withRetry retries on a rejection
         throw createHttpError(response.status, response.statusText, body)
       }
 
-      const data = new Uint8Array(await response.arrayBuffer())
-      return { data, contentType: response.headers.get("content-type") ?? "application/octet-stream" }
+      return await read(response)
     } catch (error) {
-      if (error instanceof Error && "status" in error) throw error
-
       if (error instanceof DOMException && error.name === "AbortError") {
         throw new Error(`Request to ${url} timed out after ${this.timeout}ms`, { cause: error })
       }

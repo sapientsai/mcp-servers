@@ -7,7 +7,7 @@ import {
   bigqueryPatentFamily,
   bigqueryPatentSearch,
 } from "../clients/bigquery.client"
-import { handleApiError } from "../lib/errors"
+import { respond } from "../lib/respond"
 
 const readOnlyAnnotations = {
   readOnlyHint: true as const,
@@ -36,14 +36,8 @@ or when ODP/EPO results are insufficient.`,
       limit: z.number().min(1).max(100).default(25).describe("Maximum results to return"),
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await bigqueryPatentSearch(args.query, args.fields, args.limit)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await bigqueryPatentSearch(args.query, args.fields, args.limit), null, 2)),
   })
 
   server.addTool({
@@ -55,14 +49,7 @@ Complements epo-family-lookup with BigQuery's comprehensive dataset.`,
       family_id: z.string().describe("INPADOC family ID to look up"),
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await bigqueryPatentFamily(args.family_id)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => respond(async () => JSON.stringify(await bigqueryPatentFamily(args.family_id), null, 2)),
   })
 
   server.addTool({
@@ -81,14 +68,8 @@ Useful for prior art analysis and understanding technology lineage.`,
         .describe("Citation depth: 1 for direct citations, 2 to also include the citations of those citations"),
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await bigqueryCitationNetwork(args.publication_number, args.depth)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await bigqueryCitationNetwork(args.publication_number, args.depth), null, 2)),
   })
 
   server.addTool({
@@ -104,13 +85,9 @@ Useful for patent landscape analysis and identifying trends in technology areas.
       date_to: z.string().optional().describe("End date filter (YYYYMMDD format, e.g., 20261231)"),
     }),
     annotations: readOnlyAnnotations,
-    execute: async (args) => {
-      try {
-        const result = await bigqueryCpcAnalytics(args.cpc_prefix, args.date_from, args.date_to)
-        return JSON.stringify(result, null, 2)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () =>
+        JSON.stringify(await bigqueryCpcAnalytics(args.cpc_prefix, args.date_from, args.date_to), null, 2),
+      ),
   })
 }

@@ -2,7 +2,7 @@ export type PaginatedResponse<T> = {
   total: number
   count: number
   offset: number
-  items: T[]
+  items: ReadonlyArray<T>
   hasMore: boolean
   nextOffset?: number
 }

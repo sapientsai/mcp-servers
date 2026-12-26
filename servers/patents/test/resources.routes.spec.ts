@@ -18,7 +18,7 @@ beforeAll(() => {
   registerResourceRoutes(server, store)
   validId = store.put(Buffer.from("%PDF-1.7 body"), "pdf").id
   staleId = store.put(Buffer.from("%PDF-1.7 old"), "pdf").id
-  const stalePath = store.getPath(staleId)!
+  const stalePath = store.getPath(staleId).orThrow()
   const past = new Date(Date.now() - 601 * 1000)
   utimesSync(stalePath, past, past)
 })

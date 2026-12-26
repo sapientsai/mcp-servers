@@ -1,9 +1,11 @@
+import { Option } from "functype"
 import type { SomaServerInstance } from "somamcp"
 import { z } from "zod"
 
 import { OdpClient } from "../clients/odp.client"
 import { config } from "../lib/config"
 import { handleApiError, isForbiddenError } from "../lib/errors"
+import { respond } from "../lib/respond"
 
 const OA_ANNOTATIONS = {
   readOnlyHint: true,
@@ -28,11 +30,7 @@ export const handleOfficeActionError = (error: unknown): string =>
 
 const createClient = (): OdpClient => {
   return new OdpClient({
-    apiKey:
-      config.usptoApiKey ??
-      (() => {
-        throw new Error("USPTO_API_KEY is required")
-      })(),
+    apiKey: Option(config.usptoApiKey).orThrow(() => new Error("USPTO_API_KEY is required")),
     timeout: config.requestTimeout,
   })
 }
@@ -46,15 +44,11 @@ export const registerOfficeActionsTools = (server: SomaServerInstance): void => 
       applicationNumber: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: OA_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getOfficeActionText(args.applicationNumber)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleOfficeActionError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () => JSON.stringify(await createClient().getOfficeActionText(args.applicationNumber)),
+        handleOfficeActionError,
+      ),
   })
 
   server.addTool({
@@ -65,15 +59,11 @@ export const registerOfficeActionsTools = (server: SomaServerInstance): void => 
       limit: z.number().int().min(1).max(100).default(25).describe("Number of results to return (1-100)"),
     }),
     annotations: OA_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.searchOfficeActions(args.query, args.limit)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleOfficeActionError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () => JSON.stringify(await createClient().searchOfficeActions(args.query, args.limit)),
+        handleOfficeActionError,
+      ),
   })
 
   server.addTool({
@@ -84,15 +74,11 @@ export const registerOfficeActionsTools = (server: SomaServerInstance): void => 
       applicationNumber: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: OA_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getOfficeActionCitations(args.applicationNumber)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleOfficeActionError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () => JSON.stringify(await createClient().getOfficeActionCitations(args.applicationNumber)),
+        handleOfficeActionError,
+      ),
   })
 
   server.addTool({
@@ -103,14 +89,10 @@ export const registerOfficeActionsTools = (server: SomaServerInstance): void => 
       applicationNumber: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: OA_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getOfficeActionRejections(args.applicationNumber)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleOfficeActionError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () => JSON.stringify(await createClient().getOfficeActionRejections(args.applicationNumber)),
+        handleOfficeActionError,
+      ),
   })
 }

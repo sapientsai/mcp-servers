@@ -1,3 +1,5 @@
+import { Option } from "functype"
+
 import { normalizePatentNumber } from "../lib/patent-number"
 import { BaseClient } from "./base.client"
 
@@ -8,10 +10,9 @@ export type OdpConfig = {
 }
 
 export const getOdpConfig = (): OdpConfig => {
-  const apiKey = process.env.USPTO_API_KEY
-  if (!apiKey) {
-    throw new Error("USPTO_API_KEY environment variable is required for ODP client")
-  }
+  const apiKey = Option(process.env.USPTO_API_KEY)
+    .filter((key) => key !== "")
+    .orThrow(() => new Error("USPTO_API_KEY environment variable is required for ODP client"))
   return {
     apiKey,
     baseUrl: process.env.USPTO_BASE_URL ?? "https://api.uspto.gov/api/v1/",

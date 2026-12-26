@@ -1,11 +1,12 @@
 import { pathToFileURL } from "node:url"
 
+import { Option } from "functype"
 import type { ContentResult, SomaServerInstance } from "somamcp"
 import { z } from "zod"
 
 import { OdpClient } from "../clients/odp.client"
 import { config } from "../lib/config"
-import { handleApiError } from "../lib/errors"
+import { respond } from "../lib/respond"
 import type { TransportType } from "../lib/types"
 import { type FileStore, resourceStore } from "../resources/store"
 
@@ -17,11 +18,8 @@ const ODP_ANNOTATIONS = {
 } as const
 
 const createClient = (): OdpClient => {
-  if (!config.usptoApiKey) {
-    throw new Error("USPTO_API_KEY is required for ODP tools")
-  }
   return new OdpClient({
-    apiKey: config.usptoApiKey,
+    apiKey: Option(config.usptoApiKey).orThrow(() => new Error("USPTO_API_KEY is required for ODP tools")),
     timeout: config.requestTimeout,
   })
 }
@@ -75,8 +73,8 @@ export const buildDownloadResult = async (
       : (() => {
           const path = store.getPath(id)
           return {
-            path,
-            url: path === null ? null : pathToFileURL(path).href,
+            path: path.orNull(),
+            url: path.map((p) => pathToFileURL(p).href).orNull(),
             mimeType: "application/pdf",
             expiresInSeconds: store.ttlSeconds,
             note:
@@ -137,23 +135,20 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
         ),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.searchApplications({
-          query: args.query,
-          mode: args.mode,
-          limit: args.limit,
-          offset: args.offset,
-          sortField: args.sortField,
-          sortOrder: args.sortOrder,
-          fields: args.fields,
-        })
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () =>
+        JSON.stringify(
+          await createClient().searchApplications({
+            query: args.query,
+            mode: args.mode,
+            limit: args.limit,
+            offset: args.offset,
+            sortField: args.sortField,
+            sortOrder: args.sortOrder,
+            fields: args.fields,
+          }),
+        ),
+      ),
   })
 
   server.addTool({
@@ -164,15 +159,8 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
       applicationNumberText: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getApplication(args.applicationNumberText)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getApplication(args.applicationNumberText))),
   })
 
   server.addTool({
@@ -183,15 +171,8 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
       applicationNumberText: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getApplicationMetadata(args.applicationNumberText)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getApplicationMetadata(args.applicationNumberText))),
   })
 
   server.addTool({
@@ -202,15 +183,8 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
       applicationNumberText: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getContinuity(args.applicationNumberText)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getContinuity(args.applicationNumberText))),
   })
 
   server.addTool({
@@ -220,15 +194,8 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
       applicationNumberText: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getAssignment(args.applicationNumberText)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getAssignment(args.applicationNumberText))),
   })
 
   server.addTool({
@@ -239,15 +206,8 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
       applicationNumberText: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getAdjustment(args.applicationNumberText)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getAdjustment(args.applicationNumberText))),
   })
 
   server.addTool({
@@ -257,15 +217,8 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
       applicationNumberText: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getAttorney(args.applicationNumberText)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getAttorney(args.applicationNumberText))),
   })
 
   server.addTool({
@@ -275,15 +228,8 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
       applicationNumberText: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getForeignPriority(args.applicationNumberText)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getForeignPriority(args.applicationNumberText))),
   })
 
   server.addTool({
@@ -294,15 +240,8 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
       applicationNumberText: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getTransactions(args.applicationNumberText)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getTransactions(args.applicationNumberText))),
   })
 
   server.addTool({
@@ -312,15 +251,8 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
       applicationNumberText: z.string().describe("Application number (e.g., 16/123,456 or 16123456)"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getDocuments(args.applicationNumberText)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getDocuments(args.applicationNumberText))),
   })
 
   server.addTool({
@@ -336,14 +268,8 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
         .describe("Document identifier from odp-get-documents downloadOptionBag (e.g., 'M4IR8IRKWFYGX56')"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        return await buildDownloadResult(client, args.applicationNumberText, args.documentIdentifier)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) =>
+      respond(() => buildDownloadResult(createClient(), args.applicationNumberText, args.documentIdentifier)),
   })
 
   server.addTool({
@@ -353,15 +279,7 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
       query: z.string().describe("Search query for datasets"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.searchDatasets(args.query)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => respond(async () => JSON.stringify(await createClient().searchDatasets(args.query))),
   })
 
   server.addTool({
@@ -371,14 +289,6 @@ export const registerOdpTools = (server: SomaServerInstance): void => {
       productId: z.string().describe("Dataset product identifier"),
     }),
     annotations: ODP_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getDataset(args.productId)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => respond(async () => JSON.stringify(await createClient().getDataset(args.productId))),
   })
 }

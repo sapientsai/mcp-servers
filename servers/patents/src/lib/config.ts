@@ -1,3 +1,4 @@
+import { Option, Try } from "functype"
 import { expandPath } from "functype-os"
 
 import type { ApiStatus, LogLevel, TransportType } from "./types"
@@ -26,27 +27,13 @@ type AppConfig = {
   publicBaseUrl: string
 }
 
-const envOrUndefined = (key: string): string | undefined => {
-  const value = process.env[key]
-  return value !== undefined && value !== "" ? value : undefined
-}
+/** An env var's value. A blank one counts as unset. */
+const envOption = (key: string): Option<string> => Option(process.env[key]).filter((value) => value !== "")
 
-const envPathOrUndefined = (key: string): string | undefined => {
-  const value = envOrUndefined(key)
-  if (!value) return undefined
-  const result = expandPath(value)
-  return result.isRight() ? result.value : value
-}
+const envPath = (key: string): Option<string> => envOption(key).map((value) => expandPath(value).getOrElse(() => value))
 
-const envJsonOrUndefined = (key: string): GcpCredentials | undefined => {
-  const value = envOrUndefined(key)
-  if (!value) return undefined
-  try {
-    return JSON.parse(value) as GcpCredentials
-  } catch {
-    return undefined
-  }
-}
+const envJson = (key: string): Option<GcpCredentials> =>
+  envOption(key).flatMap((value) => Try(() => JSON.parse(value) as GcpCredentials).toOption())
 
 const envOrDefault = (key: string, defaultValue: string): string => process.env[key] ?? defaultValue
 
@@ -68,16 +55,18 @@ const envIntOrDefault = (key: string, defaultValue: number): number => {
  * Anything behind a reverse proxy or a public hostname must still set PUBLIC_BASE_URL explicitly:
  * a process cannot know the name it is reached by. `index.ts` warns when this fallback is used.
  */
-const resolvePublicBaseUrl = (): string => {
-  const configured = envOrUndefined("PUBLIC_BASE_URL")
-  if (configured !== undefined) return configured.replace(/\/+$/, "")
-  // An env var set to the empty string is not nullish, so `??` would happily yield `http://:3000`.
-  // Deployment tooling sets blanks routinely — .mcp.json did exactly that for the EPO keys.
-  const host = envOrUndefined("HOST") ?? "0.0.0.0"
-  // 0.0.0.0 means "every interface" when binding, but is not an address you can fetch.
-  const reachable = host === "0.0.0.0" || host === "::" ? "127.0.0.1" : host
-  return `http://${reachable}:${envIntOrDefault("PORT", 8080)}`
-}
+const resolvePublicBaseUrl = (): string =>
+  envOption("PUBLIC_BASE_URL").fold(
+    () => {
+      // An env var set to the empty string is not nullish, so `??` would happily yield `http://:3000`.
+      // Deployment tooling sets blanks routinely — .mcp.json did exactly that for the EPO keys.
+      const host = envOption("HOST").getOrElse(() => "0.0.0.0")
+      // 0.0.0.0 means "every interface" when binding, but is not an address you can fetch.
+      const reachable = host === "0.0.0.0" || host === "::" ? "127.0.0.1" : host
+      return `http://${reachable}:${envIntOrDefault("PORT", 8080)}`
+    },
+    (configured) => configured.replace(/\/+$/, ""),
+  )
 
 const parseTransport = (value: string): TransportType => {
   if (value === "httpStream") return "httpStream"
@@ -93,12 +82,12 @@ const parseLogLevel = (value: string): LogLevel => {
 }
 
 export const loadConfig = (): AppConfig => ({
-  usptoApiKey: envOrUndefined("USPTO_API_KEY"),
-  epoConsumerKey: envOrUndefined("EPO_CONSUMER_KEY"),
-  epoConsumerSecret: envOrUndefined("EPO_CONSUMER_SECRET"),
-  googleApplicationCredentials: envPathOrUndefined("GOOGLE_APPLICATION_CREDENTIALS"),
-  googleCredentialsJson: envJsonOrUndefined("GOOGLE_CREDENTIALS_JSON"),
-  googleCloudProject: envOrUndefined("GOOGLE_CLOUD_PROJECT"),
+  usptoApiKey: envOption("USPTO_API_KEY").orUndefined(),
+  epoConsumerKey: envOption("EPO_CONSUMER_KEY").orUndefined(),
+  epoConsumerSecret: envOption("EPO_CONSUMER_SECRET").orUndefined(),
+  googleApplicationCredentials: envPath("GOOGLE_APPLICATION_CREDENTIALS").orUndefined(),
+  googleCredentialsJson: envJson("GOOGLE_CREDENTIALS_JSON").orUndefined(),
+  googleCloudProject: envOption("GOOGLE_CLOUD_PROJECT").orUndefined(),
   transport: parseTransport(envOrDefault("TRANSPORT", "stdio")),
   port: envIntOrDefault("PORT", 8080),
   logLevel: parseLogLevel(envOrDefault("LOG_LEVEL", "INFO")),
@@ -111,7 +100,7 @@ export const loadConfig = (): AppConfig => ({
   publicBaseUrl: resolvePublicBaseUrl(),
 })
 
-export const getAvailableSources = (cfg: AppConfig): ApiStatus[] => [
+export const getAvailableSources = (cfg: AppConfig): readonly ApiStatus[] => [
   {
     name: "USPTO ODP",
     configured: cfg.usptoApiKey !== undefined,

@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto"
 import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
+import { None, Option, Ref, Some, Try } from "functype"
+
 import { config } from "../lib/config"
 
 /** Strict v4 UUID — the only shape a resource id may take. */
@@ -15,8 +17,8 @@ export type FileStore = {
   readonly ttlSeconds: number
   /** Writes `{id}.{ext}` and returns the generated UUID. */
   put(buf: Buffer, ext: string): { id: string }
-  /** Path for `id` if a file exists and is within TTL; otherwise unlinks-if-stale and returns null. */
-  getPath(id: string): string | null
+  /** Path for `id` if a file exists and is within TTL; otherwise unlinks-if-stale and returns None. */
+  getPath(id: string): Option<string>
   /** Unlinks every stored file older than TTL; files with other names are left alone. */
   sweep(): void
   /** Starts a single unref'd background sweep; idempotent across calls. */
@@ -39,18 +41,19 @@ export const createFileStore = ({ dir, ttlSeconds }: FileStoreOptions): FileStor
 
   ensureDir()
 
-  let sweepStarted = false
+  const sweepStarted = Ref(false)
 
   const sweep = (): void => {
     if (!existsSync(dir)) return
-    for (const name of readdirSync(dir).filter(isStoredName)) {
-      const path = join(dir, name)
-      try {
-        if (isExpired(path)) unlinkSync(path)
-      } catch {
-        // File was removed concurrently (read/sweep race) — nothing to clean up.
-      }
-    }
+    readdirSync(dir)
+      .filter(isStoredName)
+      .map((name) => join(dir, name))
+      .forEach((path) => {
+        // A failure means the file was removed concurrently (read/sweep race) — nothing to clean up.
+        void Try(() => {
+          if (isExpired(path)) unlinkSync(path)
+        })
+      })
   }
 
   return {
@@ -64,23 +67,20 @@ export const createFileStore = ({ dir, ttlSeconds }: FileStoreOptions): FileStor
     },
 
     getPath(id) {
-      if (!UUID_V4.test(id)) return null
-      if (!existsSync(dir)) return null
-      const match = readdirSync(dir).find((name) => name.startsWith(`${id}.`))
-      if (!match) return null
-      const path = join(dir, match)
-      if (isExpired(path)) {
-        unlinkSync(path)
-        return null
-      }
-      return path
+      if (!UUID_V4.test(id) || !existsSync(dir)) return None()
+      return Option(readdirSync(dir).find((name) => name.startsWith(`${id}.`)))
+        .map((name) => join(dir, name))
+        .flatMap((path) => {
+          if (!isExpired(path)) return Some(path)
+          unlinkSync(path)
+          return None<string>()
+        })
     },
 
     sweep,
 
     startSweep() {
-      if (sweepStarted) return
-      sweepStarted = true
+      if (!sweepStarted.compareAndSet(false, true)) return
       // unref so the interval never keeps the process alive (stdio transport, tests).
       setInterval(sweep, ttlMs).unref()
     },

@@ -1,9 +1,11 @@
+import { Option } from "functype"
 import type { SomaServerInstance } from "somamcp"
 import { z } from "zod"
 
 import { OdpClient } from "../clients/odp.client"
 import { config } from "../lib/config"
-import { handleApiError, handleTierError } from "../lib/errors"
+import { handleTierError } from "../lib/errors"
+import { respond } from "../lib/respond"
 
 /** 403 here means the citations and litigation tier is not entitled, not that the request was malformed. */
 export const handleCitationsError = handleTierError(
@@ -20,11 +22,7 @@ const CITATIONS_ANNOTATIONS = {
 
 const createClient = (): OdpClient => {
   return new OdpClient({
-    apiKey:
-      config.usptoApiKey ??
-      (() => {
-        throw new Error("USPTO_API_KEY is required")
-      })(),
+    apiKey: Option(config.usptoApiKey).orThrow(() => new Error("USPTO_API_KEY is required")),
     timeout: config.requestTimeout,
   })
 }
@@ -38,15 +36,11 @@ export const registerCitationsTools = (server: SomaServerInstance): void => {
       patentNumber: z.string().describe("Patent number (e.g., US10123456 or 10123456)"),
     }),
     annotations: CITATIONS_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getEnrichedCitations(args.patentNumber)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleCitationsError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () => JSON.stringify(await createClient().getEnrichedCitations(args.patentNumber)),
+        handleCitationsError,
+      ),
   })
 
   server.addTool({
@@ -57,15 +51,11 @@ export const registerCitationsTools = (server: SomaServerInstance): void => {
       limit: z.number().int().min(1).max(100).default(25).describe("Number of results to return (1-100)"),
     }),
     annotations: CITATIONS_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.searchCitations(args.query, args.limit)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleCitationsError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () => JSON.stringify(await createClient().searchCitations(args.query, args.limit)),
+        handleCitationsError,
+      ),
   })
 
   server.addTool({
@@ -76,15 +66,11 @@ export const registerCitationsTools = (server: SomaServerInstance): void => {
       patentNumber: z.string().describe("Patent number (e.g., US10123456 or 10123456)"),
     }),
     annotations: CITATIONS_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getCitationMetrics(args.patentNumber)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleCitationsError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () => JSON.stringify(await createClient().getCitationMetrics(args.patentNumber)),
+        handleCitationsError,
+      ),
   })
 
   server.addTool({
@@ -102,24 +88,23 @@ export const registerCitationsTools = (server: SomaServerInstance): void => {
       limit: z.number().int().min(1).max(100).default(25).describe("Number of results to return (1-100)"),
     }),
     annotations: CITATIONS_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.searchLitigation({
-          query: args.query,
-          plaintiff: args.plaintiff,
-          defendant: args.defendant,
-          patent_number: args.patent_number,
-          court: args.court,
-          date_from: args.date_from,
-          date_to: args.date_to,
-          limit: args.limit,
-        })
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleCitationsError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () =>
+          JSON.stringify(
+            await createClient().searchLitigation({
+              query: args.query,
+              plaintiff: args.plaintiff,
+              defendant: args.defendant,
+              patent_number: args.patent_number,
+              court: args.court,
+              date_from: args.date_from,
+              date_to: args.date_to,
+              limit: args.limit,
+            }),
+          ),
+        handleCitationsError,
+      ),
   })
 
   server.addTool({
@@ -129,15 +114,8 @@ export const registerCitationsTools = (server: SomaServerInstance): void => {
       caseId: z.string().describe("Litigation case identifier"),
     }),
     annotations: CITATIONS_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getLitigationCase(args.caseId)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleCitationsError(error)
-      }
-    },
+    execute: (args) =>
+      respond(async () => JSON.stringify(await createClient().getLitigationCase(args.caseId)), handleCitationsError),
   })
 
   server.addTool({
@@ -147,14 +125,10 @@ export const registerCitationsTools = (server: SomaServerInstance): void => {
       patentNumber: z.string().describe("Patent number (e.g., US10123456 or 10123456)"),
     }),
     annotations: CITATIONS_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const client = createClient()
-        const result = await client.getLitigationByPatent(args.patentNumber)
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleCitationsError(error)
-      }
-    },
+    execute: (args) =>
+      respond(
+        async () => JSON.stringify(await createClient().getLitigationByPatent(args.patentNumber)),
+        handleCitationsError,
+      ),
   })
 }

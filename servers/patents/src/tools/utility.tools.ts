@@ -1,9 +1,10 @@
+import { Option, tryCatchAsync } from "functype"
 import type { SomaServerInstance } from "somamcp"
 import { z } from "zod"
 
 import { epoHealthCheck } from "../clients/epo-ops.client"
 import { config, getAvailableSources } from "../lib/config"
-import { handleApiError } from "../lib/errors"
+import { respond } from "../lib/respond"
 import type { ApiStatus } from "../lib/types"
 
 const UTILITY_ANNOTATIONS = {
@@ -105,16 +106,14 @@ const checkApiHealth = async (
   url: string,
   headers?: Record<string, string>,
 ): Promise<{ healthy: boolean; error?: string }> => {
-  try {
-    const response = await fetch(url, {
-      headers,
-      signal: AbortSignal.timeout(10000),
-    })
-    if (response.ok) return { healthy: true }
-    return { healthy: false, error: `HTTP ${response.status}` }
-  } catch (e) {
-    return { healthy: false, error: e instanceof Error ? e.message : String(e) }
-  }
+  const response = await tryCatchAsync(
+    () => fetch(url, { headers, signal: AbortSignal.timeout(10000) }),
+    (e) => (e instanceof Error ? e.message : String(e)),
+  )
+  return response.fold<{ healthy: boolean; error?: string }>(
+    (error) => ({ healthy: false, error }),
+    ({ ok, status }) => (ok ? { healthy: true } : { healthy: false, error: `HTTP ${status}` }),
+  )
 }
 
 /**
@@ -144,55 +143,82 @@ const defaultProbes: HealthProbes = {
  * and only the *unconfigured* branch ever assigned to it — so a working EPO account looked
  * identical to a broken one. Exported for testing.
  */
-export const buildApiStatuses = async (probes: HealthProbes = defaultProbes): Promise<ApiStatus[]> => {
+export const buildApiStatuses = async (probes: HealthProbes = defaultProbes): Promise<ReadonlyArray<ApiStatus>> => {
   const sources = getAvailableSources(config)
-  const statuses: ApiStatus[] = []
+  const isConfigured = (name: string): boolean => sources.some((source) => source.name === name && source.configured)
 
-  // ODP (USPTO Open Data Portal)
-  const odpStatus: ApiStatus = {
-    name: "ODP (USPTO Open Data Portal)",
-    configured: sources.find((s) => s.name === "USPTO ODP")?.configured ?? false,
-    healthy: false,
-  }
-  if (odpStatus.configured) {
-    const result = await probes.odp()
-    odpStatus.healthy = result.healthy
-    odpStatus.error = result.error
-  } else {
-    odpStatus.error = "USPTO_API_KEY not set"
-  }
-  statuses.push(odpStatus)
+  const probed = async (
+    name: string,
+    configured: boolean,
+    probe: HealthProbes["odp"],
+    missing: string,
+  ): Promise<ApiStatus> =>
+    configured ? { name, configured, ...(await probe()) } : { name, configured, healthy: false, error: missing }
 
-  // EPO
-  const epoStatus: ApiStatus = {
-    name: "EPO (European Patent Office)",
-    configured: sources.find((s) => s.name === "EPO OPS")?.configured ?? false,
-    healthy: false,
-  }
-  if (epoStatus.configured) {
-    const result = await probes.epo()
-    epoStatus.healthy = result.healthy
-    epoStatus.error = result.error
-  } else {
-    epoStatus.error = "EPO_CONSUMER_KEY / EPO_CONSUMER_SECRET not set"
-  }
-  statuses.push(epoStatus)
+  const bqConfigured = isConfigured("Google BigQuery")
 
-  // BigQuery. Credential presence only — this is not a live probe, unlike the two above.
-  const bqStatus: ApiStatus = {
-    name: "Google BigQuery (Patents Public Data)",
-    configured: sources.find((s) => s.name === "Google BigQuery")?.configured ?? false,
-    healthy: false,
-  }
-  if (bqStatus.configured) {
-    bqStatus.healthy = !!(config.googleApplicationCredentials || config.googleCredentialsJson)
-  } else {
-    bqStatus.error = "GOOGLE_CLOUD_PROJECT / GOOGLE_APPLICATION_CREDENTIALS or GOOGLE_CREDENTIALS_JSON not set"
-  }
-  statuses.push(bqStatus)
-
-  return statuses
+  return [
+    await probed("ODP (USPTO Open Data Portal)", isConfigured("USPTO ODP"), probes.odp, "USPTO_API_KEY not set"),
+    await probed(
+      "EPO (European Patent Office)",
+      isConfigured("EPO OPS"),
+      probes.epo,
+      "EPO_CONSUMER_KEY / EPO_CONSUMER_SECRET not set",
+    ),
+    // BigQuery. Credential presence only — this is not a live probe, unlike the two above.
+    {
+      name: "Google BigQuery (Patents Public Data)",
+      configured: bqConfigured,
+      healthy: bqConfigured,
+      ...(bqConfigured
+        ? {}
+        : { error: "GOOGLE_CLOUD_PROJECT / GOOGLE_APPLICATION_CREDENTIALS or GOOGLE_CREDENTIALS_JSON not set" }),
+    },
+  ]
 }
+
+/** What the CPC tables say about a code, or its parent class and section when it isn't listed. */
+const cpcInfo = (code: string): Record<string, unknown> => {
+  const listed = Option(CPC_CLASS_MAP[code]).map((description) => ({
+    code,
+    description,
+    level: code.length <= 3 ? "class" : "subclass",
+  }))
+  const section = Option(code.length === 1 ? CPC_SECTION_MAP[code] : undefined).map((description) => ({
+    code,
+    description,
+    level: "section",
+  }))
+
+  return listed
+    .orElse(() => section)
+    .getOrElse(() => {
+      const classCode = code.slice(0, 3)
+      const sectionCode = code.slice(0, 1)
+      const parentClass = CPC_CLASS_MAP[classCode]
+      const parentSection = CPC_SECTION_MAP[sectionCode]
+      return {
+        code,
+        description: null,
+        level: "unknown",
+        ...(parentClass ? { parentClass: { code: classCode, description: parentClass } } : {}),
+        ...(parentSection ? { parentSection: { code: sectionCode, description: parentSection } } : {}),
+        ...(parentClass || parentSection ? {} : { error: `No CPC data found for code: ${code}` }),
+      }
+    })
+}
+
+/** What a USPTO status code means, or every known code when it isn't one. */
+const statusCodeInfo = (code: string): Record<string, unknown> =>
+  Option(STATUS_CODE_MAP[code]).fold<Record<string, unknown>>(
+    () => ({
+      code,
+      description: null,
+      error: `Unknown status code: ${code}. Common codes include: ${Object.keys(STATUS_CODE_MAP).slice(0, 10).join(", ")}...`,
+      availableCodes: Object.entries(STATUS_CODE_MAP).map(([c, d]) => ({ code: c, description: d })),
+    }),
+    (description) => ({ code, description }),
+  )
 
 export const registerUtilityTools = (server: SomaServerInstance): void => {
   server.addTool({
@@ -200,14 +226,7 @@ export const registerUtilityTools = (server: SomaServerInstance): void => {
     description: "Check the health and configuration status of all patent data APIs (ODP, EPO, BigQuery).",
     parameters: z.object({}),
     annotations: UTILITY_ANNOTATIONS,
-    execute: async () => {
-      try {
-        const statuses = await buildApiStatuses()
-        return JSON.stringify({ statuses })
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: () => respond(async () => JSON.stringify({ statuses: await buildApiStatuses() })),
   })
 
   server.addTool({
@@ -218,52 +237,7 @@ export const registerUtilityTools = (server: SomaServerInstance): void => {
       code: z.string().describe("CPC classification code (e.g., G06, H04L, A61)"),
     }),
     annotations: UTILITY_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const code = args.code.toUpperCase().trim()
-
-        if (CPC_CLASS_MAP[code]) {
-          return JSON.stringify({
-            code,
-            description: CPC_CLASS_MAP[code],
-            level: code.length <= 3 ? "class" : "subclass",
-          })
-        }
-
-        if (code.length === 1 && CPC_SECTION_MAP[code]) {
-          return JSON.stringify({
-            code,
-            description: CPC_SECTION_MAP[code],
-            level: "section",
-          })
-        }
-
-        const parentClass = code.slice(0, 3)
-        const parentSection = code.slice(0, 1)
-
-        const result: Record<string, unknown> = {
-          code,
-          description: null,
-          level: "unknown",
-        }
-
-        if (CPC_CLASS_MAP[parentClass]) {
-          result.parentClass = { code: parentClass, description: CPC_CLASS_MAP[parentClass] }
-        }
-
-        if (CPC_SECTION_MAP[parentSection]) {
-          result.parentSection = { code: parentSection, description: CPC_SECTION_MAP[parentSection] }
-        }
-
-        if (!result.parentClass && !result.parentSection) {
-          result.error = `No CPC data found for code: ${code}`
-        }
-
-        return JSON.stringify(result)
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => Promise.resolve(JSON.stringify(cpcInfo(args.code.toUpperCase().trim()))),
   })
 
   server.addTool({
@@ -274,24 +248,6 @@ export const registerUtilityTools = (server: SomaServerInstance): void => {
       code: z.string().describe("USPTO application status code (numeric string)"),
     }),
     annotations: UTILITY_ANNOTATIONS,
-    execute: async (args) => {
-      try {
-        const code = args.code.trim()
-        const description = STATUS_CODE_MAP[code]
-
-        if (description) {
-          return JSON.stringify({ code, description })
-        }
-
-        return JSON.stringify({
-          code,
-          description: null,
-          error: `Unknown status code: ${code}. Common codes include: ${Object.keys(STATUS_CODE_MAP).slice(0, 10).join(", ")}...`,
-          availableCodes: Object.entries(STATUS_CODE_MAP).map(([c, d]) => ({ code: c, description: d })),
-        })
-      } catch (error) {
-        return handleApiError(error)
-      }
-    },
+    execute: (args) => Promise.resolve(JSON.stringify(statusCodeInfo(args.code.trim()))),
   })
 }

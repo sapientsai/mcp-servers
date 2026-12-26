@@ -22,16 +22,18 @@ export const registerResourceRoutes = (server: SomaServerInstance, store: FileSt
     const id = file.slice(0, -".pdf".length)
     if (!UUID_V4.test(id)) return notFound("Not found")
 
-    const path = store.getPath(id)
-    if (!path) return notFound("Not found or expired")
-
-    const body = Readable.toWeb(createReadStream(path)) as unknown as ReadableStream
-    return new Response(body, {
-      status: 200,
-      headers: {
-        "content-type": "application/pdf",
-        "cache-control": "private, no-store",
+    return store.getPath(id).fold(
+      () => notFound("Not found or expired"),
+      (path) => {
+        const body = Readable.toWeb(createReadStream(path)) as unknown as ReadableStream
+        return new Response(body, {
+          status: 200,
+          headers: {
+            "content-type": "application/pdf",
+            "cache-control": "private, no-store",
+          },
+        })
       },
-    })
+    )
   })
 }
