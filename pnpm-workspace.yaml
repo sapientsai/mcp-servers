@@ -27,8 +27,8 @@ minimumReleaseAgeExclude:
 # pnpm 11 ignores `public-hoist-pattern` in .npmrc; the canonical home is here.
 # Hoists CLI tool binaries from transitive deps so ts-builds can find them.
 publicHoistPattern:
-  - "*eslint*"
-  - "*prettier*"
+  # The root format script runs oxfmt itself, at the version ts-builds pins.
+  - "oxfmt"
   - "*vitest*"
   - "typescript"
   - "*rimraf*"
