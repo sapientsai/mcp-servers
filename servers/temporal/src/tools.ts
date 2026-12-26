@@ -1,4 +1,5 @@
-import type { SomaServerInstance } from "somamcp"
+import { Either } from "functype"
+import type { ContentResult, SomaServerInstance } from "somamcp"
 import { z } from "zod"
 
 import { addBusinessDays, businessCalendar, businessDaysBetween, MAX_BUSINESS_DAYS, MAX_HOLIDAYS } from "./business.js"
@@ -19,12 +20,7 @@ import { dstState, findTimezones, MAX_ZONE_MATCHES, nextTransition } from "./zon
 
 // ── Result Helpers ────────────────────────────────────────────────────
 
-type ToolResult = {
-  content: Array<{ text: string; type: "text" }>
-  isError?: boolean
-}
-
-const ok = (payload: unknown): ToolResult => ({
+const ok = (payload: unknown): ContentResult => ({
   content: [{ text: JSON.stringify(payload, null, 2), type: "text" }],
 })
 
@@ -33,10 +29,13 @@ const ok = (payload: unknown): ToolResult => ({
  * an agent that gets "Unknown timezone" alone will guess again, while one that
  * is told the expected format usually corrects on the next call.
  */
-const err = (error: TemporalError): ToolResult => ({
+const err = (error: TemporalError): ContentResult => ({
   content: [{ text: `${error.message}\n\n${error.hint}`, type: "text" }],
   isError: true,
 })
+
+/** Runs a tool that has nothing to wait for. A throw still rejects, as in an async function. */
+const answer = (run: () => ContentResult): Promise<ContentResult> => Promise.resolve().then(run)
 
 const UTC = "UTC"
 
@@ -83,39 +82,42 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
   server.addTool({
     description:
       "Return the current time as an epoch, a UTC ISO-8601 timestamp, and the wall-clock time in a given timezone.",
-    execute: async ({ timezone }) => {
-      const zone = timezone ?? UTC
-      return validateTimezone(zone).fold(err, (tz) => {
-        const now = new Date()
-        return ok({
-          epochMs: now.getTime(),
-          iso: now.toISOString(),
-          local: formatInZone(now, tz),
-          offset: offsetInZone(now, tz),
-          timezone: tz,
+    execute: ({ timezone }) =>
+      answer(() => {
+        const zone = timezone ?? UTC
+        return validateTimezone(zone).fold(err, (tz) => {
+          const now = new Date()
+          return ok({
+            epochMs: now.getTime(),
+            iso: now.toISOString(),
+            local: formatInZone(now, tz),
+            offset: offsetInZone(now, tz),
+            timezone: tz,
+          })
         })
-      })
-    },
+      }),
     name: "get_current_time",
     parameters: z.object({ timezone: timezoneField }),
   })
 
   server.addTool({
     description: "Render an ISO-8601 timestamp as wall-clock time in a target timezone.",
-    execute: async ({ isoTimestamp, sourceTimezone, targetTimezone }) =>
-      validateTimezone(sourceTimezone ?? UTC)
-        .flatMap((source) => parseInstant(isoTimestamp, source).map((date) => ({ date, source })))
-        .flatMap(({ date, source }) => validateTimezone(targetTimezone).map((tz) => ({ date, source, tz })))
-        .fold(err, ({ date, source, tz }) =>
-          ok({
-            input: isoTimestamp,
-            iso: date.toISOString(),
-            offset: offsetInZone(date, tz),
-            rendered: formatInZone(date, tz),
-            sourceTimezone: source,
-            targetTimezone: tz,
-          }),
-        ),
+    execute: ({ isoTimestamp, sourceTimezone, targetTimezone }) =>
+      answer(() =>
+        validateTimezone(sourceTimezone ?? UTC)
+          .flatMap((source) => parseInstant(isoTimestamp, source).map((date) => ({ date, source })))
+          .flatMap(({ date, source }) => validateTimezone(targetTimezone).map((tz) => ({ date, source, tz })))
+          .fold(err, ({ date, source, tz }) =>
+            ok({
+              input: isoTimestamp,
+              iso: date.toISOString(),
+              offset: offsetInZone(date, tz),
+              rendered: formatInZone(date, tz),
+              sourceTimezone: source,
+              targetTimezone: tz,
+            }),
+          ),
+      ),
     name: "convert_timezone",
     parameters: z.object({
       isoTimestamp: z.string().describe("ISO-8601 timestamp to convert, e.g. '2026-08-17T14:30:00Z'."),
@@ -132,24 +134,25 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
   server.addTool({
     description:
       "Add an ISO-8601 duration to a timestamp, in a timezone. Date units (Y/M/D) are calendar-aware: P1D across a DST boundary keeps the same wall-clock time the next day, and P1M on Jan 31 clamps to the end of February. Time units (H/M/S) are exact elapsed time, so PT24H really is 24 hours. Prefix the duration with '-' to subtract.",
-    execute: async ({ duration, isoTimestamp, timezone }) => {
-      const zone = timezone ?? UTC
-      return validateTimezone(zone)
-        .flatMap((tz) => parseInstant(isoTimestamp, tz).map((date) => ({ date, tz })))
-        .flatMap(({ date, tz }) => parseDuration(duration).map((parsed) => ({ date, parsed, tz })))
-        .fold(err, ({ date, parsed, tz }) => {
-          const result = addDuration(date, parsed, tz)
-          return ok({
-            duration,
-            from: date.toISOString(),
-            fromLocal: formatInZone(date, tz),
-            local: formatInZone(result, tz),
-            offset: offsetInZone(result, tz),
-            result: result.toISOString(),
-            timezone: tz,
+    execute: ({ duration, isoTimestamp, timezone }) =>
+      answer(() => {
+        const zone = timezone ?? UTC
+        return validateTimezone(zone)
+          .flatMap((tz) => parseInstant(isoTimestamp, tz).map((date) => ({ date, tz })))
+          .flatMap(({ date, tz }) => parseDuration(duration).map((parsed) => ({ date, parsed, tz })))
+          .fold(err, ({ date, parsed, tz }) => {
+            const result = addDuration(date, parsed, tz)
+            return ok({
+              duration,
+              from: date.toISOString(),
+              fromLocal: formatInZone(date, tz),
+              local: formatInZone(result, tz),
+              offset: offsetInZone(result, tz),
+              result: result.toISOString(),
+              timezone: tz,
+            })
           })
-        })
-    },
+      }),
     name: "add_duration",
     parameters: z.object({
       duration: z.string().describe("ISO-8601 duration, e.g. 'P1D', 'PT30M', 'P1Y2M3DT4H5M6S', or '-P1W'."),
@@ -166,13 +169,16 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
   server.addTool({
     description:
       "Exact elapsed time between two ISO-8601 timestamps, broken into days/hours/minutes/seconds plus a human-readable summary. All components share one sign, so they sum correctly; `direction` is 'past', 'future', or 'same'.",
-    execute: async ({ from, timezone, to }) => {
-      const zone = timezone ?? UTC
-      return validateTimezone(zone)
-        .flatMap((tz) => parseInstant(from, tz).map((start) => ({ start, tz })))
-        .flatMap(({ start, tz }) => parseInstant(to, tz).map((end) => ({ end, start, tz })))
-        .fold(err, ({ end, start }) => ok({ from: start.toISOString(), to: end.toISOString(), ...between(start, end) }))
-    },
+    execute: ({ from, timezone, to }) =>
+      answer(() => {
+        const zone = timezone ?? UTC
+        return validateTimezone(zone)
+          .flatMap((tz) => parseInstant(from, tz).map((start) => ({ start, tz })))
+          .flatMap(({ start, tz }) => parseInstant(to, tz).map((end) => ({ end, start, tz })))
+          .fold(err, ({ end, start }) =>
+            ok({ from: start.toISOString(), to: end.toISOString(), ...between(start, end) }),
+          )
+      }),
     name: "time_between",
     parameters: z.object({
       from: z.string().describe("Start of the interval, as an ISO-8601 timestamp."),
@@ -187,30 +193,32 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
   server.addTool({
     description:
       "Calendar facts for a date: weekday, ISO week and week-year, day of the year, quarter, days in the month and year, and leap year. Also, in a timezone, the UTC offset, whether daylight saving time is on, and the next time the offset changes. Use it rather than working out a weekday or week number yourself.",
-    execute: async ({ date, timezone }) =>
-      validateTimezone(timezone ?? UTC)
-        .flatMap((tz) => datePoint(date, tz).map((point) => ({ ...point, tz })))
-        .fold(err, ({ date: civil, instant, tz }) => {
-          const dst = dstState(instant, tz)
-          const change = nextTransition(instant, tz)
-          return ok({
-            ...dateFacts(civil),
-            timezone: {
-              at: instant.toISOString(),
-              id: tz,
-              isDst: dst.isDst,
-              nextOffsetChange: change.fold(
-                () => null,
-                (transition) => transition,
-              ),
-              // True for a zone whose offset changes at all, including ones whose
-              // 1 January and 1 July offsets match.
-              observesDst: dst.observesDst || change.isSome(),
-              offset: dst.offset,
-              standardOffset: dst.standardOffset,
-            },
-          })
-        }),
+    execute: ({ date, timezone }) =>
+      answer(() =>
+        validateTimezone(timezone ?? UTC)
+          .flatMap((tz) => datePoint(date, tz).map((point) => ({ ...point, tz })))
+          .fold(err, ({ date: civil, instant, tz }) => {
+            const dst = dstState(instant, tz)
+            const change = nextTransition(instant, tz)
+            return ok({
+              ...dateFacts(civil),
+              timezone: {
+                at: instant.toISOString(),
+                id: tz,
+                isDst: dst.isDst,
+                nextOffsetChange: change.fold(
+                  () => null,
+                  (transition) => transition,
+                ),
+                // True for a zone whose offset changes at all, including ones whose
+                // 1 January and 1 July offsets match.
+                observesDst: dst.observesDst || change.isSome(),
+                offset: dst.offset,
+                standardOffset: dst.standardOffset,
+              },
+            })
+          }),
+      ),
     name: "date_info",
     parameters: z.object({
       date: dateField("The date"),
@@ -226,37 +234,27 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
   server.addTool({
     description:
       "Find times that fall inside every participant's working hours, each read on their own zone's wall clock, so weeks where zones change for daylight saving on different dates come out right. Returns each window in UTC and in every participant's local time. An empty list means no overlap.",
-    execute: async ({ days, minDurationMinutes, participants, startDate }) => {
-      const parsed = participants.map((p) =>
-        validateTimezone(p.timezone).flatMap((tz) =>
-          workingHours(p.start ?? "09:00", p.end ?? "17:00").map((hours): Participant => ({
-            hours,
-            timezone: tz,
-            workdays: p.workdays ?? [1, 2, 3, 4, 5],
-          })),
-        ),
-      )
-      const first = parsed.flatMap((result) =>
-        result.fold(
-          (error) => [error],
-          () => [],
-        ),
-      )[0]
-      if (first !== undefined) return err(first)
-      const people = parsed.flatMap((result) =>
-        result.fold(
-          () => [],
-          (p: Participant) => [p],
-        ),
-      )
-      const organizer = people[0]?.timezone ?? UTC
-      return dateFromInput(startDate, organizer).fold(err, (start) =>
-        ok({
-          startDate: formatCivilDate(start),
-          ...findMeetingTimes(people, start, days ?? 7, minDurationMinutes ?? 30),
-        }),
-      )
-    },
+    execute: ({ days, minDurationMinutes, participants, startDate }) =>
+      answer(() => {
+        const parsed = participants.map((p) =>
+          validateTimezone(p.timezone).flatMap((tz) =>
+            workingHours(p.start ?? "09:00", p.end ?? "17:00").map((hours): Participant => ({
+              hours,
+              timezone: tz,
+              workdays: p.workdays ?? [1, 2, 3, 4, 5],
+            })),
+          ),
+        )
+        return Either.sequence(parsed).fold(err, (people) => {
+          const organizer = people.at(0)?.timezone ?? UTC
+          return dateFromInput(startDate, organizer).fold(err, (start) =>
+            ok({
+              startDate: formatCivilDate(start),
+              ...findMeetingTimes(people, start, days ?? 7, minDurationMinutes ?? 30),
+            }),
+          )
+        })
+      }),
     name: "find_meeting_times",
     parameters: z.object({
       days: z
@@ -303,21 +301,23 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
   server.addTool({
     description:
       "Add or subtract business days from a date, skipping non-working weekdays and the holidays given. The start date never counts: one business day after a Friday is the Monday. Holidays aren't built in; pass the ones that apply.",
-    execute: async ({ date, days, holidays, timezone, workdays }) =>
-      validateTimezone(timezone ?? UTC)
-        .flatMap((tz) => dateFromInput(date, tz))
-        .flatMap((start) => businessCalendar(holidays, workdays).map((calendar) => ({ calendar, start })))
-        .fold(err, ({ calendar, start }) => {
-          const moved = addBusinessDays(start, days, calendar)
-          return ok({
-            businessDays: days,
-            calendarDays: moved.calendarDays,
-            from: formatCivilDate(start),
-            holidaysSkipped: moved.holidaysSkipped,
-            result: formatCivilDate(moved.result),
-            weekday: weekdayName(moved.result),
-          })
-        }),
+    execute: ({ date, days, holidays, timezone, workdays }) =>
+      answer(() =>
+        validateTimezone(timezone ?? UTC)
+          .flatMap((tz) => dateFromInput(date, tz))
+          .flatMap((start) => businessCalendar(holidays, workdays).map((calendar) => ({ calendar, start })))
+          .fold(err, ({ calendar, start }) => {
+            const moved = addBusinessDays(start, days, calendar)
+            return ok({
+              businessDays: days,
+              calendarDays: moved.calendarDays,
+              from: formatCivilDate(start),
+              holidaysSkipped: moved.holidaysSkipped,
+              result: formatCivilDate(moved.result),
+              weekday: weekdayName(moved.result),
+            })
+          }),
+      ),
     name: "add_business_days",
     parameters: z.object({
       date: dateField("The start date"),
@@ -339,17 +339,21 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
   server.addTool({
     description:
       "Count business days between two dates: the number add_business_days would need to get from `from` to `to`. `from` doesn't count and `to` does, so Monday to Friday of one week is 4. Negative when `to` is earlier.",
-    execute: async ({ from, holidays, timezone, to, workdays }) =>
-      validateTimezone(timezone ?? UTC)
-        .flatMap((tz) =>
-          dateFromInput(from, tz).flatMap((start) => dateFromInput(to, tz).map((end) => ({ end, start }))),
-        )
-        .flatMap(({ end, start }) =>
-          businessCalendar(holidays, workdays).flatMap((calendar) =>
-            businessDaysBetween(start, end, calendar).map((count) => ({ count, end, start })),
+    execute: ({ from, holidays, timezone, to, workdays }) =>
+      answer(() =>
+        validateTimezone(timezone ?? UTC)
+          .flatMap((tz) =>
+            dateFromInput(from, tz).flatMap((start) => dateFromInput(to, tz).map((end) => ({ end, start }))),
+          )
+          .flatMap(({ end, start }) =>
+            businessCalendar(holidays, workdays).flatMap((calendar) =>
+              businessDaysBetween(start, end, calendar).map((count) => ({ count, end, start })),
+            ),
+          )
+          .fold(err, ({ count, end, start }) =>
+            ok({ from: formatCivilDate(start), to: formatCivilDate(end), ...count }),
           ),
-        )
-        .fold(err, ({ count, end, start }) => ok({ from: formatCivilDate(start), to: formatCivilDate(end), ...count })),
+      ),
     name: "business_days_between",
     parameters: z.object({
       from: dateField("The start date"),
@@ -366,20 +370,21 @@ export const registerTemporalTools = (server: SomaServerInstance): void => {
   server.addTool({
     description:
       "Find IANA timezones from a zone id, a city in an id ('Tokyo', 'new york'), an alias ('Kolkata'), or a zone name or abbreviation ('Eastern Time', 'India Standard Time', 'EST', 'CET'). It uses the runtime's zone list and has no list of cities, so a city that isn't in a zone id ('Boston') finds nothing: use the zone of the nearest large city. Abbreviations are ambiguous, so every match the runtime knows is returned, but it doesn't know them all: 'IST' finds India and Sri Lanka, not Ireland or Israel.",
-    execute: async ({ query }) => {
-      const found = findTimezones(query, new Date())
-      return ok({
-        query,
-        ...found,
-        ...(found.total === 0
-          ? {
-              hint: "No zone matched. Try the nearest large city in a zone id (America/New_York for Boston), a region ('Pacific'), or a zone name ('Central European'). A fixed offset such as UTC+2 isn't a zone; Etc/GMT-2 is, with the sign reversed.",
-            }
-          : found.total > MAX_ZONE_MATCHES
-            ? { hint: `Showing the first ${MAX_ZONE_MATCHES} of ${found.total}. Narrow the query to see the rest.` }
-            : {}),
-      })
-    },
+    execute: ({ query }) =>
+      answer(() => {
+        const found = findTimezones(query, new Date())
+        return ok({
+          query,
+          ...found,
+          ...(found.total === 0
+            ? {
+                hint: "No zone matched. Try the nearest large city in a zone id (America/New_York for Boston), a region ('Pacific'), or a zone name ('Central European'). A fixed offset such as UTC+2 isn't a zone; Etc/GMT-2 is, with the sign reversed.",
+              }
+            : found.total > MAX_ZONE_MATCHES
+              ? { hint: `Showing the first ${MAX_ZONE_MATCHES} of ${found.total}. Narrow the query to see the rest.` }
+              : {}),
+        })
+      }),
     name: "find_timezone",
     parameters: z.object({
       query: z.string().min(1).max(100).describe("A zone id, city, zone name or abbreviation."),
