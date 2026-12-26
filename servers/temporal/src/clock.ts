@@ -1,5 +1,5 @@
 import type { Either } from "functype"
-import { Left, Right } from "functype"
+import { Left, Right, Set, Try } from "functype"
 
 // ── Errors ────────────────────────────────────────────────────────────
 
@@ -22,17 +22,15 @@ const fail = (message: string, hint: string): Either<TemporalError, never> => Le
  * Validates an IANA timezone by asking Intl to use it. There is no lookup table
  * to drift out of date — the runtime's own tz database is the source of truth.
  */
-export const validateTimezone = (timezone: string): Either<TemporalError, string> => {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: timezone })
-    return Right(timezone)
-  } catch {
-    return fail(
-      `Unknown timezone: ${timezone}`,
-      "Use an IANA timezone identifier such as 'America/New_York', 'Europe/London', or 'UTC'.",
-    )
-  }
-}
+export const validateTimezone = (timezone: string): Either<TemporalError, string> =>
+  Try(() => new Intl.DateTimeFormat("en-US", { timeZone: timezone })).fold<Either<TemporalError, string>>(
+    () =>
+      fail(
+        `Unknown timezone: ${timezone}`,
+        "Use an IANA timezone identifier such as 'America/New_York', 'Europe/London', or 'UTC'.",
+      ),
+    () => Right(timezone),
+  )
 
 /**
  * Formatters by zone, kept for the life of the isolate. Building an
@@ -156,7 +154,8 @@ export const civilToInstant = (civil: Civil, timezone: string): Date => {
   const before = offsetMinutesInZone(new Date(guess - 86_400_000), timezone)
   const after = offsetMinutesInZone(new Date(guess + 86_400_000), timezone)
 
-  const fits = [...new Set([before, after])]
+  const fits = Set([before, after])
+    .toArray()
     .map((offset) => guess - offset * 60_000)
     .filter((instant) => utcOfCivil(civilInZone(new Date(instant), timezone)) === guess)
     .sort((a, b) => a - b)
@@ -207,7 +206,10 @@ export const parseInstant = (isoTimestamp: string, timezone = "UTC"): Either<Tem
     )
   }
 
-  const [, year, month, day, hour, minute, second, zone] = match
+  // The seconds and the zone are optional groups, which `at` types as possibly missing.
+  const [, year, month, day, hour, minute] = match
+  const second = match.at(6)
+  const zone = match.at(7)
   const civil: Civil = {
     day: Number(day),
     hour: Number(hour),

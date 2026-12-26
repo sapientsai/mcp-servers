@@ -1,5 +1,5 @@
 import type { Either } from "functype"
-import { Left, Right } from "functype"
+import { Left, Right, Set } from "functype"
 
 import type { CivilDate } from "./calendar.js"
 import { epochDay, formatCivilDate, fromEpochDay, isoWeekdayOfEpochDay, parseCivilDate } from "./calendar.js"
@@ -19,9 +19,9 @@ export const MAX_SPAN_DAYS = 40_000
 
 export type BusinessCalendar = {
   /** Holidays as day numbers (days since 1970-01-01). */
-  holidays: ReadonlySet<number>
+  holidays: Set<number>
   /** ISO weekdays that are working days: 1 is Monday, 7 is Sunday. */
-  workdays: ReadonlySet<number>
+  workdays: Set<number>
 }
 
 /** Builds a calendar, rejecting a malformed holiday by name. */
@@ -46,7 +46,7 @@ export const businessCalendar = (
       (date: CivilDate) => [epochDay(date)],
     ),
   )
-  return Right({ holidays: new Set(days), workdays: new Set(workdays) })
+  return Right({ holidays: Set(days), workdays: Set(workdays) })
 }
 
 const isBusinessDay = (calendar: BusinessCalendar, day: number): boolean =>
@@ -59,7 +59,7 @@ export type BusinessDayResult = {
   /** Calendar days from the start to the result, signed. */
   calendarDays: number
   /** Holidays that fell on a workday and were skipped. */
-  holidaysSkipped: string[]
+  holidaysSkipped: readonly string[]
   result: CivilDate
 }
 
@@ -73,23 +73,19 @@ export const addBusinessDays = (start: CivilDate, count: number, calendar: Busin
   const from = epochDay(start)
   const step = count < 0 ? -1 : 1
 
-  // Walk one day at a time. A week holds at least one workday, so the walk is
-  // bounded by about seven days per business day plus the holidays. A loop, not
-  // recursion: ten thousand business days would overflow the stack.
-  let day = from
-  let remaining = Math.abs(count)
-  const skipped: number[] = []
-  while (remaining > 0) {
-    day += step
-    if (isBusinessDay(calendar, day)) remaining -= 1
-    else if (isSkippedHoliday(calendar, day)) skipped.push(day)
-  }
-  const end = { day, skipped }
+  // Every week holds a workday, and it takes a holiday to use up a week's workdays,
+  // so this many weeks always hold `count` business days.
+  const weeks = Math.abs(count) + calendar.holidays.size
+  const ahead = Array.from({ length: count === 0 ? 0 : weeks * 7 }, (_, i) => from + step * (i + 1))
+  const end = ahead.filter((day) => isBusinessDay(calendar, day)).at(Math.abs(count) - 1) ?? from
 
   return {
-    calendarDays: end.day - from,
-    holidaysSkipped: end.skipped.map((day) => formatCivilDate(fromEpochDay(day))),
-    result: fromEpochDay(end.day),
+    calendarDays: end - from,
+    holidaysSkipped: ahead
+      .slice(0, Math.abs(end - from))
+      .filter((day) => isSkippedHoliday(calendar, day))
+      .map((day) => formatCivilDate(fromEpochDay(day))),
+    result: fromEpochDay(end),
   }
 }
 
@@ -97,7 +93,7 @@ export type BusinessDayCount = {
   businessDays: number
   calendarDays: number
   /** Holidays inside the span that fell on a workday and weren't counted. */
-  holidaysExcluded: string[]
+  holidaysExcluded: readonly string[]
 }
 
 /**

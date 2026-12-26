@@ -1,5 +1,5 @@
 import type { Option } from "functype"
-import { None, Some } from "functype"
+import { Map, None, Set, Some } from "functype"
 
 import { cachedFormatter, civilInZone, offsetInZone, offsetMinutesInZone, validateTimezone } from "./clock.js"
 
@@ -139,7 +139,7 @@ const namesOf = (timezone: string): readonly string[] => {
     return [nameOf(format, january), nameOf(format, july)]
   })
   // Drop the GMT±n fallbacks before normalizing, which would turn "GMT-5" into "gmt 5".
-  return [...new Set(names.filter((name) => name !== "" && !isOffsetName(name)).map((name) => normalize(name)))]
+  return Set(names.filter((name) => name !== "" && !isOffsetName(name)).map((name) => normalize(name))).toArray()
 }
 
 /**
@@ -168,7 +168,7 @@ const REGIONS = [
   "Europe",
   "Indian",
   "Pacific",
-]
+] as const
 
 const normalize = (value: string): string =>
   value
@@ -211,7 +211,7 @@ const describeZone = (id: string, matchedBy: ZoneMatch["matchedBy"], at: Date): 
     )
   const abbreviations = (["en-US", "en-GB", "en-IN", "en-AU"] as const).map((locale) => named(locale, "short"))
   return {
-    abbreviation: abbreviations.find((name) => !isOffsetName(name)) ?? abbreviations[0] ?? "",
+    abbreviation: abbreviations.find((name) => !isOffsetName(name)) ?? abbreviations.at(0) ?? "",
     id,
     matchedBy,
     name: named("en-US", "long"),
@@ -226,19 +226,19 @@ const hasWord = (text: string, q: string): boolean => ` ${text} `.includes(` ${q
 const matchOf = (
   { id, names }: { id: string; names: readonly string[] },
   q: string,
-): ZoneMatch["matchedBy"] | undefined => {
+): Option<ZoneMatch["matchedBy"]> => {
   const idText = normalize(id)
   const city = normalize(id.split("/").at(-1) ?? "")
   // A query under four letters is an abbreviation or a short word, and matches
   // only whole: "est" mustn't find Budapest or Eastern Standard Time.
   const partial = q.length >= 4
-  if (city === q) return "city"
-  if (names.includes(q)) return "name"
-  if (names.some((name) => hasWord(name, q))) return "word in name"
-  if (hasWord(idText, q)) return "word in id"
-  if (partial && idText.includes(q)) return "part of id"
-  if (partial && names.some((name) => name.includes(q))) return "part of name"
-  return undefined
+  if (city === q) return Some("city")
+  if (names.includes(q)) return Some("name")
+  if (names.some((name) => hasWord(name, q))) return Some("word in name")
+  if (hasWord(idText, q)) return Some("word in id")
+  if (partial && idText.includes(q)) return Some("part of id")
+  if (partial && names.some((name) => name.includes(q))) return Some("part of name")
+  return None()
 }
 
 const RANK: Record<ZoneMatch["matchedBy"], number> = {
@@ -268,12 +268,12 @@ const RANK: Record<ZoneMatch["matchedBy"], number> = {
  * ICU also accepts old three-letter ids such as "BST", which it reads as
  * Bangladesh, so a query counts as an id only if it has a "/" or is UTC or GMT.
  */
-export const findTimezones = (query: string, at: Date): { matches: ZoneMatch[]; total: number } => {
+export const findTimezones = (query: string, at: Date): { matches: readonly ZoneMatch[]; total: number } => {
   const q = normalize(query)
   if (q === "") return { matches: [], total: 0 }
 
   const index = zoneIndex()
-  const listed = new Map(index.map(({ id }) => [id.toLowerCase(), id]))
+  const listed = Map(index.map(({ id }): [string, string] => [id.toLowerCase(), id]))
 
   // An id comes back in its listed spelling, or the runtime's canonical one
   // ("utc" is UTC), never as typed.
@@ -281,10 +281,11 @@ export const findTimezones = (query: string, at: Date): { matches: ZoneMatch[]; 
   const exact = looksLikeId
     ? validateTimezone(query.trim()).fold(
         () => [],
-        (id): Array<[string, ZoneMatch["matchedBy"]]> => [
+        (id): ReadonlyArray<[string, ZoneMatch["matchedBy"]]> => [
           [
-            listed.get(id.toLowerCase()) ??
-              new Intl.DateTimeFormat("en-US", { timeZone: id }).resolvedOptions().timeZone,
+            listed
+              .get(id.toLowerCase())
+              .getOrElse(() => new Intl.DateTimeFormat("en-US", { timeZone: id }).resolvedOptions().timeZone),
             "id",
           ],
         ],
@@ -299,13 +300,15 @@ export const findTimezones = (query: string, at: Date): { matches: ZoneMatch[]; 
         .filter((id) => !listed.has(id.toLowerCase()) && validateTimezone(id).isRight())
         .map((id): [string, ZoneMatch["matchedBy"]] => [id, "alias"])
 
-  const indexed = index.flatMap((entry): Array<[string, ZoneMatch["matchedBy"]]> => {
-    const matchedBy = matchOf(entry, q)
-    return matchedBy === undefined ? [] : [[entry.id, matchedBy]]
-  })
+  const indexed = index.flatMap((entry): ReadonlyArray<[string, ZoneMatch["matchedBy"]]> =>
+    matchOf(entry, q)
+      .map((matchedBy): [string, ZoneMatch["matchedBy"]] => [entry.id, matchedBy])
+      .toArray(),
+  )
 
-  const seen = new Set<string>()
-  const unique = [...exact, ...aliases, ...indexed]
+  const seen = new globalThis.Set<string>()
+  const unique = exact
+    .concat(aliases, indexed)
     .sort(([a, x], [b, y]) => RANK[x] - RANK[y] || a.localeCompare(b))
     .filter(([id]) => {
       const key = id.toLowerCase()

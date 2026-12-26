@@ -63,7 +63,7 @@ const at = (date: CivilDate, minutes: number, timezone: string): number =>
  * A participant's working intervals as UTC instants, for every local date that
  * can touch the range. Zones sit up to 26 hours apart, so two days either side.
  */
-const workingIntervals = (participant: Participant, first: CivilDate, days: number): Interval[] =>
+const workingIntervals = (participant: Participant, first: CivilDate, days: number): readonly Interval[] =>
   Array.from({ length: days + 4 }, (_, i) => addDays(first, i - 2))
     .filter((date) => participant.workdays.includes(isoWeekday(date)))
     .map((date) => ({
@@ -71,15 +71,15 @@ const workingIntervals = (participant: Participant, first: CivilDate, days: numb
       start: at(date, participant.hours.start, participant.timezone),
     }))
 
-const intersect = (a: readonly Interval[], b: readonly Interval[]): Interval[] =>
+const intersect = (a: readonly Interval[], b: readonly Interval[]): readonly Interval[] =>
   a
     .flatMap((x) => b.map((y) => ({ end: Math.min(x.end, y.end), start: Math.max(x.start, y.start) })))
     .filter(({ end, start }) => start < end)
     .sort((x, y) => x.start - y.start)
 
 /** Joins intervals that touch, so 00:00-24:00 on two days reads as one window. */
-const mergeTouching = (intervals: readonly Interval[]): Interval[] =>
-  intervals.reduce<Interval[]>((merged, next) => {
+const mergeTouching = (intervals: readonly Interval[]): readonly Interval[] =>
+  intervals.reduce<readonly Interval[]>((merged, next) => {
     const last = merged.at(-1)
     return last !== undefined && last.end >= next.start
       ? [...merged.slice(0, -1), { end: Math.max(last.end, next.end), start: last.start }]
@@ -89,7 +89,7 @@ const mergeTouching = (intervals: readonly Interval[]): Interval[] =>
 export type MeetingWindow = {
   durationMinutes: number
   end: string
-  local: Array<{ end: string; start: string; timezone: string; weekday: string }>
+  local: ReadonlyArray<{ end: string; start: string; timezone: string; weekday: string }>
   start: string
 }
 
@@ -99,7 +99,7 @@ export type MeetingSearch = {
   rangeStart: string
   /** Windows past MAX_WINDOWS are counted here but not listed. */
   total: number
-  windows: MeetingWindow[]
+  windows: readonly MeetingWindow[]
 }
 
 const wallClock = (instant: Date, timezone: string): string => formatInZone(instant, timezone).slice(0, 16)

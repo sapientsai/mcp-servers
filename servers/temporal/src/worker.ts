@@ -4,6 +4,8 @@
 // only; `somamcp/node` adds the port listener and stdio, which would break the
 // Workers bundle. The tools are the same registration the Node entry uses.
 
+import type { Option } from "functype"
+import { None, Ref, Some } from "functype"
 import { createServer, getRequestHeader } from "somamcp"
 
 import { INSTRUCTIONS, registerTemporalTools, SERVER_NAME, SERVER_VERSION } from "./index.js"
@@ -29,7 +31,7 @@ type Env = {
  * the first request, so the server is constructed lazily and then reused for
  * every subsequent request the isolate handles.
  */
-let instance: ReturnType<typeof createServer> | undefined
+const instance = Ref<Option<ReturnType<typeof createServer>>>(None())
 
 const build = (env: Env): ReturnType<typeof createServer> => {
   const token = env.MCP_AUTH_TOKEN
@@ -49,10 +51,10 @@ const build = (env: Env): ReturnType<typeof createServer> => {
     ...(token === undefined
       ? {}
       : {
-          authenticate: async (request: Request | undefined) => {
-            if (getRequestHeader(request, "authorization") !== `Bearer ${token}`) throw new Error("unauthorized")
-            return { user: "mcp-client" }
-          },
+          authenticate: (request: Request | undefined) =>
+            getRequestHeader(request, "authorization") === `Bearer ${token}`
+              ? Promise.resolve({ user: "mcp-client" })
+              : Promise.reject(new Error("unauthorized")),
         }),
     version: SERVER_VERSION,
   })
@@ -63,7 +65,8 @@ const build = (env: Env): ReturnType<typeof createServer> => {
 
 export default {
   fetch: (request: Request, env: Env): Promise<Response> => {
-    instance ??= build(env)
-    return instance.fetch(request)
+    const server = instance.get().getOrElse(() => build(env))
+    instance.set(Some(server))
+    return server.fetch(request)
   },
 }
