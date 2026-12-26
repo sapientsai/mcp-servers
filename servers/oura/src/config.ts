@@ -1,4 +1,5 @@
-import { Either, Left, Right } from "functype"
+import type { Either } from "functype"
+import { Left, Option, Right } from "functype"
 
 /**
  * How the server authenticates to Oura.
@@ -53,17 +54,21 @@ const DEFAULT_SCOPES = "email personal daily heartrate tag workout session spo2 
 const isTruthy = (value: string | undefined): boolean =>
   value !== undefined && ["1", "true", "yes", "on"].includes(value.trim().toLowerCase())
 
-const trimmed = (value: string | undefined): string | undefined => {
-  const t = value?.trim()
-  return t ? t : undefined
-}
+/** An env value without its surrounding whitespace. A blank one counts as unset. */
+const trimmed = (value: string | undefined): Option<string> =>
+  Option(value)
+    .map((v) => v.trim())
+    .filter((v) => v !== "")
 
 /**
  * Default location of the token store, kept pure over `env` (no `os.homedir()` call) so
  * {@link parseConfig} stays deterministic. Honors `XDG_CONFIG_HOME`, then `HOME`/`USERPROFILE`.
  */
 const defaultTokenStorePath = (env: NodeJS.ProcessEnv): string => {
-  const configHome = trimmed(env.XDG_CONFIG_HOME) ?? `${trimmed(env.HOME) ?? trimmed(env.USERPROFILE) ?? "."}/.config`
+  const configHome = trimmed(env.XDG_CONFIG_HOME).getOrElse(() => {
+    const home = trimmed(env.HOME).orElse(() => trimmed(env.USERPROFILE))
+    return `${home.getOrElse(() => ".")}/.config`
+  })
   return `${configHome}/oura-ring-mcp/tokens.json`
 }
 
@@ -78,62 +83,61 @@ const parseAuth = (env: NodeJS.ProcessEnv): Either<string, AuthConfig> => {
   const clientSecret = trimmed(env.OURA_CLIENT_SECRET)
   const apiKey = trimmed(env.OURA_API_KEY)
 
-  if (clientId !== undefined || clientSecret !== undefined) {
-    if (!clientId || !clientSecret) {
-      return Left(
+  if (clientId.isSome() || clientSecret.isSome()) {
+    return clientId
+      .flatMap((id) =>
+        clientSecret.map((secret): AuthConfig => ({
+          mode: "oauth",
+          clientId: id,
+          clientSecret: secret,
+          tokenUrl: trimmed(env.OURA_TOKEN_URL).getOrElse(() => DEFAULT_TOKEN_URL),
+          authorizeUrl: trimmed(env.OURA_AUTHORIZE_URL).getOrElse(() => DEFAULT_AUTHORIZE_URL),
+          redirectUri: trimmed(env.OURA_REDIRECT_URI).getOrElse(() => DEFAULT_REDIRECT_URI),
+          scopes: trimmed(env.OURA_SCOPES).getOrElse(() => DEFAULT_SCOPES),
+          tokenStorePath: trimmed(env.OURA_TOKEN_STORE).getOrElse(() => defaultTokenStorePath(env)),
+        })),
+      )
+      .toEither(
         "OAuth requires OURA_CLIENT_ID and OURA_CLIENT_SECRET together. " +
           "Register an app at https://cloud.ouraring.com/oauth/applications and set both, " +
           "then run `oura-ring-mcp-server login` to authorize.",
       )
-    }
-    return Right({
-      mode: "oauth",
-      clientId,
-      clientSecret,
-      tokenUrl: trimmed(env.OURA_TOKEN_URL) ?? DEFAULT_TOKEN_URL,
-      authorizeUrl: trimmed(env.OURA_AUTHORIZE_URL) ?? DEFAULT_AUTHORIZE_URL,
-      redirectUri: trimmed(env.OURA_REDIRECT_URI) ?? DEFAULT_REDIRECT_URI,
-      scopes: trimmed(env.OURA_SCOPES) ?? DEFAULT_SCOPES,
-      tokenStorePath: trimmed(env.OURA_TOKEN_STORE) ?? defaultTokenStorePath(env),
-    })
   }
 
-  if (apiKey) return Right({ mode: "pat", apiKey })
-
-  return Left(
-    "No Oura credentials found. Set OURA_API_KEY (personal access token) OR the OAuth pair " +
-      "OURA_CLIENT_ID / OURA_CLIENT_SECRET (then run `oura-ring-mcp-server login`). See " +
-      "https://cloud.ouraring.com/oauth/applications to create an OAuth app.",
-  )
+  return apiKey
+    .map((key): AuthConfig => ({ mode: "pat", apiKey: key }))
+    .toEither(
+      "No Oura credentials found. Set OURA_API_KEY (personal access token) OR the OAuth pair " +
+        "OURA_CLIENT_ID / OURA_CLIENT_SECRET (then run `oura-ring-mcp-server login`). See " +
+        "https://cloud.ouraring.com/oauth/applications to create an OAuth app.",
+    )
 }
 
 /**
  * Parse process env into an {@link OuraConfig}, or an error message describing the first problem.
  * Pure over its `env` argument so it is trivially testable.
  */
-export const parseConfig = (env: NodeJS.ProcessEnv): Either<string, OuraConfig> => {
-  const authResult = parseAuth(env)
-  if (authResult.isLeft()) return Left(authResult.value)
+export const parseConfig = (env: NodeJS.ProcessEnv): Either<string, OuraConfig> =>
+  parseAuth(env).flatMap((auth): Either<string, OuraConfig> => {
+    const rawTransport = (env.TRANSPORT_TYPE ?? "stdio").trim()
+    if (rawTransport !== "stdio" && rawTransport !== "httpStream") {
+      return Left(`TRANSPORT_TYPE must be "stdio" or "httpStream" (got "${rawTransport}").`)
+    }
 
-  const rawTransport = (env.TRANSPORT_TYPE ?? "stdio").trim()
-  if (rawTransport !== "stdio" && rawTransport !== "httpStream") {
-    return Left(`TRANSPORT_TYPE must be "stdio" or "httpStream" (got "${rawTransport}").`)
-  }
+    const rawPort = env.PORT?.trim()
+    const port = rawPort ? Number(rawPort) : 3000
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      return Left(`PORT must be an integer between 1 and 65535 (got "${rawPort}").`)
+    }
 
-  const rawPort = env.PORT?.trim()
-  const port = rawPort ? Number(rawPort) : 3000
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    return Left(`PORT must be an integer between 1 and 65535 (got "${rawPort}").`)
-  }
+    const sandbox = isTruthy(env.OURA_SANDBOX)
 
-  const sandbox = isTruthy(env.OURA_SANDBOX)
-
-  return Right({
-    auth: authResult.value,
-    apiBase: sandbox ? SANDBOX_BASE : PROD_BASE,
-    sandbox,
-    transportType: rawTransport,
-    port,
-    host: env.HOST?.trim() || "0.0.0.0",
+    return Right({
+      auth,
+      apiBase: sandbox ? SANDBOX_BASE : PROD_BASE,
+      sandbox,
+      transportType: rawTransport,
+      port,
+      host: trimmed(env.HOST).getOrElse(() => "0.0.0.0"),
+    })
   })
-}

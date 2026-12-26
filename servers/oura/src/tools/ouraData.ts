@@ -41,11 +41,10 @@ export const createOuraDataTool = (config: OuraConfig, deps: RequestDeps = {}) =
     },
     execute: async (args: OuraDataParams) => {
       const result = await requestOura(config, args, requestDeps)
-      return result.fold(
-        (err) => {
-          throw new UserError(err.message)
-        },
-        (data) => JSON.stringify(data, null, 2),
+      return JSON.stringify(
+        result.orThrow((err) => new UserError(err.message)),
+        null,
+        2,
       )
     },
   }

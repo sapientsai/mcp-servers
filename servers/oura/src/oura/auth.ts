@@ -1,9 +1,11 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
 
-import { Either, Left, Right, tryCatchAsync } from "functype"
+import type { Either, Option } from "functype"
+import { Left, None, Ref, Right, Some, Try, tryCatchAsync } from "functype"
 
 import type { AuthConfig, OAuthAuth } from "../config"
+import { safeBody } from "./body"
 import type { OuraError } from "./client"
 
 /** A persisted set of Oura OAuth tokens. `expiresAt` is epoch milliseconds. */
@@ -25,8 +27,8 @@ export type AuthDeps = {
   readonly fetchFn?: typeof fetch
   /** Injectable clock (epoch ms) so expiry logic is deterministic in tests. */
   readonly now?: () => number
-  /** Read the token store; resolve to `undefined` when it does not exist. */
-  readonly readStore?: (path: string) => Promise<string | undefined>
+  /** Read the token store; resolve to `None` when it does not exist. */
+  readonly readStore?: (path: string) => Promise<Option<string>>
   /** Persist the token store. Must create parent dirs and write restrictively (0600). */
   readonly writeStore?: (path: string, contents: string) => Promise<void>
 }
@@ -38,47 +40,25 @@ const DEFAULT_EXPIRES_IN_SEC = 86_400
 
 const errMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 
-const safeBody = async (res: Response): Promise<unknown> => {
-  try {
-    return await res.json()
-  } catch {
-    try {
-      return await res.text()
-    } catch {
-      return undefined
-    }
-  }
-}
-
-const defaultReadStore = async (path: string): Promise<string | undefined> => {
-  try {
-    return await readFile(path, "utf8")
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return undefined
-    throw e
-  }
-}
+const defaultReadStore = (path: string): Promise<Option<string>> =>
+  readFile(path, "utf8").then(
+    (contents) => Some(contents),
+    (e: NodeJS.ErrnoException) => (e.code === "ENOENT" ? None<string>() : Promise.reject(e)),
+  )
 
 const defaultWriteStore = async (path: string, contents: string): Promise<void> => {
   await mkdir(dirname(path), { recursive: true })
   await writeFile(path, contents, { mode: 0o600 })
 }
 
-const parseStore = (raw: string): TokenSet | undefined => {
-  try {
-    const parsed = JSON.parse(raw) as Partial<TokenSet>
-    if (
-      typeof parsed.accessToken === "string" &&
-      typeof parsed.refreshToken === "string" &&
-      typeof parsed.expiresAt === "number"
-    ) {
-      return { accessToken: parsed.accessToken, refreshToken: parsed.refreshToken, expiresAt: parsed.expiresAt }
-    }
-  } catch {
-    // Corrupt store: treat as absent and re-seed from the env refresh token.
-  }
-  return undefined
-}
+/** The stored tokens. A corrupt store counts as absent, so the user is asked to log in again. */
+const parseStore = (raw: string): Option<TokenSet> =>
+  Try(() => {
+    const { accessToken, refreshToken, expiresAt } = JSON.parse(raw) as Partial<TokenSet>
+    return typeof accessToken === "string" && typeof refreshToken === "string" && typeof expiresAt === "number"
+      ? Some<TokenSet>({ accessToken, refreshToken, expiresAt })
+      : None<TokenSet>()
+  }).getOrElse(() => None<TokenSet>())
 
 type OuraTokenResponse = {
   readonly access_token?: unknown
@@ -118,37 +98,35 @@ const postToken = async (
       }),
     (e) => ({ kind: "network", message: `Oura token request failed: ${errMessage(e)}` }),
   )
-  if (fetched.isLeft()) return Left<OuraError, TokenSet>(fetched.value)
+  return fetched.flatMapAsync(async (res) => {
+    if (!res.ok) {
+      const detail = await safeBody(res)
+      return Left<OuraError, TokenSet>({
+        kind: "auth",
+        status: res.status,
+        message: httpErrorMessage(context, res.status),
+        detail,
+      })
+    }
 
-  const res = fetched.value
-  if (!res.ok) {
-    const detail = await safeBody(res)
-    return Left<OuraError, TokenSet>({
-      kind: "auth",
-      status: res.status,
-      message: httpErrorMessage(context, res.status),
-      detail,
+    const parsed = await tryCatchAsync<OuraError, OuraTokenResponse>(
+      () => res.json() as Promise<OuraTokenResponse>,
+      (e) => ({ kind: "parse", message: `Failed to parse Oura token response as JSON: ${errMessage(e)}` }),
+    )
+    return parsed.flatMap((json) => {
+      if (typeof json.access_token !== "string" || typeof json.refresh_token !== "string") {
+        return Left<OuraError, TokenSet>({
+          kind: "auth",
+          message: "Oura token response was missing access_token or refresh_token.",
+        })
+      }
+      const expiresInSec = typeof json.expires_in === "number" ? json.expires_in : DEFAULT_EXPIRES_IN_SEC
+      return Right<OuraError, TokenSet>({
+        accessToken: json.access_token,
+        refreshToken: json.refresh_token,
+        expiresAt: now() + expiresInSec * 1000,
+      })
     })
-  }
-
-  const parsed = await tryCatchAsync<OuraError, OuraTokenResponse>(
-    () => res.json() as Promise<OuraTokenResponse>,
-    (e) => ({ kind: "parse", message: `Failed to parse Oura token response as JSON: ${errMessage(e)}` }),
-  )
-  if (parsed.isLeft()) return Left<OuraError, TokenSet>(parsed.value)
-
-  const json = parsed.value
-  if (typeof json.access_token !== "string" || typeof json.refresh_token !== "string") {
-    return Left<OuraError, TokenSet>({
-      kind: "auth",
-      message: "Oura token response was missing access_token or refresh_token.",
-    })
-  }
-  const expiresInSec = typeof json.expires_in === "number" ? json.expires_in : DEFAULT_EXPIRES_IN_SEC
-  return Right<OuraError, TokenSet>({
-    accessToken: json.access_token,
-    refreshToken: json.refresh_token,
-    expiresAt: now() + expiresInSec * 1000,
   })
 }
 
@@ -182,65 +160,71 @@ export const createOAuthTokenProvider = (auth: OAuthAuth, deps: AuthDeps = {}): 
   const readStore = deps.readStore ?? defaultReadStore
   const writeStore = deps.writeStore ?? defaultWriteStore
 
-  let cached: TokenSet | undefined
-  let inflight: Promise<Either<OuraError, string>> | undefined
+  const cached = Ref<Option<TokenSet>>(None())
+  const inflight = Ref<Option<Promise<Either<OuraError, string>>>>(None())
 
   // Load the store only while we have no token set in memory. This means a `login` that happens
   // AFTER the server started (store empty at boot) is picked up on the next call — no restart. Once
   // we hold a token set, we keep it and let expiry drive refreshes rather than re-reading each call.
   const ensureLoaded = async (): Promise<void> => {
-    if (cached) return
-    const raw = await tryCatchAsync<OuraError, string | undefined>(
+    if (cached.get().isSome()) return
+    const raw = await tryCatchAsync<OuraError, Option<string>>(
       () => readStore(auth.tokenStorePath),
       (e) => ({ kind: "auth", message: `Failed to read token store ${auth.tokenStorePath}: ${errMessage(e)}` }),
     )
-    // A read failure is non-fatal: leave `cached` unset so doRefresh reports the login prompt.
-    if (raw.isRight() && raw.value) cached = parseStore(raw.value)
+    // A read failure is non-fatal: `cached` stays empty, so doRefresh reports the login prompt.
+    cached.set(raw.getOrElse(() => None<string>()).flatMap(parseStore))
   }
 
-  const doRefresh = async (): Promise<Either<OuraError, string>> => {
-    const refreshToken = cached?.refreshToken
-    if (!refreshToken) {
-      return Left<OuraError, string>({
-        kind: "auth",
-        message:
-          `No stored Oura tokens at ${auth.tokenStorePath}. Run \`oura-ring-mcp-server login\` once ` +
-          `to authorize and create the token store.`,
-      })
-    }
-    const refreshed = await refreshTokens(auth, refreshToken, deps)
-    if (refreshed.isLeft()) return Left<OuraError, string>(refreshed.value)
-
-    const tokens = refreshed.value
-    const persisted = await tryCatchAsync<OuraError, void>(
-      () => writeStore(auth.tokenStorePath, JSON.stringify(tokens)),
-      (e) => ({ kind: "auth", message: `Failed to persist token store ${auth.tokenStorePath}: ${errMessage(e)}` }),
-    )
-    if (persisted.isLeft()) return Left<OuraError, string>(persisted.value)
-
-    cached = tokens
-    return Right<OuraError, string>(tokens.accessToken)
-  }
+  const doRefresh = (): Promise<Either<OuraError, string>> =>
+    cached
+      .get()
+      .filter(({ refreshToken }) => refreshToken !== "")
+      .foldAsync<Either<OuraError, string>>(
+        () =>
+          Promise.resolve(
+            Left<OuraError, string>({
+              kind: "auth",
+              message:
+                `No stored Oura tokens at ${auth.tokenStorePath}. Run \`oura-ring-mcp-server login\` once ` +
+                `to authorize and create the token store.`,
+            }),
+          ),
+        async ({ refreshToken }) => {
+          const refreshed = await refreshTokens(auth, refreshToken, deps)
+          return refreshed.flatMapAsync(async (tokens) => {
+            const persisted = await tryCatchAsync<OuraError, void>(
+              () => writeStore(auth.tokenStorePath, JSON.stringify(tokens)),
+              (e) => ({
+                kind: "auth",
+                message: `Failed to persist token store ${auth.tokenStorePath}: ${errMessage(e)}`,
+              }),
+            )
+            // Only tokens that were saved are used: see the note on createOAuthTokenProvider.
+            return persisted.map(() => {
+              cached.set(Some(tokens))
+              return tokens.accessToken
+            })
+          })
+        },
+      )
 
   const run = async (): Promise<Either<OuraError, string>> => {
     await ensureLoaded()
-    if (cached && cached.expiresAt - now() > REFRESH_MARGIN_MS) {
-      return Right<OuraError, string>(cached.accessToken)
-    }
-    return doRefresh()
+    return cached
+      .get()
+      .filter(({ expiresAt }) => expiresAt - now() > REFRESH_MARGIN_MS)
+      .foldAsync(doRefresh, ({ accessToken }) => Promise.resolve(Right<OuraError, string>(accessToken)))
   }
 
-  const getToken = (): Promise<Either<OuraError, string>> => {
-    if (inflight) return inflight
-    inflight = run().finally(() => {
-      inflight = undefined
+  const getToken = (): Promise<Either<OuraError, string>> =>
+    inflight.get().getOrElse(() => {
+      const refresh = run().finally(() => inflight.set(None()))
+      inflight.set(Some(refresh))
+      return refresh
     })
-    return inflight
-  }
 
-  const invalidate = (): void => {
-    if (cached) cached = { ...cached, expiresAt: 0 }
-  }
+  const invalidate = (): void => cached.update((tokens) => tokens.map((set) => ({ ...set, expiresAt: 0 })))
 
   return { getToken, invalidate }
 }

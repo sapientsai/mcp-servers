@@ -51,7 +51,7 @@ export const ouraDataParams = z
       .describe("Comma-separated sparse fieldset to limit returned fields (list endpoints only)."),
   })
   .superRefine((val, ctx) => {
-    const descriptor = getCollection(val.collection)
+    const descriptor = getCollection(val.collection).orUndefined()
     if (!descriptor) {
       // z.enum already guards this; kept for exhaustiveness.
       ctx.addIssue({ code: "custom", message: `Unknown collection "${val.collection}".`, path: ["collection"] })

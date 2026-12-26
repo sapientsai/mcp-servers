@@ -1,3 +1,5 @@
+import { Option } from "functype"
+
 /**
  * Descriptor table for every Oura API v2 `usercollection` endpoint.
  *
@@ -86,4 +88,4 @@ export const COLLECTION_NAMES = COLLECTIONS.map((c) => c.name) as [string, ...st
 
 const BY_NAME: ReadonlyMap<string, CollectionDescriptor> = new Map(COLLECTIONS.map((c) => [c.name, c]))
 
-export const getCollection = (name: string): CollectionDescriptor | undefined => BY_NAME.get(name)
+export const getCollection = (name: string): Option<CollectionDescriptor> => Option(BY_NAME.get(name))

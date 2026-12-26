@@ -2,7 +2,8 @@ import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 
-import { Either, Left, Right } from "functype"
+import type { Either } from "functype"
+import { Left, Ref, Right, Try } from "functype"
 
 import type { OAuthAuth } from "./config"
 import { type AuthDeps, exchangeAuthCode, type TokenSet, writeTokenStore } from "./oura/auth"
@@ -23,13 +24,12 @@ export const buildAuthorizeUrl = (auth: OAuthAuth, state: string): string => {
 const openBrowser = (url: string): void => {
   const cmd = process.platform === "darwin" ? "open" : process.platform === "win32" ? "cmd" : "xdg-open"
   const args = process.platform === "win32" ? ["/c", "start", "", url] : [url]
-  try {
+  // A failure is ignored — the user can open the printed URL manually.
+  void Try(() =>
     spawn(cmd, args, { stdio: "ignore", detached: true })
       .on("error", () => {})
-      .unref()
-  } catch {
-    // Ignore — the user can open the printed URL manually.
-  }
+      .unref(),
+  )
 }
 
 export type LoginDeps = AuthDeps & {
@@ -55,10 +55,9 @@ export const runLogin = (auth: OAuthAuth, deps: LoginDeps = {}): Promise<Either<
   const port = redirect.port ? Number(redirect.port) : 80
 
   return new Promise((resolve) => {
-    let settled = false
+    const settled = Ref(false)
     const finish = (result: Either<OuraError, TokenSet>): void => {
-      if (settled) return
-      settled = true
+      if (!settled.compareAndSet(false, true)) return
       server.close()
       resolve(result)
     }

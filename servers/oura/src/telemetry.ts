@@ -17,14 +17,13 @@ import type { OuraConfig } from "./config"
  * and is safe under any transport.
  */
 export const buildTelemetry = (config: OuraConfig, env: NodeJS.ProcessEnv): TelemetryCollector => {
-  const collectors: TelemetryCollector[] = []
-
   const file = env.OURA_TELEMETRY_FILE?.trim()
-  if (file) collectors.push(createJsonFileTelemetry({ filePath: file }))
-
-  if (config.transportType === "httpStream" && env.OURA_TELEMETRY_CONSOLE?.trim().toLowerCase() !== "false") {
-    collectors.push(createConsoleTelemetry("oura"))
-  }
+  const toConsole =
+    config.transportType === "httpStream" && env.OURA_TELEMETRY_CONSOLE?.trim().toLowerCase() !== "false"
+  const collectors = [
+    ...(file ? [createJsonFileTelemetry({ filePath: file })] : []),
+    ...(toConsole ? [createConsoleTelemetry("oura")] : []),
+  ]
 
   return collectors.length ? createCompositeTelemetry(collectors) : NoopTelemetry
 }

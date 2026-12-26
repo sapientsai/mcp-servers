@@ -1,7 +1,9 @@
-import { Either, Left, tryCatchAsync } from "functype"
+import type { Either } from "functype"
+import { Left, tryCatchAsync } from "functype"
 
 import type { OuraConfig } from "../config"
 import { type AuthDeps, createTokenProvider, type TokenProvider } from "./auth"
+import { safeBody } from "./body"
 import { getCollection } from "./collections"
 import type { OuraDataParams } from "./params"
 
@@ -57,22 +59,11 @@ const httpMessage = (status: number, detail: unknown, authMode: "pat" | "oauth")
   }
 }
 
-const safeBody = async (res: Response): Promise<unknown> => {
-  try {
-    return await res.json()
-  } catch {
-    try {
-      return await res.text()
-    } catch {
-      return undefined
-    }
-  }
-}
-
 /** Build the fully-qualified Oura request URL for the given (already-validated) params. */
 export const buildUrl = (config: OuraConfig, params: OuraDataParams, now: Date): string => {
-  const descriptor = getCollection(params.collection)
-  if (!descriptor) throw new Error(`Unknown collection "${params.collection}"`)
+  const descriptor = getCollection(params.collection).orThrow(
+    () => new Error(`Unknown collection "${params.collection}"`),
+  )
 
   const base = `${config.apiBase}/${descriptor.name}`
 
@@ -127,35 +118,27 @@ export const requestOura = async (
       (e) => ({ kind: "network", message: `Network request to Oura failed: ${errMessage(e)}` }),
     )
 
-  const token = await provider.getToken()
-  if (token.isLeft()) return Left<OuraError, unknown>(token.value)
-
-  let fetched = await attempt(token.value)
-  if (fetched.isLeft()) return Left<OuraError, unknown>(fetched.value)
-  let res = fetched.value
+  const send = async (): Promise<Either<OuraError, Response>> => (await provider.getToken()).flatMapAsync(attempt)
 
   // An OAuth access token can expire between refresh and use; refresh once and retry on 401.
-  if (res.status === 401 && config.auth.mode === "oauth") {
-    provider.invalidate()
-    const retryToken = await provider.getToken()
-    if (retryToken.isLeft()) return Left<OuraError, unknown>(retryToken.value)
-    fetched = await attempt(retryToken.value)
-    if (fetched.isLeft()) return Left<OuraError, unknown>(fetched.value)
-    res = fetched.value
-  }
+  const first = await send()
+  const expired = config.auth.mode === "oauth" && first.exists((res) => res.status === 401)
+  if (expired) provider.invalidate()
+  const fetched = expired ? await send() : first
 
-  if (!res.ok) {
-    const detail = await safeBody(res)
-    return Left<OuraError, unknown>({
-      kind: "http",
-      status: res.status,
-      message: httpMessage(res.status, detail, config.auth.mode),
-      detail,
-    })
-  }
-
-  return tryCatchAsync<OuraError, unknown>(
-    () => res.json(),
-    (e) => ({ kind: "parse", message: `Failed to parse Oura response as JSON: ${errMessage(e)}` }),
-  )
+  return fetched.flatMapAsync(async (res) => {
+    if (!res.ok) {
+      const detail = await safeBody(res)
+      return Left<OuraError, unknown>({
+        kind: "http",
+        status: res.status,
+        message: httpMessage(res.status, detail, config.auth.mode),
+        detail,
+      })
+    }
+    return tryCatchAsync<OuraError, unknown>(
+      () => res.json(),
+      (e) => ({ kind: "parse", message: `Failed to parse Oura response as JSON: ${errMessage(e)}` }),
+    )
+  })
 }
