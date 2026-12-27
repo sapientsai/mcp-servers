@@ -30,8 +30,8 @@ const createClient = (): OdpClient => {
  *
  * Which handle depends on the transport, because only one of them can serve HTTP.
  *
- * Under `httpStream` the PDF is fetched from `GET /resources/{uuid}.pdf` on this server, gated
- * at the edge alongside `/mcp`.
+ * Under `httpStream` the PDF is fetched from `GET /resources/{uuid}.pdf` on this server, which
+ * asks for no token: the id is the secret, and it expires.
  *
  * Under stdio there is no listener at all: `registerResourceRoutes` mounts on an app that never
  * binds, so a URL would be unreachable by construction. Worse, `PUBLIC_BASE_URL` defaults to the

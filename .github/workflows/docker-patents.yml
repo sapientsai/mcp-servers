@@ -59,13 +59,16 @@ jobs:
         run: |
           # No API keys: only the keyless utility tools register (get-cpc-info, get-status-code,
           # check-api-status), plus somamcp's info tool.
-          docker run -d --name smoke -p 3000:3000 patents-mcp-server:smoke
+          docker run -d --name smoke -p 3000:3000 -e MCP_HTTP_TOKEN=smoke patents-mcp-server:smoke
           for i in $(seq 1 30); do
             if curl -sf http://127.0.0.1:3000/health > /dev/null; then break; fi
             sleep 1
           done
           curl -sf http://127.0.0.1:3000/health > /dev/null || { docker logs smoke; exit 1; }
           HDR=(-H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -H 'mcp-protocol-version: 2025-06-18')
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3000/mcp "${HDR[@]}" -d '{"jsonrpc":"2.0","id":0,"method":"tools/list"}')
+          [ "$CODE" = 401 ] || { echo "expected 401 without a token, got $CODE"; docker logs smoke; exit 1; }
+          HDR+=(-H 'authorization: Bearer smoke')
           INIT=$(curl -s -X POST http://127.0.0.1:3000/mcp "${HDR[@]}" \
             -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}')
           echo "$INIT" | grep -q '"name":"patents-mcp-server"' || { echo "initialize failed: $INIT"; docker logs smoke; exit 1; }
