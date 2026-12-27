@@ -24,7 +24,7 @@ describe("parseConfig", () => {
       expect(result.value.sandbox).toBe(false)
       expect(result.value.transportType).toBe("stdio")
       expect(result.value.port).toBe(3000)
-      expect(result.value.host).toBe("0.0.0.0")
+      expect(result.value.host).toBe("127.0.0.1")
     }
   })
 

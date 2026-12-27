@@ -78,30 +78,41 @@ That runs the server over stdio, which is what most MCP clients expect. Run `log
 
 ### Configuration
 
-| Env var                  | Required       | Default                               | Description                                                                 |
-| ------------------------ | -------------- | ------------------------------------- | --------------------------------------------------------------------------- |
-| `OURA_CLIENT_ID`         | for OAuth      | —                                     | Oura OAuth2 client ID.                                                      |
-| `OURA_CLIENT_SECRET`     | for OAuth      | —                                     | Oura OAuth2 client secret.                                                  |
-| `OURA_API_KEY`           | for legacy PAT | —                                     | Legacy personal access token (Bearer). Alternative to the OAuth pair.       |
-| `OURA_REDIRECT_URI`      | no             | `http://localhost:8080/callback`      | Redirect URI for `login`; must match the Oura app registration.             |
-| `OURA_SCOPES`            | no             | _full read set (see Requirements)_    | Space-separated scopes requested during `login`.                            |
-| `OURA_TOKEN_STORE`       | no             | `~/.config/oura-ring-mcp/tokens.json` | Path to the OAuth token store.                                              |
-| `OURA_SANDBOX`           | no             | `false`                               | Use Oura's `/sandbox/` demo data instead of your real data.                 |
-| `TRANSPORT_TYPE`         | no             | `stdio`                               | `stdio` or `httpStream`.                                                    |
-| `PORT`                   | no             | `3000`                                | Port for `httpStream` transport.                                            |
-| `HOST`                   | no             | `0.0.0.0`                             | Host for `httpStream` transport.                                            |
-| `OURA_TELEMETRY_FILE`    | no             | —                                     | Write NDJSON telemetry events to this file path (safe under any transport). |
-| `OURA_TELEMETRY_CONSOLE` | no             | `true`                                | Console telemetry, `httpStream` only (never enabled under stdio).           |
+| Env var                      | Required       | Default                               | Description                                                                      |
+| ---------------------------- | -------------- | ------------------------------------- | -------------------------------------------------------------------------------- |
+| `OURA_CLIENT_ID`             | for OAuth      | —                                     | Oura OAuth2 client ID.                                                           |
+| `OURA_CLIENT_SECRET`         | for OAuth      | —                                     | Oura OAuth2 client secret.                                                       |
+| `OURA_API_KEY`               | for legacy PAT | —                                     | Legacy personal access token (Bearer). Alternative to the OAuth pair.            |
+| `OURA_REDIRECT_URI`          | no             | `http://localhost:8080/callback`      | Redirect URI for `login`; must match the Oura app registration.                  |
+| `OURA_SCOPES`                | no             | _full read set (see Requirements)_    | Space-separated scopes requested during `login`.                                 |
+| `OURA_TOKEN_STORE`           | no             | `~/.config/oura-ring-mcp/tokens.json` | Path to the OAuth token store.                                                   |
+| `OURA_SANDBOX`               | no             | `false`                               | Use Oura's `/sandbox/` demo data instead of your real data.                      |
+| `TRANSPORT_TYPE`             | no             | `stdio`                               | `stdio` or `httpStream`.                                                         |
+| `PORT`                       | no             | `3000`                                | Port for `httpStream` transport.                                                 |
+| `HOST`                       | no             | `127.0.0.1`                           | Host for `httpStream` transport. Set `0.0.0.0` to let other machines connect.    |
+| `MCP_HTTP_TOKEN`             | no             | a new one every start                 | Bearer token HTTP clients must send.                                             |
+| `HTTP_ALLOWED_ORIGINS`       | no             | —                                     | Comma-separated web origins whose pages may call the HTTP server.                |
+| `HTTP_ALLOWED_HOSTS`         | no             | —                                     | Comma-separated host names the HTTP server answers to. Unset with a token = any. |
+| `HTTP_ALLOW_UNAUTHENTICATED` | no             | `false`                               | `true` turns the HTTP token off. Not recommended.                                |
+| `OURA_TELEMETRY_FILE`        | no             | —                                     | Write NDJSON telemetry events to this file path (safe under any transport).      |
+| `OURA_TELEMETRY_CONSOLE`     | no             | `true`                                | Console telemetry, `httpStream` only (never enabled under stdio).                |
 
 ### HTTP transport
 
 For a long-running / networked deployment:
 
 ```bash
-OURA_CLIENT_ID=... OURA_CLIENT_SECRET=... TRANSPORT_TYPE=httpStream PORT=3000 npx -y oura-ring-mcp-server
+OURA_CLIENT_ID=... OURA_CLIENT_SECRET=... MCP_HTTP_TOKEN=your-secret-token TRANSPORT_TYPE=httpStream PORT=3000 npx -y oura-ring-mcp-server
 ```
 
 The MCP endpoint is served at `/mcp`; `somamcp` also exposes a public `GET /health` probe.
+
+HTTP mode requires a bearer token. stdio, the default, needs none.
+
+- **Set a token:** `MCP_HTTP_TOKEN=$(openssl rand -hex 32)`. Without one, the server creates a new token at every start and prints it to stderr.
+- **Send it:** `Authorization: Bearer <token>` on every request to `/mcp`. A request without it gets 401, and a wrong token gets 403.
+- **Browser clients:** list each web origin in `HTTP_ALLOWED_ORIGINS`, such as `http://localhost:6274`. No website may call the server by default.
+- **Turn the token off:** `HTTP_ALLOW_UNAUTHENTICATED=true`. Anyone who can reach the port can then read your Oura data. Requests must still name localhost or a host in `HTTP_ALLOWED_HOSTS`.
 
 ## The `oura_data` tool
 
