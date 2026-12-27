@@ -3,7 +3,7 @@ import "dotenv/config"
 
 import { readFileSync } from "node:fs"
 
-import { createServer } from "somamcp/node"
+import { createHttpAccess, createServer } from "somamcp/node"
 
 import { parseConfig } from "./config"
 import { runLogin } from "./login"
@@ -46,7 +46,11 @@ const main = async (): Promise<void> => {
     process.exit(0)
   }
 
+  // Who may call the server over HTTP: a bearer token by default. stdio is never asked for one.
+  const httpAccess = createHttpAccess({ risk: "reading your Oura health data" })
+
   const server = createServer({
+    authenticate: httpAccess.authenticate,
     name: NAME,
     version: VERSION,
     telemetry: buildTelemetry(config, process.env),
@@ -69,9 +73,10 @@ const main = async (): Promise<void> => {
   if (config.transportType === "httpStream") {
     await server.start({
       transportType: "httpStream",
-      httpStream: { port: config.port, host: config.host },
+      httpStream: { port: config.port, host: config.host, cors: httpAccess.cors },
     })
     stderr(`listening on http://${config.host}:${config.port} (sandbox=${config.sandbox})`)
+    httpAccess.describe(config.host).forEach(stderr)
   } else {
     await server.start({ transportType: "stdio" })
   }

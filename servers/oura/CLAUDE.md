@@ -40,7 +40,8 @@ Entry point `src/index.ts`:
 1. `parseConfig(process.env)` → `Either<string, OuraConfig>` (fails fast with a stderr message + exit 1).
 2. `createServer(...)` from `somamcp/node` (the Node entry: stdio, a port listener, file telemetry) with telemetry + introspection.
 3. `server.addTool(createOuraDataTool(config))`.
-4. `server.start(...)` on `stdio` (default) or `httpStream`.
+4. `server.start(...)` on `stdio` (default) or `httpStream`. Over HTTP, `createHttpAccess` (`somamcp/node`)
+   requires `MCP_HTTP_TOKEN` as a bearer token.
 
 ### Source layout
 

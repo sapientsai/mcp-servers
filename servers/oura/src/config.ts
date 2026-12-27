@@ -138,6 +138,6 @@ export const parseConfig = (env: NodeJS.ProcessEnv): Either<string, OuraConfig> 
       sandbox,
       transportType: rawTransport,
       port,
-      host: trimmed(env.HOST).getOrElse(() => "0.0.0.0"),
+      host: trimmed(env.HOST).getOrElse(() => "127.0.0.1"),
     })
   })
