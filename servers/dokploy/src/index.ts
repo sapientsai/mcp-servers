@@ -38,6 +38,14 @@ import {
   registerVaultProviderTools,
   registerVolumeBackupTools,
 } from "./tools"
+import {
+  authenticateWith,
+  corsFor,
+  describeHttpAccess,
+  generateHttpToken,
+  MCP_ENDPOINT,
+  readHttpAccess,
+} from "./utils/http-access"
 
 // quiet: dotenv 17 prints a banner to stdout, which under the stdio transport is
 // the JSON-RPC channel itself. Same invariant as the pino-to-stderr setup below.
@@ -91,11 +99,16 @@ const toPino = (entry: LogEntry): void => {
 }
 const telemetry = createLogLayerTelemetry(createDirectConsoleLogger({ sink: toPino }))
 
+const useHttp = process.env.TRANSPORT_TYPE === "httpStream" || process.env.TRANSPORT_TYPE === "http"
+const httpAccess = readHttpAccess(process.env, generateHttpToken)
+
 const server = createServer({
   name: "dokploy-mcp-server",
   version: VERSION,
   build: BUILD,
   telemetry,
+  // Only over HTTP: on stdio somamcp calls this once with no request, which would always fail.
+  ...(useHttp ? { authenticate: authenticateWith(httpAccess) } : {}),
   instructions: `A comprehensive Dokploy MCP server for managing deployments, applications, databases, domains, and infrastructure.
 
 Available capabilities:
@@ -170,18 +183,21 @@ async function main() {
   const result = await Try.async(async () => {
     setupDokployClient()
 
-    const useHttp = process.env.TRANSPORT_TYPE === "httpStream" || process.env.TRANSPORT_TYPE === "http"
     const port = parseInt(process.env.PORT ?? "3000")
-    const host = process.env.HOST ?? "0.0.0.0"
+    const host = process.env.HOST ?? "127.0.0.1"
 
     if (useHttp) {
       console.error(`[Setup] Starting HTTP server on ${host}:${port}`)
+      describeHttpAccess(httpAccess, host, "including deploying and deleting", process.env).forEach((line) =>
+        console.error(line),
+      )
       await server.start({
         transportType: "httpStream",
         httpStream: {
           port,
           host,
-          endpoint: "/mcp",
+          endpoint: MCP_ENDPOINT,
+          cors: corsFor(httpAccess),
         },
       })
       console.error(`[Setup] HTTP server ready at http://${host}:${port}/mcp`)

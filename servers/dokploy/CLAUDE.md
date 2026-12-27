@@ -125,7 +125,10 @@ src/
 - `DOKPLOY_API_KEY` (required) - API key for authentication
 - `TRANSPORT_TYPE` (optional) - `stdio` (default) or `httpStream`
 - `PORT` (optional) - HTTP port for httpStream mode (default: 3000)
-- `HOST` (optional) - HTTP host for httpStream mode (default: 0.0.0.0)
+- `HOST` (optional) - HTTP host for httpStream mode (default: 127.0.0.1)
+- `MCP_HTTP_TOKEN` - Bearer token HTTP clients must send (default: a new one, printed at every start). See `src/utils/http-access.ts`
+- `HTTP_ALLOWED_ORIGINS`, `HTTP_ALLOWED_HOSTS` - Comma-separated allow-lists for HTTP mode
+- `HTTP_ALLOW_UNAUTHENTICATED` - `true` turns the HTTP token off (not recommended)
 
 ## Key Files
 
