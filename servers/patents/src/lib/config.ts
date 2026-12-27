@@ -16,6 +16,7 @@ type AppConfig = {
   googleCredentialsJson: GcpCredentials | undefined
   googleCloudProject: string | undefined
   transport: TransportType
+  host: string
   port: number
   logLevel: LogLevel
   requestTimeout: number
@@ -44,6 +45,9 @@ const envIntOrDefault = (key: string, defaultValue: number): number => {
   return isNaN(parsed) ? defaultValue : parsed
 }
 
+/** Loopback unless the operator says otherwise; the Docker image sets 0.0.0.0. */
+const resolveHost = (): string => envOption("HOST").getOrElse(() => "127.0.0.1")
+
 /**
  * The origin `odp-download-document` builds its URLs on, under httpStream.
  *
@@ -60,7 +64,7 @@ const resolvePublicBaseUrl = (): string =>
     () => {
       // An env var set to the empty string is not nullish, so `??` would happily yield `http://:3000`.
       // Deployment tooling sets blanks routinely — .mcp.json did exactly that for the EPO keys.
-      const host = envOption("HOST").getOrElse(() => "0.0.0.0")
+      const host = resolveHost()
       // 0.0.0.0 means "every interface" when binding, but is not an address you can fetch.
       const reachable = host === "0.0.0.0" || host === "::" ? "127.0.0.1" : host
       return `http://${reachable}:${envIntOrDefault("PORT", 8080)}`
@@ -89,6 +93,7 @@ export const loadConfig = (): AppConfig => ({
   googleCredentialsJson: envJson("GOOGLE_CREDENTIALS_JSON").orUndefined(),
   googleCloudProject: envOption("GOOGLE_CLOUD_PROJECT").orUndefined(),
   transport: parseTransport(envOrDefault("TRANSPORT", "stdio")),
+  host: resolveHost(),
   port: envIntOrDefault("PORT", 8080),
   logLevel: parseLogLevel(envOrDefault("LOG_LEVEL", "INFO")),
   requestTimeout: envIntOrDefault("REQUEST_TIMEOUT", 30000),

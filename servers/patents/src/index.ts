@@ -6,7 +6,7 @@ import { registerPrompts } from "./prompts/index"
 import { registerResources } from "./resources/index"
 import { registerResourceRoutes } from "./resources/routes"
 import { resourceStore } from "./resources/store"
-import { server } from "./server"
+import { httpAccess, server } from "./server"
 import { registerAllTools } from "./tools/index"
 
 /** Starts the server, or exits with the reason when it can't (a port in use, say). */
@@ -32,14 +32,10 @@ if (config.transport === "httpStream") {
         `${config.publicBaseUrl}. Set PUBLIC_BASE_URL to the origin clients reach this server on.`,
     )
   }
+  httpAccess.describe(config.host).forEach((line) => console.error(line))
   void startOrExit({
     transportType: "httpStream",
-    httpStream: {
-      port: config.port,
-      host: process.env.HOST ?? "0.0.0.0",
-      // Open to browser clients, as the FastMCP build was (any origin).
-      cors: true,
-    },
+    httpStream: { port: config.port, host: config.host, cors: httpAccess.cors },
   })
 } else {
   void startOrExit({

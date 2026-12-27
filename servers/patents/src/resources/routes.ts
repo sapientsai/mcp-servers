@@ -10,9 +10,10 @@ const notFound = (message: string): Response => new Response(message, { status: 
 /**
  * Registers `GET /resources/:file`, serving transient PDFs written by `odp-download-document`.
  *
- * Access control is at the edge (the same gate that fronts `/mcp`); within the app the
- * unguessable v4 UUID and the TTL are defense-in-depth, not the capability. Strict UUID
- * validation runs before any filesystem access, so `:file` is never interpolated into a path.
+ * No token is asked for: whoever opens the link may not hold the one MCP clients send. The
+ * unguessable v4 UUID, handed out only by a tool call that did have the token, is what grants
+ * access, and only until the TTL ends. Strict UUID validation runs before any filesystem
+ * access, so `:file` is never interpolated into a path.
  */
 export const registerResourceRoutes = (server: SomaServerInstance, store: FileStore = resourceStore): void => {
   server.getApp().get("/resources/:file", (c) => {

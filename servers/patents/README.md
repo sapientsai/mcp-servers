@@ -36,8 +36,21 @@ node dist/index.js
 ### Run via HTTP (remote deployment)
 
 ```bash
-TRANSPORT=httpStream PORT=8080 node dist/index.js
+MCP_HTTP_TOKEN=your-secret-token TRANSPORT=httpStream PORT=8080 node dist/index.js
 ```
+
+Then point your MCP client at `http://localhost:8080/mcp`, with the header `Authorization: Bearer your-secret-token`.
+
+### HTTP access
+
+HTTP mode requires a bearer token. stdio, the default, needs none.
+
+- **Set a token:** `MCP_HTTP_TOKEN=$(openssl rand -hex 32)`. Without one, the server creates a new token at every start and prints it to stderr.
+- **Send it:** `Authorization: Bearer <token>` on every request to `/mcp`. A request without it gets 401, and a wrong token gets 403. `/health` stays open for health checks.
+- **Document links:** `/resources/{id}.pdf` needs no token, so anyone with a link can open that document until it expires (`RESOURCE_TTL_SECONDS`).
+- **Browser clients:** list each web origin in `HTTP_ALLOWED_ORIGINS`, such as `http://localhost:6274`. No website may call the server by default.
+- **Other machines:** the server listens on `127.0.0.1` unless `HOST` says otherwise. The Docker image sets `0.0.0.0`.
+- **Turn the token off:** `HTTP_ALLOW_UNAUTHENTICATED=true`. Anyone who can reach the port can then spend your API quota. Requests must still name localhost or a host in `HTTP_ALLOWED_HOSTS`.
 
 ### MCP Configuration (.mcp.json)
 
@@ -84,7 +97,11 @@ Missing API keys disable related tools gracefully — the server still starts wi
 | `GOOGLE_CREDENTIALS_JSON`           | —                                                                      | The GCP service-account key as inline JSON, when no key file can be mounted                                       |
 | `TRANSPORT`                         | `stdio`                                                                | `stdio`, or `httpStream` to serve MCP over HTTP                                                                   |
 | `PORT`                              | `8080`                                                                 | HTTP port (httpStream only)                                                                                       |
-| `HOST`                              | `0.0.0.0`                                                              | Interface to bind (httpStream only)                                                                               |
+| `HOST`                              | `127.0.0.1`                                                            | Interface to bind (httpStream only). The Docker image sets `0.0.0.0`                                              |
+| `MCP_HTTP_TOKEN`                    | A new one every start                                                  | Bearer token HTTP clients must send                                                                               |
+| `HTTP_ALLOWED_ORIGINS`              | —                                                                      | Comma-separated web origins whose pages may call the HTTP server                                                  |
+| `HTTP_ALLOWED_HOSTS`                | —                                                                      | Comma-separated host names the HTTP server answers to. Unset with a token = any                                   |
+| `HTTP_ALLOW_UNAUTHENTICATED`        | `false`                                                                | `true` turns the HTTP token off. Not recommended                                                                  |
 | `PUBLIC_BASE_URL`                   | `http://<HOST>:<PORT>`, with `127.0.0.1` in place of `0.0.0.0` or `::` | Base of the `/resources/{id}.pdf` links `odp-download-document` returns. Set it behind a proxy or public hostname |
 | `REQUEST_TIMEOUT`                   | `30000`                                                                | Timeout for USPTO ODP, PTAB, citations, office-action and EPO requests, in milliseconds                           |
 | `MAX_RETRIES`                       | `3`                                                                    | Retries for a failed upstream request                                                                             |

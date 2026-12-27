@@ -31,6 +31,7 @@ pnpm fetch-specs     # Re-download OpenAPI specs from upstream
 - **SomaMCP** (`somamcp/node`) — MCP server framework. It replaced FastMCP in 2026-11. Over HTTP it serves Streamable HTTP statelessly at `/mcp`: no sessions, and no SSE transport (`/sse`). It also adds an `info` tool, and `/health`, `/info`, `/health/detail` and `/dashboard` routes
 - **Zod** ^4 — parameter validation for all tools + response validation via generated schemas
 - **Transport**: stdio (default) or httpStream (for deployment)
+- **HTTP access**: `createHttpAccess` from `somamcp/node` (in `src/server.ts`) requires `MCP_HTTP_TOKEN` as a bearer token over HTTP. `/resources/{id}.pdf` is open by design: the id is the secret
 - **Tool naming**: kebab-case with source prefix (e.g., `epo-family-lookup`)
 - **Tool registration**: Conditional — tools only register when their required API keys are present
 
@@ -105,7 +106,7 @@ Generated schemas provide typed response validation.
 - **No PatentsView**: Removed — `search.patentsview.org` decommissioned 2026-03-20 (migrated to ODP bulk datasets only; no live API). US full-text search now via BigQuery; bibliographic via ODP
 - **Conditional tool registration**: Tools only appear when their API keys are configured
 - **functype-os**: Used for `~` and `$HOME` path expansion in `GOOGLE_APPLICATION_CREDENTIALS`
-- **ODP document download**: `odp-download-document` proxies the binary PDF fetch through the server's `USPTO_API_KEY` (`BaseClient.getBinary` follows ODP's 302 redirect to the pre-signed URL), writes the PDF to a transient UUID-keyed store (`src/resources/store.ts`), and returns JSON `{ url, mimeType, expiresInSeconds }` — a fetchable URL on `PUBLIC_BASE_URL`, never the bytes. The PDF is served by `GET /resources/{uuid}.pdf` (`src/resources/routes.ts`), gated at the edge alongside `/mcp`; the unguessable v4 UUID + TTL (`RESOURCE_TTL_SECONDS`) are in-app defense-in-depth. Keeps multi-page file-wrapper PDFs out of the model context
+- **ODP document download**: `odp-download-document` proxies the binary PDF fetch through the server's `USPTO_API_KEY` (`BaseClient.getBinary` follows ODP's 302 redirect to the pre-signed URL), writes the PDF to a transient UUID-keyed store (`src/resources/store.ts`), and returns JSON `{ url, mimeType, expiresInSeconds }` — a fetchable URL on `PUBLIC_BASE_URL`, never the bytes. The PDF is served by `GET /resources/{uuid}.pdf` (`src/resources/routes.ts`), which asks for no token: the unguessable v4 UUID is the secret, until the TTL (`RESOURCE_TTL_SECONDS`) ends. Keeps multi-page file-wrapper PDFs out of the model context
 - **Native fetch**: Node built-in, no axios dependency
 - **EPO XML**: Parsed with fast-xml-parser, namespace-aware
 - **BigQuery**: Mandatory dryRun before every query, cost reported in responses; full-text search uses UNNEST for array struct fields
