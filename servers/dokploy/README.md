@@ -155,24 +155,38 @@ Build the image from `servers/dokploy/Dockerfile`, with the root of the [sapient
 docker build -f servers/dokploy/Dockerfile -t dokploy-mcp-server .
 docker run -e DOKPLOY_URL=https://dokploy.example.com \
            -e DOKPLOY_API_KEY=your-api-key \
-           -p 3000:3000 \
+           -e MCP_HTTP_TOKEN=your-secret-token \
+           -p 127.0.0.1:3000:3000 \
            dokploy-mcp-server
 ```
 
-Then point your MCP client at `http://localhost:3000/mcp`. On Dokploy, use the Dockerfile build type with Dockerfile path `servers/dokploy/Dockerfile` and the repo root as the build context.
+Then point your MCP client at `http://localhost:3000/mcp`, with the header `Authorization: Bearer your-secret-token`. To let other machines connect, publish the port as `-p 3000:3000`. On Dokploy, use the Dockerfile build type with Dockerfile path `servers/dokploy/Dockerfile` and the repo root as the build context.
 
 No image is published any more. The images already on `ghcr.io/sapientsai/dokploy-mcp-server` stay, but get no new versions.
 
 ## Environment Variables
 
-| Variable          | Required | Default   | Description                                                                                                |
-| ----------------- | -------- | --------- | ---------------------------------------------------------------------------------------------------------- |
-| `DOKPLOY_URL`     | Yes      | -         | Your Dokploy instance URL                                                                                  |
-| `DOKPLOY_API_KEY` | Yes      | -         | API key from Settings → Profile → API/CLI Keys                                                             |
-| `TRANSPORT_TYPE`  | No       | `stdio`   | Transport mode: `stdio` or `httpStream`                                                                    |
-| `PORT`            | No       | `3000`    | HTTP port (httpStream mode only)                                                                           |
-| `HOST`            | No       | `0.0.0.0` | HTTP host (httpStream mode only)                                                                           |
-| `LOG_LEVEL`       | No       | `info`    | Level of the JSON log on stderr (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, or `silent` for none) |
+| Variable                     | Required | Default        | Description                                                                                                |
+| ---------------------------- | -------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `DOKPLOY_URL`                | Yes      | -              | Your Dokploy instance URL                                                                                  |
+| `DOKPLOY_API_KEY`            | Yes      | -              | API key from Settings → Profile → API/CLI Keys                                                             |
+| `TRANSPORT_TYPE`             | No       | `stdio`        | Transport mode: `stdio` or `httpStream`                                                                    |
+| `PORT`                       | No       | `3000`         | HTTP port (httpStream mode only)                                                                           |
+| `HOST`                       | No       | `127.0.0.1`    | HTTP host (httpStream mode only). The Docker image sets `0.0.0.0`                                          |
+| `MCP_HTTP_TOKEN`             | No       | -- (generated) | Bearer token HTTP clients must send. Unset = a new one, printed at every start                             |
+| `HTTP_ALLOWED_ORIGINS`       | No       | --             | Comma-separated web origins whose pages may call the HTTP server                                           |
+| `HTTP_ALLOWED_HOSTS`         | No       | --             | Comma-separated host names the HTTP server answers to. Unset with a token = any                            |
+| `HTTP_ALLOW_UNAUTHENTICATED` | No       | `false`        | `true` turns the HTTP token off. Not recommended                                                           |
+| `LOG_LEVEL`                  | No       | `info`         | Level of the JSON log on stderr (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, or `silent` for none) |
+
+### HTTP access
+
+HTTP mode requires a bearer token. stdio, the default, needs none.
+
+- **Set a token:** `MCP_HTTP_TOKEN=$(openssl rand -hex 32)`. Without one, the server creates a new token at every start and prints it to stderr.
+- **Send it:** `Authorization: Bearer <token>` on every request to `/mcp`. A request without it gets 401, and a wrong token gets 403. `/health` stays open for health checks.
+- **Browser clients:** list each web origin in `HTTP_ALLOWED_ORIGINS`, such as `http://localhost:6274`. No website may call the server by default.
+- **Turn the token off:** `HTTP_ALLOW_UNAUTHENTICATED=true`. Anyone who can reach the port can then deploy, change and delete your apps. Requests must still name localhost or a host in `HTTP_ALLOWED_HOSTS`.
 
 ## Tools (31)
 
