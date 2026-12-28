@@ -54,6 +54,8 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "miniflare": "^5.20261210.1",
     "ts-builds": "^5.3.1",
     "tsdown": "^0.23.10"
   },
@@ -66,6 +68,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./tools": {
+      "types": "./dist/register.d.ts",
+      "import": "./dist/register.js"
     }
   },
   "files": [

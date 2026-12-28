@@ -114,6 +114,35 @@ HTTP mode requires a bearer token. stdio, the default, needs none.
 - **Browser clients:** list each web origin in `HTTP_ALLOWED_ORIGINS`, such as `http://localhost:6274`. No website may call the server by default.
 - **Turn the token off:** `HTTP_ALLOW_UNAUTHENTICATED=true`. Anyone who can reach the port can then read your Oura data. Requests must still name localhost or a host in `HTTP_ALLOWED_HOSTS`.
 
+## Use the tool in your own server
+
+`oura-ring-mcp-server/tools` registers `oura_data` on a [somamcp](https://github.com/sapientsai/SomaMCP)
+server you make. It needs no Node API, so it runs on Cloudflare Workers. You say where each call's Oura
+token comes from:
+
+```ts
+import { createStaticTokenProvider, registerOuraTools, VERSION } from "oura-ring-mcp-server/tools"
+import { createServer, getRequestHeader } from "somamcp"
+
+type Session = { token?: string }
+
+const server = createServer<Session>({
+  authenticate: (request) => Promise.resolve({ token: getRequestHeader(request, "x-oura-token") }),
+  name: "my-oura",
+  version: VERSION,
+})
+
+registerOuraTools(server, {
+  // The second argument is what the model is told when Oura refuses the token.
+  tokenProvider: (session) => createStaticTokenProvider(session?.token ?? "", "Send a valid X-Oura-Token."),
+})
+
+export default { fetch: (request: Request) => server.fetch(request) }
+```
+
+For tokens you renew yourself, write a `TokenProvider` around `refreshTokens`. Oura's refresh tokens are
+single-use, so save the new one before you use the access token.
+
 ## The `oura_data` tool
 
 | Parameter                         | Applies to                        | Notes                                       |

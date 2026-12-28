@@ -2,7 +2,8 @@ import { Option } from "functype"
 import { describe, expect, it, vi } from "vitest"
 
 import type { OAuthAuth } from "../src/config"
-import { type AuthDeps, createOAuthTokenProvider, createStaticTokenProvider, exchangeAuthCode } from "../src/oura/auth"
+import { type AuthDeps, createOAuthTokenProvider } from "../src/oura/auth"
+import { createStaticTokenProvider, exchangeAuthCode, refreshTokens } from "../src/oura/token"
 
 const auth: OAuthAuth = {
   mode: "oauth",
@@ -210,5 +211,25 @@ describe("exchangeAuthCode", () => {
       expect(result.value.kind).toBe("auth")
       expect(result.value.message).toContain("redirect URI")
     }
+  })
+})
+
+describe("refreshTokens", () => {
+  const app = { clientId: "cid", clientSecret: "secret" }
+
+  it("spends the refresh token at Oura's own endpoint and returns the new set", async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ access_token: "a2", expires_in: 100, refresh_token: "r2" }), { status: 200 }),
+      )
+
+    const result = await refreshTokens(app, "r1", { fetchFn, now: () => 1_000 })
+
+    expect(result.orThrow()).toEqual({ accessToken: "a2", expiresAt: 101_000, refreshToken: "r2" })
+    const [url, init] = fetchFn.mock.calls[0]
+    expect(url).toBe("https://api.ouraring.com/oauth/token")
+    expect(init.body.get("refresh_token")).toBe("r1")
+    expect(init.headers["User-Agent"]).toMatch(/^oura-ring-mcp-server\//)
   })
 })

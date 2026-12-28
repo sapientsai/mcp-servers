@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { OAuthAuth } from "../src/config"
-import { buildAuthorizeUrl } from "../src/login"
+import { buildAuthorizeUrl } from "../src/oura/token"
 
 const auth: OAuthAuth = {
   mode: "oauth",

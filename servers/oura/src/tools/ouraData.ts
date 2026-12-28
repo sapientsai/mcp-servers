@@ -1,10 +1,9 @@
-import { UserError } from "somamcp"
+import { type SessionAuth, UserError } from "somamcp"
 
-import type { OuraConfig } from "../config"
-import { createTokenProvider } from "../oura/auth"
-import { type RequestDeps, requestOura } from "../oura/client"
+import { type OuraApi, type RequestDeps, requestOura } from "../oura/client"
 import { COLLECTIONS } from "../oura/collections"
 import { type OuraDataParams, ouraDataParams } from "../oura/params"
+import type { TokenProvider } from "../oura/token"
 
 const collectionCatalogue = COLLECTIONS.map((c) => `- ${c.name}: ${c.description}`).join("\n")
 
@@ -21,31 +20,29 @@ Available collections:
 ${collectionCatalogue}`
 
 /**
- * Build the consolidated `oura_data` tool bound to a resolved config.
- * `deps` is injectable so tests can supply a fake fetch and clock.
+ * Build the consolidated `oura_data` tool. `tokenProvider` gives the token source for one call, from
+ * that call's session: a server for one person returns the same provider every time, so its token cache
+ * and single refresh hold across calls. `deps` lets tests supply a fake fetch and clock.
  */
-export const createOuraDataTool = (config: OuraConfig, deps: RequestDeps = {}) => {
-  // Build the token provider once so OAuth token caching and single-flight refresh persist
-  // across tool calls (a fresh provider per request would re-load and risk double-refresh).
-  const tokenProvider = deps.tokenProvider ?? createTokenProvider(config.auth, deps)
-  const requestDeps: RequestDeps = { ...deps, tokenProvider }
-
-  return {
-    name: "oura_data",
-    description: DESCRIPTION,
-    parameters: ouraDataParams,
-    annotations: {
-      readOnlyHint: true,
-      openWorldHint: true,
-      title: "Oura Ring data",
-    },
-    execute: async (args: OuraDataParams) => {
-      const result = await requestOura(config, args, requestDeps)
-      return JSON.stringify(
-        result.orThrow((err) => new UserError(err.message)),
-        null,
-        2,
-      )
-    },
-  }
-}
+export const createOuraDataTool = <T extends SessionAuth = SessionAuth>(
+  api: OuraApi,
+  tokenProvider: (session: T | undefined) => TokenProvider,
+  deps: RequestDeps = {},
+) => ({
+  name: "oura_data",
+  description: DESCRIPTION,
+  parameters: ouraDataParams,
+  annotations: {
+    readOnlyHint: true,
+    openWorldHint: true,
+    title: "Oura Ring data",
+  },
+  execute: async (args: OuraDataParams, context: { readonly session?: T }) => {
+    const result = await requestOura(api, args, tokenProvider(context.session), deps)
+    return JSON.stringify(
+      result.orThrow((err) => new UserError(err.message)),
+      null,
+      2,
+    )
+  },
+})

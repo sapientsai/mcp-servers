@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 import "dotenv/config"
 
-import { readFileSync } from "node:fs"
-
 import { createHttpAccess, createServer } from "somamcp/node"
 
 import { parseConfig } from "./config"
@@ -10,15 +8,9 @@ import { runLogin } from "./login"
 import { createTokenProvider } from "./oura/auth"
 import { buildTelemetry } from "./telemetry"
 import { createOuraDataTool } from "./tools/ouraData"
+import { VERSION } from "./version"
 
-// Single source of truth for identity: package.json sits at the package root in every
-// layout we ship (npm install and the .mcpb bundle both keep it one level above dist/).
-const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
-  name: string
-  version: `${number}.${number}.${number}`
-}
-const NAME = pkg.name
-const VERSION = pkg.version
+const NAME = "oura-ring-mcp-server"
 
 const stderr = (message: string): void => {
   process.stderr.write(`[${NAME}] ${message}\n`)
@@ -68,7 +60,7 @@ const main = async (): Promise<void> => {
     if (warm.isLeft()) stderr(`warning: OAuth startup token fetch failed: ${warm.value.message}`)
   }
 
-  server.addTool(createOuraDataTool(config, { tokenProvider }))
+  server.addTool(createOuraDataTool(config, () => tokenProvider))
 
   if (config.transportType === "httpStream") {
     await server.start({
