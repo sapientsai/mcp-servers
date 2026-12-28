@@ -14,8 +14,9 @@ import { createOuraDataTool } from "./tools/ouraData"
 export { OURA_API_BASE, OURA_SANDBOX_BASE } from "./oura/client"
 export type { OuraError, OuraErrorKind } from "./oura/error"
 export {
+  buildAuthorizeUrl,
   createStaticTokenProvider,
-  OURA_TOKEN_URL,
+  exchangeAuthCode,
   type OuraApp,
   refreshTokens,
   type TokenProvider,

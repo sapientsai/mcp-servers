@@ -8,18 +8,7 @@ import { Left, Ref, Right, Try } from "functype"
 import type { OAuthAuth } from "./config"
 import { type AuthDeps, writeTokenStore } from "./oura/auth"
 import type { OuraError } from "./oura/error"
-import { exchangeAuthCode, type TokenSet } from "./oura/token"
-
-/** Build the Oura authorization URL for the browser consent step. Pure and unit-testable. */
-export const buildAuthorizeUrl = (auth: OAuthAuth, state: string): string => {
-  const url = new URL(auth.authorizeUrl)
-  url.searchParams.set("response_type", "code")
-  url.searchParams.set("client_id", auth.clientId)
-  url.searchParams.set("redirect_uri", auth.redirectUri)
-  url.searchParams.set("scope", auth.scopes)
-  url.searchParams.set("state", state)
-  return url.toString()
-}
+import { buildAuthorizeUrl, exchangeAuthCode, type TokenSet } from "./oura/token"
 
 /** Best-effort open of a URL in the user's browser. Never throws; the URL is also printed. */
 const openBrowser = (url: string): void => {

@@ -10,12 +10,37 @@ import { safeBody } from "./body"
 import type { OuraError } from "./error"
 
 export const OURA_TOKEN_URL = "https://api.ouraring.com/oauth/token"
+export const OURA_AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize"
+// Full read set so every collection the tool exposes works. Notably `heart_health` (vO2_max,
+// daily_cardiovascular_age), `stress`, `spo2`, `workout`, `session`, `tag`, `ring_configuration`
+// each gate their own endpoints; Oura 401s ("not authorized ... scope") without them.
+export const OURA_SCOPES =
+  "email personal daily heartrate tag workout session spo2 ring_configuration stress heart_health"
 
 /** An OAuth app registered with Oura. */
 export type OuraApp = {
   readonly clientId: string
   readonly clientSecret: string
   readonly tokenUrl?: string
+}
+
+export type AuthorizeRequest = {
+  readonly clientId: string
+  /** Must exactly match one registered for the app. */
+  readonly redirectUri: string
+  readonly authorizeUrl?: string
+  readonly scopes?: string
+}
+
+/** Build the Oura authorization URL for the browser consent step. Pure and unit-testable. */
+export const buildAuthorizeUrl = (app: AuthorizeRequest, state: string): string => {
+  const url = new URL(app.authorizeUrl ?? OURA_AUTHORIZE_URL)
+  url.searchParams.set("response_type", "code")
+  url.searchParams.set("client_id", app.clientId)
+  url.searchParams.set("redirect_uri", app.redirectUri)
+  url.searchParams.set("scope", app.scopes ?? OURA_SCOPES)
+  url.searchParams.set("state", state)
+  return url.toString()
 }
 
 /** A persisted set of Oura OAuth tokens. `expiresAt` is epoch milliseconds. */

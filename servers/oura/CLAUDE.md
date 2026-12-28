@@ -52,8 +52,8 @@ Entry point `src/index.ts`:
 - `src/register.ts` — the `./tools` entry: `registerOuraTools(server, { tokenProvider })`, with a token
   source per call from that call's session. **Nothing it imports may need Node**, so a Cloudflare Worker
   can use it; `test/workers/` runs it in workerd and fails on any Node built-in.
-- `src/oura/token.ts` — the `TokenProvider` type, the fixed-token provider, and Oura's token endpoint
-  (`refreshTokens`, `exchangeAuthCode`). No Node API.
+- `src/oura/token.ts` — the `TokenProvider` type, the fixed-token provider, and Oura's OAuth
+  calls (`buildAuthorizeUrl`, `exchangeAuthCode`, `refreshTokens`). No Node API.
 - `src/oura/auth.ts` — the file-backed OAuth `TokenProvider`: refreshes with single-flight +
   persist-before-use against a token store (`~/.config/oura-ring-mcp/tokens.json`). Oura refresh tokens
   are single-use/rotating, so the store is the source of truth — never the env.

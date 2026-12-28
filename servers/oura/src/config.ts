@@ -2,7 +2,7 @@ import type { Either } from "functype"
 import { Left, Option, Right } from "functype"
 
 import { OURA_API_BASE, OURA_SANDBOX_BASE } from "./oura/client"
-import { OURA_TOKEN_URL } from "./oura/token"
+import { OURA_AUTHORIZE_URL, OURA_SCOPES, OURA_TOKEN_URL } from "./oura/token"
 
 /**
  * How the server authenticates to Oura.
@@ -44,12 +44,7 @@ export type OuraConfig = {
   readonly host: string
 }
 
-const DEFAULT_AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize"
 const DEFAULT_REDIRECT_URI = "http://localhost:8080/callback"
-// Full read set so every collection the tool exposes works. Notably `heart_health` (vO2_max,
-// daily_cardiovascular_age), `stress`, `spo2`, `workout`, `session`, `tag`, `ring_configuration`
-// each gate their own endpoints; Oura 401s ("not authorized ... scope") without them.
-const DEFAULT_SCOPES = "email personal daily heartrate tag workout session spo2 ring_configuration stress heart_health"
 
 const isTruthy = (value: string | undefined): boolean =>
   value !== undefined && ["1", "true", "yes", "on"].includes(value.trim().toLowerCase())
@@ -91,9 +86,9 @@ const parseAuth = (env: NodeJS.ProcessEnv): Either<string, AuthConfig> => {
           clientId: id,
           clientSecret: secret,
           tokenUrl: trimmed(env.OURA_TOKEN_URL).getOrElse(() => OURA_TOKEN_URL),
-          authorizeUrl: trimmed(env.OURA_AUTHORIZE_URL).getOrElse(() => DEFAULT_AUTHORIZE_URL),
+          authorizeUrl: trimmed(env.OURA_AUTHORIZE_URL).getOrElse(() => OURA_AUTHORIZE_URL),
           redirectUri: trimmed(env.OURA_REDIRECT_URI).getOrElse(() => DEFAULT_REDIRECT_URI),
-          scopes: trimmed(env.OURA_SCOPES).getOrElse(() => DEFAULT_SCOPES),
+          scopes: trimmed(env.OURA_SCOPES).getOrElse(() => OURA_SCOPES),
           tokenStorePath: trimmed(env.OURA_TOKEN_STORE).getOrElse(() => defaultTokenStorePath(env)),
         })),
       )
