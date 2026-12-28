@@ -39,7 +39,7 @@ Entry point `src/index.ts`:
 
 1. `parseConfig(process.env)` → `Either<string, OuraConfig>` (fails fast with a stderr message + exit 1).
 2. `createServer(...)` from `somamcp/node` (the Node entry: stdio, a port listener, file telemetry) with telemetry + introspection.
-3. `server.addTool(createOuraDataTool(config))`.
+3. `server.addTool(createOuraDataTool(config, () => tokenProvider))`.
 4. `server.start(...)` on `stdio` (default) or `httpStream`. Over HTTP, `createHttpAccess` (`somamcp/node`)
    requires `MCP_HTTP_TOKEN` as a bearer token.
 
@@ -49,10 +49,14 @@ Entry point `src/index.ts`:
   `OURA_CLIENT_ID`/`OURA_CLIENT_SECRET` are set (preferred), else `pat` via `OURA_API_KEY` (legacy
   fallback — Oura stopped issuing new PATs in Dec 2025). `OURA_SANDBOX` switches the base URL to
   Oura's `/sandbox/` demo data.
-- `src/oura/auth.ts` — `TokenProvider` abstraction producing the Bearer token. Static for PAT; for
-  OAuth, refreshes with single-flight + persist-before-use against a token store
-  (`~/.config/oura-ring-mcp/tokens.json`). Oura refresh tokens are single-use/rotating, so the store
-  is the source of truth — never the env. Also exports `exchangeAuthCode`/`writeTokenStore`.
+- `src/register.ts` — the `./tools` entry: `registerOuraTools(server, { tokenProvider })`, with a token
+  source per call from that call's session. **Nothing it imports may need Node**, so a Cloudflare Worker
+  can use it; `test/workers/` runs it in workerd and fails on any Node built-in.
+- `src/oura/token.ts` — the `TokenProvider` type, the fixed-token provider, and Oura's token endpoint
+  (`refreshTokens`, `exchangeAuthCode`). No Node API.
+- `src/oura/auth.ts` — the file-backed OAuth `TokenProvider`: refreshes with single-flight +
+  persist-before-use against a token store (`~/.config/oura-ring-mcp/tokens.json`). Oura refresh tokens
+  are single-use/rotating, so the store is the source of truth — never the env.
 - `src/login.ts` — the `login` subcommand: browser consent → localhost one-shot callback (CSRF
   `state`) → authorization-code exchange → writes the token store.
 - `src/oura/collections.ts` — the descriptor table: every collection's `kind`

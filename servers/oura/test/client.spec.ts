@@ -2,9 +2,10 @@ import { Right } from "functype"
 import { describe, expect, it, vi } from "vitest"
 
 import type { OuraConfig } from "../src/config"
-import type { TokenProvider } from "../src/oura/auth"
-import { type OuraError, buildUrl, requestOura } from "../src/oura/client"
+import { buildUrl, requestOura } from "../src/oura/client"
+import type { OuraError } from "../src/oura/error"
 import { ouraDataParams } from "../src/oura/params"
+import { createStaticTokenProvider, type TokenProvider } from "../src/oura/token"
 
 const config: OuraConfig = {
   auth: { mode: "pat", apiKey: "test-token" },
@@ -66,36 +67,41 @@ describe("buildUrl", () => {
 })
 
 describe("requestOura", () => {
+  const PAT = createStaticTokenProvider("test-token")
+
   it("returns Right with parsed JSON on success and sends the bearer token", async () => {
     const payload = { data: [{ id: "1" }], next_token: null }
     const fetchFn = vi.fn().mockResolvedValue(new Response(JSON.stringify(payload), { status: 200 }))
 
-    const result = await requestOura(config, params({ collection: "daily_sleep" }), { fetchFn, now: NOW })
+    const result = await requestOura(config, params({ collection: "daily_sleep" }), PAT, { fetchFn, now: NOW })
 
     expect(result.isRight()).toBe(true)
     if (result.isRight()) expect(result.value).toEqual(payload)
 
     const [, init] = fetchFn.mock.calls[0]
     expect(init.headers.Authorization).toBe("Bearer test-token")
+    expect(init.headers["User-Agent"]).toMatch(/^oura-ring-mcp-server\//)
   })
 
   it("classifies a 401 as an http error mentioning the API key", async () => {
     const fetchFn = vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: "nope" }), { status: 401 }))
 
-    const result = await requestOura(config, params({ collection: "daily_sleep" }), { fetchFn, now: NOW })
+    const result = await requestOura(config, params({ collection: "daily_sleep" }), PAT, { fetchFn, now: NOW })
 
     expect(result.isLeft()).toBe(true)
     if (result.isLeft()) {
       expect(result.value.kind).toBe("http")
       expect(result.value.status).toBe(401)
       expect(result.value.message).toContain("OURA_API_KEY")
+      // A fixed token has no other to try, so there is no second request.
+      expect(fetchFn).toHaveBeenCalledTimes(1)
     }
   })
 
   it("classifies a thrown fetch as a network error", async () => {
     const fetchFn = vi.fn().mockRejectedValue(new Error("ECONNREFUSED"))
 
-    const result = await requestOura(config, params({ collection: "daily_sleep" }), { fetchFn, now: NOW })
+    const result = await requestOura(config, params({ collection: "daily_sleep" }), PAT, { fetchFn, now: NOW })
 
     expect(result.isLeft()).toBe(true)
     if (result.isLeft()) {
@@ -107,27 +113,13 @@ describe("requestOura", () => {
   it("classifies an unparseable body as a parse error", async () => {
     const fetchFn = vi.fn().mockResolvedValue(new Response("not json", { status: 200 }))
 
-    const result = await requestOura(config, params({ collection: "daily_sleep" }), { fetchFn, now: NOW })
+    const result = await requestOura(config, params({ collection: "daily_sleep" }), PAT, { fetchFn, now: NOW })
 
     expect(result.isLeft()).toBe(true)
     if (result.isLeft()) expect(result.value.kind).toBe("parse")
   })
 
-  describe("OAuth 401 retry", () => {
-    const oauthConfig: OuraConfig = {
-      ...config,
-      auth: {
-        mode: "oauth",
-        clientId: "cid",
-        clientSecret: "secret",
-        tokenUrl: "https://api.ouraring.com/oauth/token",
-        authorizeUrl: "https://cloud.ouraring.com/oauth/authorize",
-        redirectUri: "http://localhost:8080/callback",
-        scopes: "daily heartrate personal",
-        tokenStorePath: "/tmp/t.json",
-      },
-    }
-
+  describe("a renewable token refused with a 401", () => {
     it("refreshes once and retries on a 401, then succeeds", async () => {
       const payload = { data: [{ id: "1" }] }
       const fetchFn = vi
@@ -139,12 +131,13 @@ describe("requestOura", () => {
       const tokenProvider: TokenProvider = {
         getToken: vi.fn(() => Promise.resolve(Right<OuraError, string>(`tok-${++call}`))),
         invalidate,
+        rejected: "re-authorize",
+        renewable: true,
       }
 
-      const result = await requestOura(oauthConfig, params({ collection: "daily_sleep" }), {
+      const result = await requestOura(config, params({ collection: "daily_sleep" }), tokenProvider, {
         fetchFn,
         now: NOW,
-        tokenProvider,
       })
 
       expect(invalidate).toHaveBeenCalledTimes(1)
@@ -155,17 +148,18 @@ describe("requestOura", () => {
       if (result.isRight()) expect(result.value).toEqual(payload)
     })
 
-    it("reports an OAuth-flavored 401 message when the retry also fails", async () => {
+    it("says what the token's source says when the retry also fails", async () => {
       const fetchFn = vi.fn().mockResolvedValue(new Response("{}", { status: 401 }))
       const tokenProvider: TokenProvider = {
         getToken: vi.fn(() => Promise.resolve(Right<OuraError, string>("tok"))),
         invalidate: vi.fn(),
+        rejected: "re-authorize",
+        renewable: true,
       }
 
-      const result = await requestOura(oauthConfig, params({ collection: "daily_sleep" }), {
+      const result = await requestOura(config, params({ collection: "daily_sleep" }), tokenProvider, {
         fetchFn,
         now: NOW,
-        tokenProvider,
       })
 
       expect(result.isLeft()).toBe(true)

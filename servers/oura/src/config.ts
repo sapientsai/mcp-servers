@@ -1,6 +1,9 @@
 import type { Either } from "functype"
 import { Left, Option, Right } from "functype"
 
+import { OURA_API_BASE, OURA_SANDBOX_BASE } from "./oura/client"
+import { OURA_TOKEN_URL } from "./oura/token"
+
 /**
  * How the server authenticates to Oura.
  *
@@ -41,9 +44,6 @@ export type OuraConfig = {
   readonly host: string
 }
 
-const PROD_BASE = "https://api.ouraring.com/v2/usercollection"
-const SANDBOX_BASE = "https://api.ouraring.com/v2/sandbox/usercollection"
-const DEFAULT_TOKEN_URL = "https://api.ouraring.com/oauth/token"
 const DEFAULT_AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize"
 const DEFAULT_REDIRECT_URI = "http://localhost:8080/callback"
 // Full read set so every collection the tool exposes works. Notably `heart_health` (vO2_max,
@@ -90,7 +90,7 @@ const parseAuth = (env: NodeJS.ProcessEnv): Either<string, AuthConfig> => {
           mode: "oauth",
           clientId: id,
           clientSecret: secret,
-          tokenUrl: trimmed(env.OURA_TOKEN_URL).getOrElse(() => DEFAULT_TOKEN_URL),
+          tokenUrl: trimmed(env.OURA_TOKEN_URL).getOrElse(() => OURA_TOKEN_URL),
           authorizeUrl: trimmed(env.OURA_AUTHORIZE_URL).getOrElse(() => DEFAULT_AUTHORIZE_URL),
           redirectUri: trimmed(env.OURA_REDIRECT_URI).getOrElse(() => DEFAULT_REDIRECT_URI),
           scopes: trimmed(env.OURA_SCOPES).getOrElse(() => DEFAULT_SCOPES),
@@ -134,7 +134,7 @@ export const parseConfig = (env: NodeJS.ProcessEnv): Either<string, OuraConfig> 
 
     return Right({
       auth,
-      apiBase: sandbox ? SANDBOX_BASE : PROD_BASE,
+      apiBase: sandbox ? OURA_SANDBOX_BASE : OURA_API_BASE,
       sandbox,
       transportType: rawTransport,
       port,

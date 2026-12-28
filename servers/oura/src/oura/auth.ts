@@ -5,28 +5,10 @@ import type { Either, Option } from "functype"
 import { Left, None, Ref, Right, Some, Try, tryCatchAsync } from "functype"
 
 import type { AuthConfig, OAuthAuth } from "../config"
-import { safeBody } from "./body"
-import type { OuraError } from "./client"
+import type { OuraError } from "./error"
+import { createStaticTokenProvider, refreshTokens, type TokenDeps, type TokenProvider, type TokenSet } from "./token"
 
-/** A persisted set of Oura OAuth tokens. `expiresAt` is epoch milliseconds. */
-export type TokenSet = {
-  readonly accessToken: string
-  readonly refreshToken: string
-  readonly expiresAt: number
-}
-
-/** Produces a valid bearer token, hiding whether it came from a PAT or a refreshed OAuth token. */
-export type TokenProvider = {
-  /** A valid bearer token, refreshing if the cached one is missing or within the expiry margin. */
-  readonly getToken: () => Promise<Either<OuraError, string>>
-  /** Drop the cached access token so the next {@link getToken} forces a refresh (call after a 401). */
-  readonly invalidate: () => void
-}
-
-export type AuthDeps = {
-  readonly fetchFn?: typeof fetch
-  /** Injectable clock (epoch ms) so expiry logic is deterministic in tests. */
-  readonly now?: () => number
+export type AuthDeps = TokenDeps & {
   /** Read the token store; resolve to `None` when it does not exist. */
   readonly readStore?: (path: string) => Promise<Option<string>>
   /** Persist the token store. Must create parent dirs and write restrictively (0600). */
@@ -35,9 +17,6 @@ export type AuthDeps = {
 
 /** Refresh a few seconds early so an in-flight request never rides an about-to-expire token. */
 const REFRESH_MARGIN_MS = 60_000
-/** Oura access tokens are short-lived; assume 24h when the response omits `expires_in`. */
-const DEFAULT_EXPIRES_IN_SEC = 86_400
-
 const errMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 
 const defaultReadStore = (path: string): Promise<Option<string>> =>
@@ -59,91 +38,6 @@ const parseStore = (raw: string): Option<TokenSet> =>
       ? Some<TokenSet>({ accessToken, refreshToken, expiresAt })
       : None<TokenSet>()
   }).getOrElse(() => None<TokenSet>())
-
-type OuraTokenResponse = {
-  readonly access_token?: unknown
-  readonly refresh_token?: unknown
-  readonly expires_in?: unknown
-}
-
-const httpErrorMessage = (context: "refresh" | "exchange", status: number): string =>
-  context === "refresh"
-    ? `Oura token refresh failed (HTTP ${status}). The refresh token may be expired or already used ` +
-      `(Oura refresh tokens are single-use). Re-run \`oura-ring-mcp-server login\` to re-authorize.`
-    : `Oura authorization-code exchange failed (HTTP ${status}). The code may be expired or the ` +
-      `redirect URI may not match the one registered for this app.`
-
-/**
- * POST to Oura's token endpoint and parse the response into a {@link TokenSet}. Shared by the
- * refresh-token and authorization-code grants. Oura rotates refresh tokens (each is single-use),
- * so the returned `refreshToken` is always the NEW one and must be persisted.
- */
-const postToken = async (
-  auth: OAuthAuth,
-  grant: Record<string, string>,
-  context: "refresh" | "exchange",
-  deps: AuthDeps,
-): Promise<Either<OuraError, TokenSet>> => {
-  const doFetch = deps.fetchFn ?? fetch
-  const now = deps.now ?? Date.now
-
-  const body = new URLSearchParams({ ...grant, client_id: auth.clientId, client_secret: auth.clientSecret })
-
-  const fetched = await tryCatchAsync<OuraError, Response>(
-    () =>
-      doFetch(auth.tokenUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-        body,
-      }),
-    (e) => ({ kind: "network", message: `Oura token request failed: ${errMessage(e)}` }),
-  )
-  return fetched.flatMapAsync(async (res) => {
-    if (!res.ok) {
-      const detail = await safeBody(res)
-      return Left<OuraError, TokenSet>({
-        kind: "auth",
-        status: res.status,
-        message: httpErrorMessage(context, res.status),
-        detail,
-      })
-    }
-
-    const parsed = await tryCatchAsync<OuraError, OuraTokenResponse>(
-      () => res.json() as Promise<OuraTokenResponse>,
-      (e) => ({ kind: "parse", message: `Failed to parse Oura token response as JSON: ${errMessage(e)}` }),
-    )
-    return parsed.flatMap((json) => {
-      if (typeof json.access_token !== "string" || typeof json.refresh_token !== "string") {
-        return Left<OuraError, TokenSet>({
-          kind: "auth",
-          message: "Oura token response was missing access_token or refresh_token.",
-        })
-      }
-      const expiresInSec = typeof json.expires_in === "number" ? json.expires_in : DEFAULT_EXPIRES_IN_SEC
-      return Right<OuraError, TokenSet>({
-        accessToken: json.access_token,
-        refreshToken: json.refresh_token,
-        expiresAt: now() + expiresInSec * 1000,
-      })
-    })
-  })
-}
-
-const refreshTokens = (auth: OAuthAuth, refreshToken: string, deps: AuthDeps): Promise<Either<OuraError, TokenSet>> =>
-  postToken(auth, { grant_type: "refresh_token", refresh_token: refreshToken }, "refresh", deps)
-
-/**
- * Exchange an authorization code (from the `login` browser flow) for the initial {@link TokenSet}.
- * `redirectUri` must exactly match the one used to obtain the code and registered with Oura.
- */
-export const exchangeAuthCode = (
-  auth: OAuthAuth,
-  code: string,
-  redirectUri: string,
-  deps: AuthDeps = {},
-): Promise<Either<OuraError, TokenSet>> =>
-  postToken(auth, { grant_type: "authorization_code", code, redirect_uri: redirectUri }, "exchange", deps)
 
 /** Persist a {@link TokenSet} to the store (creates parent dirs, writes 0600). Used by `login`. */
 export const writeTokenStore = (path: string, tokens: TokenSet, deps: AuthDeps = {}): Promise<void> =>
@@ -226,14 +120,15 @@ export const createOAuthTokenProvider = (auth: OAuthAuth, deps: AuthDeps = {}): 
 
   const invalidate = (): void => cached.update((tokens) => tokens.map((set) => ({ ...set, expiresAt: 0 })))
 
-  return { getToken, invalidate }
+  return {
+    getToken,
+    invalidate,
+    rejected:
+      "Oura authentication failed (401) even after refreshing. The refresh token may be revoked; run " +
+      "`oura-ring-mcp-server login` to re-authorize.",
+    renewable: true,
+  }
 }
-
-/** Static provider for a personal access token: always returns the key, never refreshes. */
-export const createStaticTokenProvider = (apiKey: string): TokenProvider => ({
-  getToken: () => Promise.resolve(Right<OuraError, string>(apiKey)),
-  invalidate: () => {},
-})
 
 /** Build the right {@link TokenProvider} for the resolved {@link AuthConfig}. */
 export const createTokenProvider = (auth: AuthConfig, deps: AuthDeps = {}): TokenProvider =>

@@ -6,8 +6,9 @@ import type { Either } from "functype"
 import { Left, Ref, Right, Try } from "functype"
 
 import type { OAuthAuth } from "./config"
-import { type AuthDeps, exchangeAuthCode, type TokenSet, writeTokenStore } from "./oura/auth"
-import type { OuraError } from "./oura/client"
+import { type AuthDeps, writeTokenStore } from "./oura/auth"
+import type { OuraError } from "./oura/error"
+import { exchangeAuthCode, type TokenSet } from "./oura/token"
 
 /** Build the Oura authorization URL for the browser consent step. Pure and unit-testable. */
 export const buildAuthorizeUrl = (auth: OAuthAuth, state: string): string => {
