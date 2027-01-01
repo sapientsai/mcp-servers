@@ -145,15 +145,15 @@ single-use, so save the new one before you use the access token.
 
 ## The `oura_data` tool
 
-| Parameter                         | Applies to                        | Notes                                       |
-| --------------------------------- | --------------------------------- | ------------------------------------------- |
-| `collection`                      | all                               | Which data collection to fetch (see below). |
-| `start_date` / `end_date`         | daily collections                 | `YYYY-MM-DD`. Omitted → last 7 days.        |
-| `start_datetime` / `end_datetime` | `heartrate`, `ring_battery_level` | ISO-8601. Omitted → last 24 hours.          |
-| `latest`                          | `heartrate`, `ring_battery_level` | Return only the most recent sample.         |
-| `document_id`                     | collections with a detail route   | Fetch a single record by id.                |
-| `next_token`                      | list collections                  | Pagination cursor from a previous response. |
-| `fields`                          | list collections                  | Comma-separated sparse fieldset.            |
+| Parameter                         | Applies to                        | Notes                                            |
+| --------------------------------- | --------------------------------- | ------------------------------------------------ |
+| `collection`                      | all                               | Which data collection to fetch (see below).      |
+| `start_date` / `end_date`         | daily collections                 | `YYYY-MM-DD`. Omitted → last 7 days, with today. |
+| `start_datetime` / `end_datetime` | `heartrate`, `ring_battery_level` | ISO-8601. Omitted → last 24 hours.               |
+| `latest`                          | `heartrate`, `ring_battery_level` | Return only the most recent sample.              |
+| `document_id`                     | collections with a detail route   | Fetch a single record by id.                     |
+| `next_token`                      | list collections                  | Pagination cursor from a previous response.      |
+| `fields`                          | list collections                  | Comma-separated sparse fieldset.                 |
 
 ### Collections
 

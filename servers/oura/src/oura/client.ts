@@ -30,6 +30,12 @@ const errMessage = (e: unknown): string => (e instanceof Error ? e.message : Str
 
 const fmtDate = (d: Date): string => d.toISOString().slice(0, 10)
 
+/** A date that isn't on the calendar, such as 2026-13-01, is left for Oura to refuse. */
+const shiftDate = (date: string, days: number): string => {
+  const at = Date.parse(date)
+  return Number.isNaN(at) ? date : fmtDate(new Date(at + days * DAY_MS))
+}
+
 const httpMessage = (status: number, detail: unknown, rejected: string): string => {
   const suffix = detail !== undefined && detail !== null ? ` ${JSON.stringify(detail)}` : ""
   switch (status) {
@@ -64,13 +70,13 @@ export const buildUrl = (api: OuraApi, params: OuraDataParams, now: Date): strin
   const q = new URLSearchParams()
 
   if (descriptor.kind === "daily") {
-    if (params.start_date === undefined && params.end_date === undefined) {
-      q.set("start_date", fmtDate(new Date(now.getTime() - 7 * DAY_MS)))
-      q.set("end_date", fmtDate(now))
-    } else {
-      if (params.start_date !== undefined) q.set("start_date", params.start_date)
-      if (params.end_date !== undefined) q.set("end_date", params.end_date)
-    }
+    const today = fmtDate(now)
+    const unbounded = params.start_date === undefined && params.end_date === undefined
+    // Both ends count, so seven days start six days ago.
+    const start = unbounded ? shiftDate(today, -6) : params.start_date
+    const end = unbounded ? today : params.end_date
+    if (start !== undefined) q.set("start_date", start)
+    if (end !== undefined) q.set("end_date", descriptor.endDateExclusive === true ? shiftDate(end, 1) : end)
   } else if (descriptor.kind === "datetime") {
     if (params.start_datetime === undefined && params.end_datetime === undefined && !params.latest) {
       q.set("start_datetime", new Date(now.getTime() - DAY_MS).toISOString())
