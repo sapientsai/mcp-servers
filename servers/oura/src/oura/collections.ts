@@ -25,6 +25,11 @@ export type CollectionDescriptor = {
   readonly byId: boolean
   /** Whether the endpoint accepts `latest=true` (datetime collections only). */
   readonly latest: boolean
+  /**
+   * Oura leaves the `end_date` day out of this collection, though its others include it. The request
+   * asks for a day more, so a caller's end date is always included. Seen on live data, 2027-01-01.
+   */
+  readonly endDateExclusive?: boolean
   /** One-line description surfaced to the LLM in the tool schema. */
   readonly description: string
 }
@@ -37,6 +42,11 @@ const daily = (name: string, description: string): CollectionDescriptor => ({
   description,
 })
 
+const dailyEndExclusive = (name: string, description: string): CollectionDescriptor => ({
+  ...daily(name, description),
+  endDateExclusive: true,
+})
+
 const datetime = (name: string, description: string): CollectionDescriptor => ({
   name,
   kind: "datetime",
@@ -47,7 +57,7 @@ const datetime = (name: string, description: string): CollectionDescriptor => ({
 
 export const COLLECTIONS: readonly CollectionDescriptor[] = [
   // Daily summaries (start_date / end_date)
-  daily("daily_activity", "Daily activity summary: steps, calories, activity score."),
+  dailyEndExclusive("daily_activity", "Daily activity summary: steps, calories, activity score."),
   daily("daily_sleep", "Daily sleep summary and sleep score."),
   daily("daily_readiness", "Daily readiness summary and readiness score."),
   daily("daily_spo2", "Daily average blood oxygen (SpO2) percentage."),
@@ -55,9 +65,10 @@ export const COLLECTIONS: readonly CollectionDescriptor[] = [
   daily("daily_resilience", "Daily resilience level derived from recovery metrics."),
   daily("daily_cardiovascular_age", "Daily cardiovascular age estimate."),
   daily("vO2_max", "VO2 max (cardiorespiratory fitness) estimates."),
-  // Detail collections (start_date / end_date, document-level records)
-  daily("sleep", "Detailed per-period sleep sessions (stages, HRV, heart rate)."),
-  daily("sleep_time", "Recommended/ideal bedtime windows."),
+  // Detail collections (start_date / end_date, document-level records). How Oura treats the end date of
+  // vO2_max, session, workout, the tags and rest_mode_period is unchecked: the account had none to test with.
+  dailyEndExclusive("sleep", "Detailed per-period sleep sessions (stages, HRV, heart rate)."),
+  dailyEndExclusive("sleep_time", "Recommended/ideal bedtime windows."),
   daily("session", "Guided/unguided moment sessions (meditation, breathing, rest)."),
   daily("workout", "Recorded workouts with intensity, calories, and duration."),
   daily("tag", "Legacy user-entered tags."),

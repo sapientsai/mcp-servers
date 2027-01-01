@@ -29,7 +29,7 @@ describe("buildUrl", () => {
   it("defaults daily collections to the last 7 days", () => {
     const url = new URL(buildUrl(config, params({ collection: "daily_sleep" }), NOW))
     expect(url.pathname).toBe("/v2/usercollection/daily_sleep")
-    expect(url.searchParams.get("start_date")).toBe("2026-06-08")
+    expect(url.searchParams.get("start_date")).toBe("2026-06-09")
     expect(url.searchParams.get("end_date")).toBe("2026-06-15")
   })
 
@@ -39,6 +39,25 @@ describe("buildUrl", () => {
     )
     expect(url.searchParams.get("start_date")).toBe("2026-01-01")
     expect(url.searchParams.get("end_date")).toBe("2026-01-31")
+  })
+
+  it.each(["daily_activity", "sleep", "sleep_time"])(
+    "asks for a day more of %s, whose end date Oura leaves out",
+    (collection) => {
+      const dates = (input: object) => {
+        const { searchParams } = new URL(buildUrl(config, params({ collection, ...input }), NOW))
+        return [searchParams.get("start_date"), searchParams.get("end_date")]
+      }
+      expect(dates({})).toEqual(["2026-06-09", "2026-06-16"])
+      expect(dates({ start_date: "2026-12-30", end_date: "2026-12-31" })).toEqual(["2026-12-30", "2027-01-01"])
+      expect(dates({ end_date: "2028-02-28" })).toEqual([null, "2028-02-29"])
+      expect(dates({ start_date: "2026-12-30" })).toEqual(["2026-12-30", null])
+    },
+  )
+
+  it("leaves a date that isn't on the calendar for Oura to refuse", () => {
+    const url = new URL(buildUrl(config, params({ collection: "daily_activity", end_date: "2026-13-01" }), NOW))
+    expect(url.searchParams.get("end_date")).toBe("2026-13-01")
   })
 
   it("builds a by-id path and ignores query", () => {

@@ -10,7 +10,7 @@ const collectionCatalogue = COLLECTIONS.map((c) => `- ${c.name}: ${c.description
 const DESCRIPTION = `Fetch data from the Oura Ring API v2.
 
 Pick a \`collection\` and provide the matching date range:
-- Daily collections use \`start_date\`/\`end_date\` (YYYY-MM-DD). If both are omitted, the last 7 days are returned.
+- Daily collections use \`start_date\`/\`end_date\` (YYYY-MM-DD). If both are omitted, the last 7 days, today included, are returned.
 - Time-series collections (heartrate, ring_battery_level) use \`start_datetime\`/\`end_datetime\` (ISO-8601), or \`latest: true\`.
 - \`personal_info\` takes no parameters; \`ring_configuration\` is a plain list.
 - Any list collection with a document id can be fetched directly via \`document_id\`.
