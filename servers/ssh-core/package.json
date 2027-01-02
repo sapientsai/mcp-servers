@@ -23,7 +23,7 @@
     "functype": "^2.6.1",
     "functype-os": "^2.6.1",
     "somamcp": "^2.22.0",
-    "ssh2": "^1.17.0"
+    "ssh2": "^2.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
