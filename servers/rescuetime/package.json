@@ -79,6 +79,6 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "ts-builds": "^5.3.1",
-    "tsdown": "^0.23.10"
+    "tsdown": "^0.23.11"
   }
 }
